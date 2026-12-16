@@ -14,6 +14,12 @@ class MemoryTaskStore implements TaskStore {
   async transition(mutation: TaskMutation) {
     const current = this.runs.get(mutation.runId);
     if (!current || current.version !== mutation.expectedVersion || !mutation.expectedStates.includes(current.state)) return undefined;
+    const fence = mutation.expectedLease;
+    if (fence) {
+      if (!current.lease || current.lease.token !== fence.token) return undefined;
+      if (fence.validAt !== undefined && current.lease.expiresAt <= fence.validAt) return undefined;
+      if (fence.expiredAt !== undefined && current.lease.expiresAt > fence.expiredAt) return undefined;
+    }
     const updated = { ...current, ...mutation.patch, version: current.version + 1 };
     this.runs.set(updated.id, updated); this.events.get(updated.id)?.push(mutation.event); return updated;
   }
@@ -38,6 +44,27 @@ describe("SEDANCE task engine", () => {
     const queued = await engine.resolveApproval(waiting.id, "owner-a", "approved");
     expect(queued.state).toBe("queued");
     expect((await engine.claim(queued.id, "worker-a", 5000)).state).toBe("running");
+  });
+  it("renews a live lease and rejects renewal after expiry", async () => {
+    let now = 1000; let id = 0;
+    const engine = new TaskEngine(new MemoryTaskStore(), () => now, () => `id-${++id}`);
+    const created = await engine.create({ ownerId: "owner-a", agentId: "agent-a", idempotencyKey: "lease-1" });
+    const claimed = await engine.claim(created.run.id, "worker-a", 2000);
+    const renewed = await engine.renewLease(claimed.id, "worker-a", claimed.lease!.token, 3000);
+    expect(renewed.lease?.expiresAt).toBe(4000);
+    now = 4000;
+    await expect(engine.renewLease(claimed.id, "worker-a", claimed.lease!.token, 3000)).rejects.toThrow("expired");
+  });
+  it("reclaims an expired lease with a new fencing token", async () => {
+    let now = 1000; let id = 0;
+    const engine = new TaskEngine(new MemoryTaskStore(), () => now, () => `id-${++id}`);
+    const created = await engine.create({ ownerId: "owner-a", agentId: "agent-a", idempotencyKey: "lease-2" });
+    const oldWorker = await engine.claim(created.run.id, "worker-a", 1000);
+    now = 2000;
+    const recovered = await engine.reclaimExpiredLease(oldWorker.id, "worker-b", 5000);
+    expect(recovered.lease?.workerId).toBe("worker-b");
+    expect(recovered.lease?.token).not.toBe(oldWorker.lease?.token);
+    await expect(engine.renewLease(recovered.id, "worker-a", oldWorker.lease!.token, 5000)).rejects.toThrow("not owned");
   });
   it("records cancellation as terminal", async () => {
     const engine = new TaskEngine(new MemoryTaskStore(), () => 100, () => "fixed-id");
