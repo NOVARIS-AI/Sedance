@@ -2,11 +2,9 @@ import type {
   SkillProposal,
   SkillProposalState,
   SkillStore,
-  SkillTestResult,
   TaskEvent,
   TaskMutation,
   TaskRun,
-  TaskState,
   TaskStore,
 } from "../../packages/sedance-runtime/src/contracts.js";
 import { runOpenClawStateWriteTransaction } from "../state/openclaw-state-db.js";
@@ -99,6 +97,7 @@ export class OpenClawTaskStore implements TaskStore {
       if (!row) return undefined;
       const current = parseJson<TaskRun>(row.run_json, "task");
       if (
+        mutation.expectedStates.length === 0 ||
         current.version !== mutation.expectedVersion ||
         !mutation.expectedStates.includes(current.state)
       ) {
