@@ -41,7 +41,8 @@ export function createOpenClawSedanceRuntime(
       : undefined,
   };
 }
-\nexport function createOpenClawSedanceRuntimeWithExecTool(
+
+export function createOpenClawSedanceRuntimeWithExecTool(
   options: OpenClawStateDatabaseOptions = {},
   execution: OpenClawExecToolDriverOptions & {
     workerId: string;
@@ -57,4 +58,4 @@ export function createOpenClawSedanceRuntime(
   });
 }
 
-export { OpenClawExecToolDriver };\n
+export { OpenClawExecToolDriver };
