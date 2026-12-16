@@ -66,6 +66,28 @@ describe("SEDANCE task engine", () => {
     expect(recovered.lease?.token).not.toBe(oldWorker.lease?.token);
     await expect(engine.renewLease(recovered.id, "worker-a", oldWorker.lease!.token, 5000)).rejects.toThrow("not owned");
   });
+  it("only lets the current live lease owner complete a task", async () => {
+    let now = 1000; let id = 0;
+    const engine = new TaskEngine(new MemoryTaskStore(), () => now, () => `id-${++id}`);
+    const created = await engine.create({ ownerId: "owner-a", agentId: "agent-a", idempotencyKey: "complete-1" });
+    const claimed = await engine.claim(created.run.id, "worker-a", 1000);
+    await expect(engine.complete(claimed.id, "worker-b", claimed.lease!.token, { ok: true })).rejects.toThrow("not owned");
+    await expect(engine.complete(claimed.id, "worker-a", "stale-token", { ok: true })).rejects.toThrow("not owned");
+    const completed = await engine.complete(claimed.id, "worker-a", claimed.lease!.token, { ok: true });
+    expect(completed.state).toBe("succeeded");
+    expect(completed.lease).toBeUndefined();
+  });
+  it("does not accept completion from an expired worker lease", async () => {
+    let now = 1000; let id = 0;
+    const engine = new TaskEngine(new MemoryTaskStore(), () => now, () => `id-${++id}`);
+    const created = await engine.create({ ownerId: "owner-a", agentId: "agent-a", idempotencyKey: "complete-2" });
+    const claimed = await engine.claim(created.run.id, "worker-a", 1000);
+    now = 2000;
+    await expect(engine.complete(claimed.id, "worker-a", claimed.lease!.token, { ok: true })).rejects.toThrow("expired");
+    const reclaimed = await engine.reclaimExpiredLease(claimed.id, "worker-b", 3000);
+    const failed = await engine.fail(reclaimed.id, "worker-b", reclaimed.lease!.token, "EXECUTION_FAILED", "sandbox exited");
+    expect(failed.state).toBe("failed");
+  });
   it("records cancellation as terminal", async () => {
     const engine = new TaskEngine(new MemoryTaskStore(), () => 100, () => "fixed-id");
     const created = await engine.create({ ownerId: "owner-a", agentId: "agent-a", idempotencyKey: "m-2" });
