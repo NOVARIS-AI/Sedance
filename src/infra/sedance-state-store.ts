@@ -14,8 +14,8 @@ import { ensureSedanceRuntimeSchema } from "../state/openclaw-state-db-schema-ad
 import type { OpenClawStateDatabaseOptions } from "../state/openclaw-state-db-contract.js";
 import type { EngineConnection } from "./sql-connection.js";
 
-type StateOperation<T> = (database: EngineConnection) => T;
-type StateTransaction = <T>(operation: StateOperation<T>) => T;
+export type StateOperation<T> = (database: EngineConnection) => T;
+export type StateTransaction = <T>(operation: StateOperation<T>) => T;
 
 function parseJson<T>(value: unknown, label: string): T {
   if (typeof value !== "string") {
