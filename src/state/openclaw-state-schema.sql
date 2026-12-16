@@ -2737,3 +2737,49 @@ CREATE TABLE IF NOT EXISTS secret_store_entries (
 ) STRICT;
 CREATE INDEX IF NOT EXISTS secret_store_entries_live_idx
   ON secret_store_entries (scope_kind, scope_id, name) WHERE deleted_at_ms IS NULL;
+
+
+-- SEDANCE durable task and skill-governance state.
+CREATE TABLE IF NOT EXISTS sedance_task_runs (
+  run_id TEXT NOT NULL PRIMARY KEY,
+  owner_id TEXT NOT NULL,
+  agent_id TEXT NOT NULL,
+  idempotency_key TEXT NOT NULL,
+  state TEXT NOT NULL CHECK (state IN ('queued', 'running', 'waiting_approval', 'paused', 'succeeded', 'failed', 'cancelled')),
+  version INTEGER NOT NULL CHECK (version >= 0),
+  lease_worker_id TEXT,
+  lease_token TEXT,
+  lease_expires_at_ms INTEGER,
+  run_json TEXT NOT NULL,
+  created_at_ms INTEGER NOT NULL,
+  updated_at_ms INTEGER NOT NULL,
+  UNIQUE (owner_id, idempotency_key)
+) STRICT;
+
+CREATE INDEX IF NOT EXISTS idx_sedance_task_runs_owner_state
+  ON sedance_task_runs(owner_id, state, updated_at_ms);
+
+CREATE TABLE IF NOT EXISTS sedance_task_events (
+  event_id TEXT NOT NULL PRIMARY KEY,
+  run_id TEXT NOT NULL REFERENCES sedance_task_runs(run_id) ON DELETE CASCADE,
+  event_type TEXT NOT NULL,
+  actor_id TEXT NOT NULL,
+  occurred_at_ms INTEGER NOT NULL,
+  event_json TEXT NOT NULL
+) STRICT;
+
+CREATE INDEX IF NOT EXISTS idx_sedance_task_events_run_time
+  ON sedance_task_events(run_id, occurred_at_ms, event_id);
+
+CREATE TABLE IF NOT EXISTS sedance_skill_proposals (
+  proposal_id TEXT NOT NULL PRIMARY KEY,
+  owner_id TEXT NOT NULL,
+  state TEXT NOT NULL CHECK (state IN ('proposed', 'in_review', 'tested', 'approved', 'active', 'rejected', 'revoked')),
+  version INTEGER NOT NULL CHECK (version >= 0),
+  proposal_json TEXT NOT NULL,
+  created_at_ms INTEGER NOT NULL,
+  updated_at_ms INTEGER NOT NULL
+) STRICT;
+
+CREATE INDEX IF NOT EXISTS idx_sedance_skill_proposals_owner_state
+  ON sedance_skill_proposals(owner_id, state, updated_at_ms);
