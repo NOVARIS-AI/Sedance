@@ -16,7 +16,7 @@ export function validateExecutionSpec(spec: ExecutionSpec): void {
   if (!spec.runId.trim() || !spec.ownerId.trim() || !spec.agentId.trim()) {
     throw new Error("Execution identity fields are required");
   }
-  if (!/^[a-z0-9][a-z0-9._/-]{0,180}$/iu.test(spec.image)) {
+  if (!/^[a-z0-9][a-z0-9._/:@-]{0,250}$/iu.test(spec.image) || (!spec.image.includes(":") && !spec.image.includes("@"))) {
     throw new Error("Execution image must be a pinned, registry-qualified or local image reference");
   }
   const { timeoutMs, memoryMb, cpuShares, pids } = spec.limits;
@@ -35,7 +35,7 @@ export function validateExecutionSpec(spec: ExecutionSpec): void {
 
   const targets = new Set<string>();
   for (const mount of spec.mounts) {
-    if (!mount.sourceRef.trim()) throw new Error("Mount sourceRef is required");
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,200}$/u.test(mount.sourceRef)) throw new Error("Mount sourceRef must be an opaque identifier");
     const target = normalizedAbsolutePath(mount.target);
     if (targets.has(target)) throw new Error(`Duplicate mount target: ${target}`);
     targets.add(target);
@@ -49,7 +49,7 @@ export function validateExecutionSpec(spec: ExecutionSpec): void {
   }
 
   for (const ref of spec.credentialRefs) {
-    if (!/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,200}$/u.test(ref)) {
+    if (!/^(provider|vault|secretref|credential):[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,190}$/u.test(ref)) {
       throw new Error("Credential references must be opaque identifiers, not secret values");
     }
   }
