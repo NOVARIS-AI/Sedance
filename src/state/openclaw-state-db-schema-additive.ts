@@ -54,6 +54,14 @@ export function ensureSedanceRuntimeSchema(database: EngineConnection): void {
   ensureTable(database, "sedance_task_runs");
   ensureTable(database, "sedance_task_events");
   ensureTable(database, "sedance_skill_proposals");
+  database.exec(`
+    CREATE INDEX IF NOT EXISTS idx_sedance_task_runs_owner_state
+      ON sedance_task_runs(owner_id, state, updated_at_ms);
+    CREATE INDEX IF NOT EXISTS idx_sedance_task_events_run_time
+      ON sedance_task_events(run_id, occurred_at_ms, event_id);
+    CREATE INDEX IF NOT EXISTS idx_sedance_skill_proposals_owner_state
+      ON sedance_skill_proposals(owner_id, state, updated_at_ms);
+  `);
 }
 
 export function ensureRepositoryWorkspacePendingResultSchema(database: EngineConnection): void {
