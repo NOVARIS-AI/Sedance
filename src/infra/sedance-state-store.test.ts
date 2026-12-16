@@ -1,11 +1,12 @@
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
-import type { SkillProposal, TaskEvent, TaskRun } from "../src/contracts.js";
+import type { SkillProposal, TaskEvent, TaskRun } from "../../packages/sedance-runtime/src/contracts.js";
 import {
   OpenClawSkillStore,
   OpenClawTaskStore,
   type StateTransaction,
-} from "../../../src/infra/sedance-state-store.js";
+} from "./sedance-state-store.js";
+import type { EngineConnection } from "./sql-connection.js";
 
 const databases: DatabaseSync[] = [];
 
