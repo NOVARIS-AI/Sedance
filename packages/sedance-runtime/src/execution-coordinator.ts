@@ -24,8 +24,9 @@ type ActiveExecution = {
   renewalPromise?: Promise<void>;
 };
 
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "Unknown execution error";
+function errorMessage(_error: unknown): string {
+  // Driver/validation errors may contain command, environment or credential data.
+  return "Execution failed. Check the worker’s redacted diagnostics.";
 }
 
 /**
@@ -99,6 +100,9 @@ export class ExecutionCoordinator {
       active.renewalTimer = undefined;
       await active.renewalPromise;
       active.controller.signal.throwIfAborted();
+      if (result.exitCode !== 0) {
+        throw new Error("Execution returned a non-zero exit code");
+      }
       return await this.options.tasks.complete(
         claimed.id,
         this.options.workerId,
