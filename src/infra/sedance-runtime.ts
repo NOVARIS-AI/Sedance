@@ -40,3 +40,4 @@ export function createOpenClawSedanceRuntime(
       : undefined,
   };
 }
+\nexport { OpenClawExecToolDriver } from "./sedance-openclaw-exec-driver.js";\n
