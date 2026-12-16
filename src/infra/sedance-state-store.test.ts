@@ -47,7 +47,7 @@ function createStores() {
       updated_at_ms INTEGER NOT NULL
     );
   `);
-  const transact: StateTransaction = <T>(operation: (db: DatabaseSync) => T): T => {
+  const transact: StateTransaction = <T>(operation: (db: EngineConnection) => T): T => {
     database.exec("BEGIN IMMEDIATE");
     try {
       const result = operation(database);
