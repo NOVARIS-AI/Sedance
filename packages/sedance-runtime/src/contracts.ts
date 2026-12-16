@@ -140,6 +140,9 @@ export interface ExecutionMount {
 
 export interface ExecutionSpec {
   runId: string;
+  /** Command submitted to OpenClaw's existing exec tool and approval pipeline. */
+  command: string;
+  workdir?: string;
   ownerId: string;
   agentId: string;
   image: string;
