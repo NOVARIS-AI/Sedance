@@ -131,6 +131,20 @@ describe("OpenClaw-backed SEDANCE stores", () => {
     ]);
   });
 
+  it("rolls back a task state update if its event cannot be appended", async () => {
+    const stores = createStores();
+    await stores.tasks.createIfAbsent(task("run-1"), event("event-1", "run-1"));
+    await expect(stores.tasks.transition({
+      runId: "run-1",
+      expectedVersion: 0,
+      expectedStates: ["queued"],
+      patch: { state: "cancelled", updatedAt: 200 },
+      event: event("event-1", "run-1", "cancelled"),
+    })).rejects.toThrow();
+    expect((await stores.tasks.get("run-1"))?.state).toBe("queued");
+    expect(await stores.tasks.listEvents("run-1")).toHaveLength(1);
+  });
+
   it("enforces lease-token and expiry fencing in the SQL compare-and-set", async () => {
     const stores = createStores();
     await stores.tasks.createIfAbsent(task("run-1"), event("event-1", "run-1"));
