@@ -169,6 +169,6 @@ export interface ExecutionHandle {
 
 export interface ExecutionDriver {
   readonly id: string;
-  start(spec: ExecutionSpec): Promise<ExecutionHandle>;
+  start(spec: ExecutionSpec, signal?: AbortSignal): Promise<ExecutionHandle>;
   cancel(handleId: string, reason: string): Promise<void>;
 }
