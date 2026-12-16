@@ -52,6 +52,7 @@ function makeSpec(run: TaskRun): ExecutionSpec {
     runId: run.id,
     ownerId: run.ownerId,
     agentId: run.agentId,
+    command: "printf 'hello\\n'",
     image: "registry.example/worker:1.2.3",
     mounts: [{ sourceRef: "workspace:owner-a", target: "/workspace", readOnly: true }],
     environment: { LANG: "C.UTF-8" },
