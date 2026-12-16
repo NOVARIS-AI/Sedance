@@ -21,6 +21,7 @@ type ActiveExecution = {
   handle?: ExecutionHandle;
   renewalTimer?: ReturnType<typeof setInterval>;
   renewalInFlight?: boolean;
+  renewalPromise?: Promise<void>;
 };
 
 function errorMessage(error: unknown): string {
@@ -62,7 +63,7 @@ export class ExecutionCoordinator {
       active.renewalTimer = setInterval(() => {
         if (active.renewalInFlight || active.controller.signal.aborted || !claimed?.lease) return;
         active.renewalInFlight = true;
-        void this.options.tasks.renewLease(
+        active.renewalPromise = this.options.tasks.renewLease(
           claimed.id,
           this.options.workerId,
           claimed.lease.token,
@@ -96,6 +97,7 @@ export class ExecutionCoordinator {
       const result = await handle.result;
       if (active.renewalTimer) clearInterval(active.renewalTimer);
       active.renewalTimer = undefined;
+      await active.renewalPromise;
       active.controller.signal.throwIfAborted();
       return await this.options.tasks.complete(
         claimed.id,
