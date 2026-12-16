@@ -21,6 +21,6 @@ The state schema owns the SEDANCE task/event/skill tables and their first-use in
 
 ## Execution boundary
 
-The `ExecutionCoordinator` is orchestration, not a container launcher. The `ExecutionDriver` remains an injected adapter contract; no production driver has been implemented yet. Its implementation must delegate to the existing OpenClaw sandbox backends and preserve their admission, approval, mount-validation, process-supervision, lifecycle and cleanup checks. The driver receives an AbortSignal and must honour it during startup as well as execution. Do not implement a second Docker/Podman control plane.
+The `ExecutionCoordinator` is orchestration. `src/infra/sedance-openclaw-exec-driver.ts` now adapts it to an already-created OpenClaw `exec` tool, so OpenClaw retains its session-bound sandbox routing, command approvals, environment sanitation, process supervision and cancellation. The adapter requires an `assertSpecAdmitted` callback to prove that the requested image, mounts and network policy are already covered by the admitted sandbox; it fails closed if that check fails or if an OpenClaw command approval is still pending. It does not launch containers or shells directly. Credential references must be resolved by the admitted session before this adapter is called.
 
 No Gateway API route, approval UI, skill-management UI, desktop computer-use client or autonomous skill activation is enabled by this package yet. The execution-spec validator is defence-in-depth, not a substitute for the existing sandbox boundary or a complete security policy.
