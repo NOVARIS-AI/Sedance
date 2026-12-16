@@ -10,6 +10,8 @@ export type TaskState =
 export type TaskEventType =
   | "created"
   | "claimed"
+  | "lease_renewed"
+  | "lease_reclaimed"
   | "approval_requested"
   | "approval_resolved"
   | "paused"
@@ -62,6 +64,15 @@ export interface TaskMutation {
   runId: string;
   expectedVersion: number;
   expectedStates: readonly TaskState[];
+  /**
+   * Optional fencing condition. A durable store MUST check this condition in
+   * the same atomic transaction as the version/state compare-and-set.
+   */
+  expectedLease?: {
+    token: string;
+    validAt?: number;
+    expiredAt?: number;
+  };
   patch: Partial<Omit<TaskRun, "id" | "ownerId" | "agentId" | "idempotencyKey" | "createdAt">>;
   event: TaskEvent;
 }
@@ -69,6 +80,10 @@ export interface TaskMutation {
 export interface TaskStore {
   createIfAbsent(run: TaskRun, event: TaskEvent): Promise<{ run: TaskRun; created: boolean }>;
   get(runId: string): Promise<TaskRun | undefined>;
+  /**
+   * Must atomically check expectedVersion, expectedStates and expectedLease,
+   * apply the patch, and append the event. Never append an event on a failed CAS.
+   */
   transition(mutation: TaskMutation): Promise<TaskRun | undefined>;
   listEvents(runId: string): Promise<TaskEvent[]>;
 }
