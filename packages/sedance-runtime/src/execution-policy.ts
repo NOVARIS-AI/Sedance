@@ -16,10 +16,10 @@ export function validateExecutionSpec(spec: ExecutionSpec): void {
   if (!spec.runId.trim() || !spec.ownerId.trim() || !spec.agentId.trim()) {
     throw new Error("Execution identity fields are required");
   }
-  if (typeof spec.command !== "string" || !spec.command.trim() || spec.command.length > 32_000 || spec.command.includes("\\0")) {
+  if (typeof spec.command !== "string" || !spec.command.trim() || spec.command.length > 32_000 || spec.command.includes("\0")) {
     throw new Error("Execution command must be non-empty, at most 32000 characters and contain no NUL bytes");
   }
-  if (spec.workdir !== undefined && (!spec.workdir.trim() || spec.workdir.length > 2048 || spec.workdir.includes("\\0"))) {
+  if (spec.workdir !== undefined && (!spec.workdir.trim() || spec.workdir.length > 2048 || spec.workdir.includes("\0"))) {
     throw new Error("Execution workdir is invalid");
   }
   if (!/^[a-z0-9][a-z0-9._/:@-]{0,250}$/iu.test(spec.image) || (!spec.image.includes(":") && !spec.image.includes("@"))) {
