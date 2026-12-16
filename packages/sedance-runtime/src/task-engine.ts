@@ -13,6 +13,12 @@ function required(value: string, label: string): string {
   return normalized;
 }
 
+function validateLeaseMs(leaseMs: number): void {
+  if (!Number.isSafeInteger(leaseMs) || leaseMs < 1_000 || leaseMs > 15 * 60_000) {
+    throw new Error("leaseMs must be between 1000 and 900000");
+  }
+}
+
 export class TaskEngine {
   constructor(
     private readonly store: TaskStore,
@@ -40,9 +46,7 @@ export class TaskEngine {
   }
 
   async claim(runId: string, workerId: string, leaseMs: number): Promise<TaskRun> {
-    if (!Number.isSafeInteger(leaseMs) || leaseMs < 1_000 || leaseMs > 15 * 60_000) {
-      throw new Error("leaseMs must be between 1000 and 900000");
-    }
+    validateLeaseMs(leaseMs);
     const current = await this.requireRun(runId);
     const at = this.now();
     const updated = await this.store.transition({
@@ -57,6 +61,58 @@ export class TaskEngine {
       event: this.event(runId, "claimed", workerId, at),
     });
     if (!updated) throw new Error("Task is no longer claimable");
+    return updated;
+  }
+
+  /**
+   * Extend a live worker lease. The opaque token fences off stale workers;
+   * stores must compare it atomically with the version and state.
+   */
+  async renewLease(runId: string, workerId: string, leaseToken: string, leaseMs: number): Promise<TaskRun> {
+    validateLeaseMs(leaseMs);
+    const current = await this.requireRun(runId);
+    const at = this.now();
+    if (current.state !== "running" || !current.lease || current.lease.token !== required(leaseToken, "leaseToken")) {
+      throw new Error("Worker lease is not owned by this token");
+    }
+    if (current.lease.expiresAt <= at) throw new Error("Worker lease has expired");
+    const updated = await this.store.transition({
+      runId,
+      expectedVersion: current.version,
+      expectedStates: ["running"],
+      expectedLease: { token: leaseToken, validAt: at },
+      patch: {
+        updatedAt: at,
+        lease: { workerId: required(workerId, "workerId"), token: leaseToken, expiresAt: at + leaseMs },
+      },
+      event: this.event(runId, "lease_renewed", workerId, at),
+    });
+    if (!updated) throw new Error("Worker lease changed concurrently; reload before retrying");
+    return updated;
+  }
+
+  /**
+   * Recover a crashed worker's run after its lease expires. The old token is
+   * replaced, so late events from the previous worker cannot renew the lease.
+   */
+  async reclaimExpiredLease(runId: string, workerId: string, leaseMs: number): Promise<TaskRun> {
+    validateLeaseMs(leaseMs);
+    const current = await this.requireRun(runId);
+    const at = this.now();
+    if (current.state !== "running" || !current.lease) throw new Error("Task has no active worker lease");
+    if (current.lease.expiresAt > at) throw new Error("Worker lease has not expired");
+    const updated = await this.store.transition({
+      runId,
+      expectedVersion: current.version,
+      expectedStates: ["running"],
+      expectedLease: { token: current.lease.token, expiredAt: at },
+      patch: {
+        updatedAt: at,
+        lease: { workerId: required(workerId, "workerId"), token: this.id(), expiresAt: at + leaseMs },
+      },
+      event: this.event(runId, "lease_reclaimed", workerId, at),
+    });
+    if (!updated) throw new Error("Expired worker lease changed concurrently; reload before retrying");
     return updated;
   }
 
