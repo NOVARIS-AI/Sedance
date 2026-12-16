@@ -95,7 +95,8 @@ export class OpenClawExecToolDriver implements ExecutionDriver {
         if (details.aggregated) {
           events.push({ type: "stdout", at: Date.now(), chunk: details.aggregated });
         }
-        const exitCode = details.exitCode ?? 1;
+        const reportedExitCode = details.exitCode ?? 1;
+        const exitCode = details.status === "failed" && reportedExitCode === 0 ? 1 : reportedExitCode;
         events.push({ type: "finished", at: Date.now(), exitCode });
         return { exitCode };
       } finally {
