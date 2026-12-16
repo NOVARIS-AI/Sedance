@@ -50,6 +50,12 @@ function ensureTable(
   ensure(database);
 }
 
+export function ensureSedanceRuntimeSchema(database: EngineConnection): void {
+  ensureTable(database, "sedance_task_runs");
+  ensureTable(database, "sedance_task_events");
+  ensureTable(database, "sedance_skill_proposals");
+}
+
 export function ensureRepositoryWorkspacePendingResultSchema(database: EngineConnection): void {
   const table = "worker_workspace_pending_results";
   if (tableHasColumn(database, table, "repository_workspace_id")) {
