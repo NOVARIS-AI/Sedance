@@ -3,7 +3,7 @@ import { validateExecutionSpec } from "../src/execution-policy.js";
 import type { ExecutionSpec } from "../src/contracts.js";
 
 const base: ExecutionSpec = {
-  runId: "run-1", ownerId: "owner-1", agentId: "agent-1",
+  runId: "run-1", ownerId: "owner-1", agentId: "agent-1", command: "printf 'hello\\n'",
   image: "registry.example/sedance-worker:1.0.0",
   mounts: [{ sourceRef: "workspace:run-1", target: "/workspace", readOnly: false }],
   environment: { LANG: "C.UTF-8" }, credentialRefs: ["provider:owner-1:openai"],
