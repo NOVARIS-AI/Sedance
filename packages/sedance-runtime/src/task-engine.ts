@@ -174,23 +174,41 @@ export class TaskEngine {
       this.event(runId, "resumed", actorId, at));
   }
 
-  async complete(runId: string, actorId: string, result: unknown): Promise<TaskRun> {
+  async complete(runId: string, workerId: string, leaseToken: string, result: unknown): Promise<TaskRun> {
     const current = await this.requireRun(runId);
     const at = this.now();
-    return this.transition(current, ["running"], {
-      state: "succeeded", result, updatedAt: at, lease: undefined,
-    }, this.event(runId, "completed", actorId, at));
+    this.assertOwnedLease(current, workerId, leaseToken, at);
+    const updated = await this.store.transition({
+      runId,
+      expectedVersion: current.version,
+      expectedStates: ["running"],
+      expectedLease: { token: leaseToken, validAt: at },
+      patch: { state: "succeeded", result, updatedAt: at, lease: undefined },
+      event: this.event(runId, "completed", workerId, at),
+    });
+    if (!updated) throw new Error("Worker lease changed concurrently; task completion was rejected");
+    return updated;
   }
 
-  async fail(runId: string, actorId: string, code: string, message: string): Promise<TaskRun> {
+  async fail(runId: string, workerId: string, leaseToken: string, code: string, message: string): Promise<TaskRun> {
     const current = await this.requireRun(runId);
     const at = this.now();
-    return this.transition(current, ["running"], {
-      state: "failed",
-      error: { code: required(code, "error code"), message: required(message, "error message") },
-      updatedAt: at,
-      lease: undefined,
-    }, this.event(runId, "failed", actorId, at));
+    this.assertOwnedLease(current, workerId, leaseToken, at);
+    const updated = await this.store.transition({
+      runId,
+      expectedVersion: current.version,
+      expectedStates: ["running"],
+      expectedLease: { token: leaseToken, validAt: at },
+      patch: {
+        state: "failed",
+        error: { code: required(code, "error code"), message: required(message, "error message") },
+        updatedAt: at,
+        lease: undefined,
+      },
+      event: this.event(runId, "failed", workerId, at),
+    });
+    if (!updated) throw new Error("Worker lease changed concurrently; task failure was rejected");
+    return updated;
   }
 
   async cancel(runId: string, actorId: string, reason = "Cancelled"): Promise<TaskRun> {
@@ -202,6 +220,20 @@ export class TaskEngine {
       updatedAt: at,
       lease: undefined,
     }, this.event(runId, "cancelled", actorId, at));
+  }
+
+  private assertOwnedLease(current: TaskRun, workerId: string, leaseToken: string, at: number): void {
+    const normalizedWorkerId = required(workerId, "workerId");
+    const normalizedToken = required(leaseToken, "leaseToken");
+    if (
+      current.state !== "running" ||
+      !current.lease ||
+      current.lease.workerId !== normalizedWorkerId ||
+      current.lease.token !== normalizedToken
+    ) {
+      throw new Error("Worker lease is not owned by this worker and token");
+    }
+    if (current.lease.expiresAt <= at) throw new Error("Worker lease has expired");
   }
 
   private async requireRun(runId: string): Promise<TaskRun> {
