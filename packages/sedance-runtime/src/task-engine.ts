@@ -72,8 +72,14 @@ export class TaskEngine {
     validateLeaseMs(leaseMs);
     const current = await this.requireRun(runId);
     const at = this.now();
-    if (current.state !== "running" || !current.lease || current.lease.token !== required(leaseToken, "leaseToken")) {
-      throw new Error("Worker lease is not owned by this token");
+    const normalizedWorkerId = required(workerId, "workerId");
+    if (
+      current.state !== "running" ||
+      !current.lease ||
+      current.lease.token !== required(leaseToken, "leaseToken") ||
+      current.lease.workerId !== normalizedWorkerId
+    ) {
+      throw new Error("Worker lease is not owned by this worker and token");
     }
     if (current.lease.expiresAt <= at) throw new Error("Worker lease has expired");
     const updated = await this.store.transition({
@@ -83,9 +89,9 @@ export class TaskEngine {
       expectedLease: { token: leaseToken, validAt: at },
       patch: {
         updatedAt: at,
-        lease: { workerId: required(workerId, "workerId"), token: leaseToken, expiresAt: at + leaseMs },
+        lease: { workerId: normalizedWorkerId, token: leaseToken, expiresAt: at + leaseMs },
       },
-      event: this.event(runId, "lease_renewed", workerId, at),
+      event: this.event(runId, "lease_renewed", normalizedWorkerId, at),
     });
     if (!updated) throw new Error("Worker lease changed concurrently; reload before retrying");
     return updated;
