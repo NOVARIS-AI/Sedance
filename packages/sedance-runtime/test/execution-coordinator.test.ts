@@ -140,6 +140,7 @@ describe("SEDANCE execution coordinator", () => {
     const { tasks, created, coordinator } = await setup(driver);
     const executing = coordinator.execute(created.id, makeSpec(created));
     await vi.waitFor(() => expect(driver.start).toHaveBeenCalledOnce());
+    await new Promise((resolve) => setTimeout(resolve, 0));
 
     const cancelled = await coordinator.cancel(created.id, "owner-a", "Stop requested");
     await expect(executing).rejects.toThrow();
