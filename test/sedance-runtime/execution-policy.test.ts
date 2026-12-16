@@ -6,6 +6,7 @@ const base: ExecutionSpec = {
   runId: "run-1",
   ownerId: "owner-1",
   agentId: "agent-1",
+  command: "printf hello",
   image: "registry.example/sedance-worker:1.0.0",
   mounts: [{ sourceRef: "workspace:run-1", target: "/workspace", readOnly: false }],
   environment: { LANG: "C.UTF-8" },
