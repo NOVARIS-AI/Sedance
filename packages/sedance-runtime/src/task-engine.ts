@@ -151,7 +151,7 @@ export class TaskEngine {
   private async transition(
     current: TaskRun,
     expectedStates: readonly TaskState[],
-    patch: TaskEvent extends never ? never : Partial<TaskRun>,
+    patch: Partial<TaskRun>,
     event: TaskEvent,
   ): Promise<TaskRun> {
     const updated = await this.store.transition({
