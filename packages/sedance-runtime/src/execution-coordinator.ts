@@ -19,6 +19,8 @@ export type ExecutionCoordinatorOptions = {
 type ActiveExecution = {
   controller: AbortController;
   handle?: ExecutionHandle;
+  renewalTimer?: ReturnType<typeof setInterval>;
+  renewalInFlight?: boolean;
 };
 
 function errorMessage(error: unknown): string {
@@ -57,6 +59,29 @@ export class ExecutionCoordinator {
       }
       validateExecutionSpec(spec);
       active.controller.signal.throwIfAborted();
+      active.renewalTimer = setInterval(() => {
+        if (active.renewalInFlight || active.controller.signal.aborted || !claimed?.lease) return;
+        active.renewalInFlight = true;
+        void this.options.tasks.renewLease(
+          claimed.id,
+          this.options.workerId,
+          claimed.lease.token,
+          this.leaseMs,
+        ).then((renewed) => {
+          claimed = renewed;
+        }).catch(async () => {
+          active.controller.abort("Worker lease could not be renewed");
+          if (active.handle) {
+            try {
+              await this.options.driver.cancel(active.handle.id, "Worker lease was lost");
+            } catch {
+              // Durable fencing prevents this worker from committing stale results.
+            }
+          }
+        }).finally(() => {
+          active.renewalInFlight = false;
+        });
+      }, Math.max(500, Math.floor(this.leaseMs / 3)));
 
       const handle = await this.options.driver.start(spec, active.controller.signal);
       active.handle = handle;
@@ -69,6 +94,8 @@ export class ExecutionCoordinator {
       // never change the task's execution outcome.
       void this.drainEvents(runId, handle.events);
       const result = await handle.result;
+      if (active.renewalTimer) clearInterval(active.renewalTimer);
+      active.renewalTimer = undefined;
       active.controller.signal.throwIfAborted();
       return await this.options.tasks.complete(
         claimed.id,
@@ -93,6 +120,7 @@ export class ExecutionCoordinator {
       }
       throw error;
     } finally {
+      if (active.renewalTimer) clearInterval(active.renewalTimer);
       if (this.active.get(runId) === active) this.active.delete(runId);
     }
   }
