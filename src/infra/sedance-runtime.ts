@@ -1,4 +1,5 @@
 import { ExecutionCoordinator } from "../../packages/sedance-runtime/src/execution-coordinator.js";
+import { OpenClawExecToolDriver, type OpenClawExecToolDriverOptions } from "./sedance-openclaw-exec-driver.js";
 import type { ExecutionDriver, ExecutionEvent } from "../../packages/sedance-runtime/src/contracts.js";
 import { SkillGovernance } from "../../packages/sedance-runtime/src/skill-governance.js";
 import { TaskEngine } from "../../packages/sedance-runtime/src/task-engine.js";
@@ -40,4 +41,20 @@ export function createOpenClawSedanceRuntime(
       : undefined,
   };
 }
-\nexport { OpenClawExecToolDriver } from "./sedance-openclaw-exec-driver.js";\n
+\nexport function createOpenClawSedanceRuntimeWithExecTool(
+  options: OpenClawStateDatabaseOptions = {},
+  execution: OpenClawExecToolDriverOptions & {
+    workerId: string;
+    leaseMs?: number;
+    onEvent?: (runId: string, event: ExecutionEvent) => void;
+  },
+) {
+  return createOpenClawSedanceRuntime(options, {
+    driver: new OpenClawExecToolDriver(execution),
+    workerId: execution.workerId,
+    leaseMs: execution.leaseMs,
+    onEvent: execution.onEvent,
+  });
+}
+
+export { OpenClawExecToolDriver };\n
