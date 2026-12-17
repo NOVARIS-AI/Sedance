@@ -73,7 +73,7 @@ describe("Live View vision consumer", () => {
       expect.objectContaining({
         capability: "image",
         mime: "image/jpeg",
-        prompt: expect.stringContaining("Describe the currently visible app screen"),
+        prompt: expect.stringContaining("You are observing a live sequence of phone-screen frames."),
         scopeContext: { sessionKey: "node-phone", channel: "node", chatType: "private" },
       }),
     );
@@ -87,6 +87,47 @@ describe("Live View vision consumer", () => {
         model: "vision-model",
       }),
       { dropIfSlow: true, sessionKeys: ["node-phone"] },
+    );
+  });
+
+
+  it("carries the previous observation into the next sampled frame", async () => {
+    mocks.runMediaUnderstandingFile
+      .mockResolvedValueOnce({ text: "A video app is showing a title card." })
+      .mockResolvedValueOnce({ text: "The video has moved to a new scene." });
+    const ctx = makeContext();
+    const firstFrame = acceptFrame();
+
+    consumeLiveViewFrame({
+      ctx, nodeId: "phone", connId: "conn-1", frame: firstFrame, cfg: {} as never, now: 2_000,
+    });
+    await vi.waitFor(() => expect(ctx.broadcast).toHaveBeenCalledOnce());
+
+    const next = acceptLiveViewFrame(
+      "phone",
+      "conn-1",
+      {
+        sequence: 2,
+        capturedAtElapsedMs: 20,
+        width: 320,
+        height: 240,
+        mimeType: "image/jpeg",
+        data: Buffer.from("next-jpeg-frame").toString("base64"),
+      },
+      5_000,
+    );
+    if (!next.ok) throw new Error(next.reason);
+
+    consumeLiveViewFrame({
+      ctx, nodeId: "phone", connId: "conn-1", frame: next.frame, cfg: {} as never, now: 5_000,
+    });
+    await vi.waitFor(() => expect(ctx.broadcast).toHaveBeenCalledTimes(2));
+    expect(mocks.runMediaUnderstandingFile).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        prompt: expect.stringContaining(
+          "Previous observation (frame 1): A video app is showing a title card.",
+        ),
+      }),
     );
   });
 
