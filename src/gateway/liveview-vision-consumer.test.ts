@@ -114,8 +114,8 @@ describe("Live View vision consumer", () => {
     expect(ctx.broadcast).not.toHaveBeenCalled();
   });
 
-  it("allows only one in-flight vision request per paired node connection", () => {
-    mocks.runMediaUnderstandingFile.mockReturnValue(new Promise(() => {}));
+  it("allows only one in-flight vision request per paired node connection", async () => {
+    mocks.runMediaUnderstandingFile.mockResolvedValue({ text: "Latest screen." });
     const ctx = makeContext();
     const frame = acceptFrame();
 
@@ -126,5 +126,6 @@ describe("Live View vision consumer", () => {
       ctx, nodeId: "phone", connId: "conn-1", frame, cfg: {} as never, now: 5_000,
     })).toBe(false);
     expect(mocks.runMediaUnderstandingFile).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(ctx.broadcast).toHaveBeenCalledOnce());
   });
 });
