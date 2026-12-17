@@ -1,0 +1,129 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { clearLiveViewSessionsForTests, acceptLiveViewFrame, startLiveViewSession, stopLiveViewSession } from "./liveview-frame-session.js";
+
+const mocks = vi.hoisted(() => ({
+  runMediaUnderstandingFile: vi.fn(),
+}));
+
+vi.mock("../media-understanding/runtime.js", () => ({
+  runMediaUnderstandingFile: mocks.runMediaUnderstandingFile,
+}));
+
+import {
+  clearLiveViewVisionStateForTests,
+  consumeLiveViewFrame,
+} from "./liveview-vision-consumer.js";
+
+afterEach(() => {
+  clearLiveViewSessionsForTests();
+  clearLiveViewVisionStateForTests();
+  mocks.runMediaUnderstandingFile.mockReset();
+});
+
+function makeContext() {
+  return {
+    broadcast: vi.fn(),
+    logGateway: { warn: vi.fn() },
+  } as never;
+}
+
+function acceptFrame(nodeId = "phone", connId = "conn-1") {
+  startLiveViewSession(nodeId, connId, 1_000);
+  const result = acceptLiveViewFrame(
+    nodeId,
+    connId,
+    {
+      sequence: 1,
+      capturedAtElapsedMs: 10,
+      width: 320,
+      height: 240,
+      mimeType: "image/jpeg",
+      data: Buffer.from("jpeg-frame").toString("base64"),
+    },
+    2_000,
+  );
+  if (!result.ok) throw new Error(result.reason);
+  return result.frame;
+}
+
+describe("Live View vision consumer", () => {
+  it("passes a temporary JPEG to configured image understanding and publishes a concise observation", async () => {
+    mocks.runMediaUnderstandingFile.mockResolvedValue({
+      text: "Settings screen is open.",
+      provider: "vision-provider",
+      model: "vision-model",
+    });
+    const ctx = makeContext();
+    const frame = acceptFrame();
+
+    expect(
+      consumeLiveViewFrame({
+        ctx,
+        nodeId: "phone",
+        connId: "conn-1",
+        frame,
+        cfg: {} as never,
+        now: 2_000,
+      }),
+    ).toBe(true);
+
+    await vi.waitFor(() => expect(ctx.broadcast).toHaveBeenCalledOnce());
+    expect(mocks.runMediaUnderstandingFile).toHaveBeenCalledWith(
+      expect.objectContaining({
+        capability: "image",
+        mime: "image/jpeg",
+        prompt: expect.stringContaining("Describe the currently visible app screen"),
+        scopeContext: { sessionKey: "node-phone", channel: "node", chatType: "private" },
+      }),
+    );
+    expect(ctx.broadcast).toHaveBeenCalledWith(
+      "node.liveview.observation",
+      expect.objectContaining({
+        nodeId: "phone",
+        sequence: 1,
+        text: "Settings screen is open.",
+        provider: "vision-provider",
+        model: "vision-model",
+      }),
+      { dropIfSlow: true },
+    );
+  });
+
+  it("does not publish a delayed observation after the Live View session stops", async () => {
+    let resolveVision!: (value: unknown) => void;
+    mocks.runMediaUnderstandingFile.mockReturnValue(
+      new Promise((resolve) => {
+        resolveVision = resolve;
+      }),
+    );
+    const ctx = makeContext();
+    const frame = acceptFrame();
+
+    consumeLiveViewFrame({
+      ctx,
+      nodeId: "phone",
+      connId: "conn-1",
+      frame,
+      cfg: {} as never,
+      now: 2_000,
+    });
+    await vi.waitFor(() => expect(mocks.runMediaUnderstandingFile).toHaveBeenCalledOnce());
+    stopLiveViewSession("phone", "conn-1");
+    resolveVision({ text: "Stale screen." });
+    await vi.waitFor(() => expect(ctx.broadcast).not.toHaveBeenCalled());
+  });
+
+  it("allows only one in-flight vision request per paired node connection", () => {
+    mocks.runMediaUnderstandingFile.mockReturnValue(new Promise(() => {}));
+    const ctx = makeContext();
+    const frame = acceptFrame();
+
+    expect(consumeLiveViewFrame({
+      ctx, nodeId: "phone", connId: "conn-1", frame, cfg: {} as never, now: 2_000,
+    })).toBe(true);
+    expect(consumeLiveViewFrame({
+      ctx, nodeId: "phone", connId: "conn-1", frame, cfg: {} as never, now: 5_000,
+    })).toBe(false);
+    expect(mocks.runMediaUnderstandingFile).toHaveBeenCalledOnce();
+  });
+});
