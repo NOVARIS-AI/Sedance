@@ -81,6 +81,7 @@ export const GATEWAY_EVENTS = [
   "node.worker.localMcpPolicy",
   "node.invoke.request",
   "node.liveview.observation",
+  "node.liveview.preview.frame",
   GATEWAY_EVENT_DEVICE_PAIR_CHANGED,
   "device.pair.requested",
   "device.pair.resolved",
