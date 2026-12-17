@@ -1,0 +1,49 @@
+# SEDANCE — What It Is and How It Works
+
+SEDANCE is NOVARIS AI's agent-platform layer built on top of OpenClaw. It is not a replacement for OpenClaw and it is not a second agent runtime. OpenClaw remains responsible for the Gateway, model/agent loop, tools, process supervision, sandboxing and existing approval controls.
+
+SEDANCE adds the durable platform capabilities around that runtime:
+
+- **Tasks:** persistent runs with states, ownership, idempotency, event history, worker leases, cancellation and approval state.
+- **Skills:** a governed lifecycle for proposing, reviewing, testing, approving, activating and revoking skills.
+- **Execution coordination:** a worker claims a task, validates its execution specification, delegates to an injected OpenClaw execution driver, renews its lease and records the outcome.
+- **Shared persistence:** task and skill records are stored through OpenClaw's existing admitted SQLite/PostgreSQL state database. SEDANCE does not create a second database.
+
+## How a task should flow
+
+1. An authenticated caller creates a task with an owner, agent and idempotency key.
+2. SEDANCE stores the task and its first event durably.
+3. A worker claims the task and receives a time-bounded lease with a fencing token.
+4. The execution specification is checked for valid command, work directory, image, mounts, environment, network policy and resource limits.
+5. The worker delegates execution to the OpenClaw exec tool instance created for that admitted agent/session. OpenClaw remains in charge of sandbox routing, command policy, approvals, environment handling and process supervision.
+6. The worker renews its lease while the task runs. If it loses the lease, it stops and cannot commit a stale result.
+7. SEDANCE records success, failure or cancellation and keeps the event history.
+
+## What is implemented in the current runtime PR
+
+- Durable task and skill contracts and engines.
+- Persistent task and skill adapters over OpenClaw's shared-state database.
+- Task lease renewal, recovery and fencing.
+- Execution-spec validation and an execution coordinator.
+- An adapter that delegates to an already-created OpenClaw exec tool.
+- Unit tests covering the runtime, persistence and adapter paths.
+
+## What is not wired yet
+
+The current PR is a runtime foundation, not a complete user-facing SEDANCE product. It does not yet expose Gateway task endpoints, a task/approval dashboard, a skill-management UI, or a desktop/mobile computer-use client.
+
+The execution adapter also deliberately requires its caller to provide an admission verifier for the exact active agent/session and its sandbox. That verifier and Gateway construction point must be integrated against the real runtime context before execution is enabled for users. An OpenClaw approval-pending result is currently rejected rather than treated as a completed command; a proper approval-resume bridge must be added before SEDANCE can resume such tasks.
+
+## Design rules
+
+1. Keep one Gateway and one agent loop: OpenClaw.
+2. Never bypass OpenClaw's existing sandbox, command policy, approval or process-supervision path.
+3. Bind task reads, writes, approvals and cancellation to the authenticated owner and agent.
+4. Treat worker leases and fencing tokens as mandatory concurrency controls.
+5. Keep skills inactive until review and test evidence are recorded.
+6. Fail closed when the runtime cannot prove that a requested execution capability is admitted.
+7. Do not claim that a feature is live until the Gateway integration and its tests are complete.
+
+## Current maturity
+
+**Runtime foundation / integration in progress.** The current pull request is open and must pass repository CI, typecheck and build checks before merge. It is not yet a deployed SEDANCE service.
