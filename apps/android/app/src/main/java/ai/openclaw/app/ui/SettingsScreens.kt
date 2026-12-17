@@ -84,6 +84,7 @@ import android.Manifest
 import android.app.Activity
 import android.media.projection.MediaProjectionManager
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.content.Intent
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
@@ -98,6 +99,7 @@ import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -169,6 +171,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -189,7 +193,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.util.Date
 
@@ -1383,6 +1390,19 @@ private fun PhoneCapabilitiesScreen(
     }
 
   val liveViewActive by LiveViewFrameBus.active.collectAsState()
+  var liveViewPreview by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+  LaunchedEffect(liveViewActive) {
+    if (!liveViewActive) {
+      liveViewPreview = null
+    } else {
+      LiveViewFrameBus.frames.collectLatest { frame ->
+        val decoded = withContext(Dispatchers.IO) {
+          BitmapFactory.decodeByteArray(frame.jpeg, 0, frame.jpeg.size)?.asImageBitmap()
+        }
+        liveViewPreview = decoded
+      }
+    }
+  }
   val liveViewPermissionLauncher =
     rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
       val data = result.data
@@ -1549,6 +1569,20 @@ private fun PhoneCapabilitiesScreen(
       )
       if (liveViewActive) {
         Text(text = nativeString("Screen sharing is active."), style = ClawTheme.type.body, color = ClawTheme.colors.text)
+        if (liveViewPreview != null) {
+          Image(
+            bitmap = liveViewPreview!!,
+            contentDescription = nativeString("Live screen preview"),
+            modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp),
+            contentScale = ContentScale.Fit,
+          )
+        } else {
+          Text(
+            text = nativeString("Waiting for the first screen frame…"),
+            style = ClawTheme.type.caption,
+            color = ClawTheme.colors.textMuted,
+          )
+        }
         TextButton(
           onClick = {
             context.startService(
