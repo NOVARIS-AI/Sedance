@@ -105,6 +105,11 @@ export function getLiveViewFrame(nodeId: string, connId: string, now = Date.now(
   return sessions.get(keyFor(nodeId, connId))?.latestFrame;
 }
 
+export function isLiveViewSessionActive(nodeId: string, connId: string, now = Date.now()) {
+  prune(now);
+  return sessions.has(keyFor(nodeId, connId));
+}
+
 export function clearLiveViewSessionsForTests() {
   sessions.clear();
 }
