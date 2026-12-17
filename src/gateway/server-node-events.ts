@@ -232,6 +232,22 @@ async function handlePreparedNodeEvent(
       const payload = parseNodeEventPayload(evt.payloadJSON);
       const accepted = acceptLiveViewFrame(nodeId, opts.connId, payload);
       if (accepted.ok) {
+        // Deliver the newest frame to the active node-session viewer. Slow viewers
+        // are allowed to drop frames; this is a live preview, not a recording.
+        ctx.broadcast(
+          "node.liveview.preview.frame",
+          {
+            nodeId,
+            sequence: accepted.frame.sequence,
+            capturedAtElapsedMs: accepted.frame.capturedAtElapsedMs,
+            receivedAtMs: accepted.frame.receivedAtMs,
+            width: accepted.frame.width,
+            height: accepted.frame.height,
+            mimeType: accepted.frame.mimeType,
+            data: accepted.frame.bytes.toString("base64"),
+          },
+          { dropIfSlow: true, sessionKeys: [`node-${nodeId}`] },
+        );
         consumeLiveViewFrame({
           ctx,
           nodeId,
