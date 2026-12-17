@@ -68,15 +68,18 @@ describe("real-time computer-use session", () => {
   it("requires an explicit approval before a sensitive action executes", async () => {
     const media = source();
     const execute = vi.fn(async () => ({ status: "completed" as const }));
+    let requested!: () => void;
+    const approvalRequested = new Promise<void>((resolve) => { requested = resolve; });
     const session = createComputerSession({
       source: media.value,
       executor: { execute },
       safety: { review: async () => ({ decision: "approval_required", reason: "External side effect" }) },
+      observer: { onEvent: (event) => { if (event.type === "approval_requested") requested(); } },
     });
     session.start();
 
     const result = session.submitAction(action());
-    await vi.waitFor(() => expect(execute).not.toHaveBeenCalled());
+    await approvalRequested;
     const approved = await session.approveAction("action-1");
     expect(approved.status).toBe("completed");
     await expect(result).resolves.toMatchObject({ status: "completed" });
@@ -149,15 +152,18 @@ describe("real-time computer-use session", () => {
   it("stops media delivery and cancels pending approvals", async () => {
     const media = source();
     const execute = vi.fn();
+    let requested!: () => void;
+    const approvalRequested = new Promise<void>((resolve) => { requested = resolve; });
     const session = createComputerSession({
       source: media.value,
       executor: { execute },
       safety: { review: async () => ({ decision: "approval_required", reason: "Confirm" }) },
+      observer: { onEvent: (event) => { if (event.type === "approval_requested") requested(); } },
     });
     session.start();
 
     const pending = session.submitAction(action());
-    await vi.waitFor(() => expect(execute).not.toHaveBeenCalled());
+    await approvalRequested;
     session.stop();
 
     await expect(pending).resolves.toMatchObject({ status: "cancelled" });
