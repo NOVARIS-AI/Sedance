@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "project": "SEDANCE",
+  "upstreamFoundation": "openclaw/openclaw",
+  "policy": "Reuse existing SEDANCE/OpenClaw capabilities first. Import third-party source only after exact commit, license, dependency, security and compatibility review. Prefer isolated adapters/services for competing runtimes.",
+  "capabilities": [
+    {
+      "id": "android-accessibility",
+      "priority": "P0",
+      "candidates": [
+        {"repository":"wangzan101/mika","url":"https://github.com/wangzan101/mika","role":"Compare Android companion lifecycle, agent loop, voice, memory and task UX","decision":"audit-and-adapt","licenseReview":"Reconfirm LICENSE and dependency notices at selected commit"},
+        {"repository":"joungminsung/OpenPhoneUse","url":"https://github.com/joungminsung/OpenPhoneUse","role":"Compare direct on-device accessibility actions, screen observation and confirmations","decision":"audit-and-adapt","licenseReview":"Reconfirm LICENSE and dependency notices at selected commit"},
+        {"repository":"unitedbyai/droidclaw","url":"https://github.com/unitedbyai/droidclaw","role":"Compare action verification, recovery and ADB-based control","decision":"reference"},
+        {"repository":"JMAN730/opendroid","url":"https://github.com/JMAN730/opendroid","role":"Compare Android task planning and accessibility interaction","decision":"reference"},
+        {"repository":"MadeAgents/mobile-use","url":"https://github.com/MadeAgents/mobile-use","role":"Mobile-agent evaluation and GUI interaction research","decision":"benchmark"},
+        {"repository":"X-PLUG/MobileAgent","url":"https://github.com/X-PLUG/MobileAgent","role":"Visual mobile grounding and action research","decision":"benchmark"},
+        {"repository":"TencentQQGYLab/AppAgent","url":"https://github.com/TencentQQGYLab/AppAgent","role":"App exploration and interaction methods","decision":"benchmark"},
+        {"repository":"zai-org/Open-AutoGLM","url":"https://github.com/zai-org/Open-AutoGLM","role":"Mobile agent model and action protocol","decision":"reference"}
+      ],
+      "existingSedance": ["apps/android", "Android accessibility thirdParty source set", "MobileUiHandler", "OpenClawAccessibilityService", "AccessibilityActionExecutor", "AccessibilitySnapshotter", "Gateway mobile UI invoke protocol"],
+      "gap": "Prove end-to-end phone task execution on supported Android builds, especially Play versus thirdParty distribution, background limits, pairing, approval and recovery. Do not add a second Android app until this gap is measured."
+    },
+    {
+      "id": "desktop-computer-use",
+      "priority": "P0",
+      "candidates": [
+        {"repository":"trycua/cua","url":"https://github.com/trycua/cua","role":"Computer-use SDK, drivers, sandbox and evaluation","decision":"audit-existing-dependency"},
+        {"repository":"simular-ai/Agent-S","url":"https://github.com/simular-ai/Agent-S","role":"Desktop GUI planning and interaction","decision":"benchmark"},
+        {"repository":"OpenAdaptAI/OpenAdapt","url":"https://github.com/OpenAdaptAI/OpenAdapt","role":"Workflow learning from demonstrations","decision":"reference"},
+        {"repository":"bytebot-ai/bytebot","url":"https://github.com/bytebot-ai/bytebot","role":"Self-hosted desktop agent and environment","decision":"service-candidate"},
+        {"repository":"OthersideAI/self-operating-computer","url":"https://github.com/OthersideAI/self-operating-computer","role":"Visual computer operation loop","decision":"reference"},
+        {"repository":"walidboulanouar/freefall","url":"https://github.com/walidboulanouar/freefall","role":"Screen/voice desktop control, safety gate, interruption and MCP control surface","decision":"adapt-safety-patterns"}
+      ],
+      "existingSedance": ["OpenClaw native desktop companions", "@trycua/cua-driver dependency", "browser and exec sandbox infrastructure"],
+      "gap": "No verified Skydive-equivalent cross-platform desktop agent integration. Benchmark the existing CUA driver and native companions before adding another runtime."
+    },
+    {
+      "id": "browser-automation",
+      "priority": "P1",
+      "candidates": [
+        {"repository":"browser-use/browser-use","url":"https://github.com/browser-use/browser-use","role":"Natural-language browser agent","decision":"benchmark"},
+        {"repository":"browserbase/stagehand","url":"https://github.com/browserbase/stagehand","role":"Structured browser actions and extraction","decision":"adapter-candidate"},
+        {"repository":"microsoft/playwright-mcp","url":"https://github.com/microsoft/playwright-mcp","role":"Browser control over MCP","decision":"adapter-candidate"},
+        {"repository":"Skyvern-AI/skyvern","url":"https://github.com/Skyvern-AI/skyvern","role":"Vision-based browser workflows","decision":"service-candidate-license-review"}
+      ],
+      "existingSedance": ["OpenClaw browser tool and browser-control infrastructure", "Playwright and browser MCP dependencies"],
+      "gap": "Benchmark reliability, selector recovery, auth/session isolation and task success before importing another browser loop."
+    },
+    {
+      "id": "agent-runtime-and-workflows",
+      "priority": "P1",
+      "candidates": [
+        {"repository":"NousResearch/hermes-agent","url":"https://github.com/NousResearch/hermes-agent","role":"Persistent skills, session recall and agent workflow patterns","decision":"adapt-patterns"},
+        {"repository":"qwibitai/nanoclaw","url":"https://github.com/qwibitai/nanoclaw","role":"Isolated agent sessions and container execution","decision":"adapt-patterns"},
+        {"repository":"zeroclaw-labs/zeroclaw","url":"https://github.com/zeroclaw-labs/zeroclaw","role":"Lightweight runtime, policy and durable procedures","decision":"adapt-patterns"},
+        {"repository":"langchain-ai/langgraph","url":"https://github.com/langchain-ai/langgraph","role":"Durable stateful workflows and checkpoints","decision":"adapter-candidate"},
+        {"repository":"temporalio/temporal","url":"https://github.com/temporalio/temporal","role":"Durable execution and recovery","decision":"service-candidate"}
+      ],
+      "existingSedance": ["OpenClaw Gateway and agent loop", "packages/sedance-runtime task lifecycle and skill governance", "OpenClaw sandbox and process supervision"],
+      "gap": "Complete Gateway wiring and approval-resume integration. Do not embed competing agent loops."
+    },
+    {
+      "id": "memory-and-knowledge",
+      "priority": "P2",
+      "candidates": [
+        {"repository":"mem0ai/mem0","url":"https://github.com/mem0ai/mem0","role":"Long-term user and agent memory","decision":"benchmark"},
+        {"repository":"getzep/graphiti","url":"https://github.com/getzep/graphiti","role":"Temporal knowledge graph","decision":"benchmark"},
+        {"repository":"letta-ai/letta","url":"https://github.com/letta-ai/letta","role":"Stateful agent memory architecture","decision":"reference"},
+        {"repository":"infiniflow/ragflow","url":"https://github.com/infiniflow/ragflow","role":"Document understanding and retrieval","decision":"service-candidate"}
+      ],
+      "existingSedance": ["OpenClaw memory-core and memory extensions", "existing vector/search extension points"],
+      "gap": "Evaluate recall quality, deletion/retention controls and multi-user isolation before selecting an additional store."
+    },
+    {
+      "id": "voice-and-speech",
+      "priority": "P2",
+      "candidates": [
+        {"repository":"pipecat-ai/pipecat","url":"https://github.com/pipecat-ai/pipecat","role":"Real-time voice-agent pipeline","decision":"benchmark"},
+        {"repository":"livekit/agents","url":"https://github.com/livekit/agents","role":"Real-time voice and multimodal agent infrastructure","decision":"benchmark"},
+        {"repository":"ggml-org/whisper.cpp","url":"https://github.com/ggml-org/whisper.cpp","role":"Speech recognition","decision":"component-candidate"},
+        {"repository":"OHF-Voice/piper1-gpl","url":"https://github.com/OHF-Voice/piper1-gpl","role":"Text-to-speech","decision":"license-review"}
+      ],
+      "existingSedance": ["Android voice capture and playback", "OpenClaw realtime voice and talk integrations"],
+      "gap": "Measure latency, offline behavior, device resource use and provider coverage before replacing existing voice components."
+    },
+    {
+      "id": "integrations-and-tools",
+      "priority": "P2",
+      "candidates": [
+        {"repository":"modelcontextprotocol/servers","url":"https://github.com/modelcontextprotocol/servers","role":"MCP reference servers and tool patterns","decision":"selective-adoption"},
+        {"repository":"ComposioHQ/composio","url":"https://github.com/ComposioHQ/composio","role":"External application integrations","decision":"service-or-adapter-candidate"},
+        {"repository":"activepieces/activepieces","url":"https://github.com/activepieces/activepieces","role":"Workflow integrations","decision":"service-candidate-license-review"},
+        {"repository":"n8n-io/n8n","url":"https://github.com/n8n-io/n8n","role":"Visual workflow automation","decision":"service-candidate-license-review"}
+      ],
+      "existingSedance": ["OpenClaw plugin SDK", "MCP client/server and extension ecosystem"],
+      "gap": "Prefer supported MCP/plugin adapters; review each project's license and distribution obligations."
+    }
+  ],
+  "acquisitionGates": [
+    "Pin the exact upstream commit and archive the source URL.",
+    "Read the root LICENSE and all nested licenses/notices; classify dependencies and transitive licenses.",
+    "Generate an SBOM and run vulnerability and secret scans.",
+    "Map the selected files to a SEDANCE capability gap and identify duplicate functionality.",
+    "Prefer a narrow adapter or isolated service over importing a complete competing runtime.",
+    "Preserve copyright, notices and required source offers/attribution.",
+    "Add contract tests, integration tests and a rollback path.",
+    "Do not enable device-control actions without explicit user enablement, visible control status, approvals for sensitive actions and a reliable stop mechanism."
+  ],
+  "status": {
+    "sourceImportedFromExternalRepositories": false,
+    "reason": "The current SEDANCE tree already contains Android accessibility control, voice, browser tooling, MCP, desktop companion code and a CUA driver dependency. Blindly copying whole projects would duplicate capabilities and may violate license or security boundaries. This manifest records concrete acquisition candidates and the gaps to prove before source transfer.",
+    "next": "Audit exact source files and pinned upstream commits for Android accessibility and desktop computer-use first; then implement the smallest compatible adapters."
+  }
+}
