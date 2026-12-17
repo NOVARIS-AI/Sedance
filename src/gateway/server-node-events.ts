@@ -47,6 +47,7 @@ import { registerNodeApnsEvent } from "./server-node-events-apns.js";
 import { handleNodeExecEvent } from "./server-node-events-exec-notice.js";
 import { handleNodeNotificationEvent } from "./server-node-events-notifications.js";
 import { acceptLiveViewFrame, startLiveViewSession, stopLiveViewSession } from "./liveview-frame-session.js";
+import { consumeLiveViewFrame } from "./liveview-vision-consumer.js";
 import type {
   NodeEvent,
   NodeEventContext,
@@ -230,6 +231,15 @@ async function handlePreparedNodeEvent(
       }
       const payload = parseNodeEventPayload(evt.payloadJSON);
       const accepted = acceptLiveViewFrame(nodeId, opts.connId, payload);
+      if (accepted.ok) {
+        consumeLiveViewFrame({
+          ctx,
+          nodeId,
+          connId: opts.connId,
+          frame: accepted.frame,
+          cfg: getRuntimeConfig(),
+        });
+      }
       return {
         ok: true,
         event: evt.event,
