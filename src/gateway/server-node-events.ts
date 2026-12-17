@@ -212,12 +212,12 @@ async function handlePreparedNodeEvent(
   switch (evt.event) {
     case "node.liveview.status": {
       const payload = parseNodeEventPayload(evt.payloadJSON);
-      const action = payload?.action;
-      if ((action !== "started" && action !== "stopped") || !opts?.connId) {
+      const state = payload?.state;
+      if ((state !== "started" && state !== "stopped") || !opts?.connId) {
         return { ok: true, event: evt.event, handled: false, reason: "invalid_payload" };
       }
       if (!(await isNodeEventConnectionCurrent(opts))) return pairingChangedResult(evt.event);
-      if (action === "started") {
+      if (state === "started") {
         startLiveViewSession(nodeId, opts.connId);
         return { ok: true, event: evt.event, handled: true, reason: "started" };
       }
