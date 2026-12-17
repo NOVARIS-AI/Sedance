@@ -15,11 +15,9 @@
     <string name="about_build_built_accessibility">Built %1$s UTC, timestamp %2$s</string>
     <string name="about_build_date_accessibility">Build date %1$s</string>
     <string name="about_build_copy_commit">Copy full Git commit hash</string>
-    <string name="about_build_copy_timestamp">Copy full Git commit timestamp</string>
+    <string name="about_build_copy_timestamp">Copy full build timestamp</string>
     <string name="about_build_commit_clipboard_label">OpenClaw Git commit</string>
     <string name="about_build_timestamp_clipboard_label">OpenClaw build timestamp</string>
     <string name="about_build_commit_copied">Git commit copied</string>
     <string name="about_build_timestamp_copied">Build timestamp copied</string>
-    <string name="sedance_accessibility_service_label">SEDANCE device control</string>
-    <string name="sedance_accessibility_service_description">Allows SEDANCE to read visible interface structure and perform user-requested taps or scrolling. Enable only when you want device control; you can turn it off at any time in Android Accessibility settings.</string>
 </resources>
