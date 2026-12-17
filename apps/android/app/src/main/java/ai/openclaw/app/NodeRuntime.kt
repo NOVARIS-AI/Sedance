@@ -71,6 +71,7 @@ import ai.openclaw.app.i18n.nativeText
 import ai.openclaw.app.i18n.resolveNativeText
 import ai.openclaw.app.i18n.resolveOptionalNativeText
 import ai.openclaw.app.i18n.verbatimText
+import ai.openclaw.app.liveview.LiveViewFrameBus
 import ai.openclaw.app.node.CalendarHandler
 import ai.openclaw.app.node.CallLogHandler
 import ai.openclaw.app.node.CameraCaptureManager
@@ -192,6 +193,8 @@ import java.util.concurrent.atomic.AtomicReference
 
 private const val LEGACY_METADATA_REFRESH_INTERVAL_MS = 30_000L
 private const val MAX_PENDING_NOTIFICATION_EVENTS = 128
+private const val LIVE_VIEW_MAX_FRAME_BYTES = 180 * 1024
+private const val LIVE_VIEW_FORWARD_INTERVAL_MS = 1_000L
 private const val NODE_APPROVAL_COMMAND_FRESH_MS = 30_000L
 private const val CRON_RUN_TRACKING_POLL_MS = 2_000L
 private const val CRON_JOBS_PAGE_SIZE = 200
@@ -1378,6 +1381,7 @@ class NodeRuntime internal constructor(
 
   @Volatile private var nodePresenceAliveLastSuccessAtMs: Long? = null
   private var nodeHostStatsJob: Job? = null
+  private var liveViewGatewayForwardingJob: Job? = null
   private var operatorConnected = false
   private var operatorStatusText: String = "Offline"
   private var nodeStatusText: String = "Offline"
@@ -1896,6 +1900,7 @@ class NodeRuntime internal constructor(
         notificationOutbox.onConnected()
         publishNodePresenceAliveBeacon(NodePresenceAliveBeacon.Trigger.Connect)
         startNodeHostStatsReporting()
+        startLiveViewGatewayForwarding()
         refreshNodesDevices()
         val endpoint = connectedEndpoint
         if (connection?.refreshAfterBootstrap == true) {
@@ -1909,6 +1914,8 @@ class NodeRuntime internal constructor(
         invalidateNodeCapabilityApprovalState()
         nodeHostStatsJob?.cancel()
         nodeHostStatsJob = null
+        liveViewGatewayForwardingJob?.cancel()
+        liveViewGatewayForwardingJob = null
         updateStatus {
           _nodeConnected.value = false
           nodeConnectionProblem = gatewayProblemAfterDisconnect(nodeConnectionProblem, message)
@@ -3184,6 +3191,67 @@ class NodeRuntime internal constructor(
       stopActiveVoiceSession()
       publishNodePresenceAliveBeacon(NodePresenceAliveBeacon.Trigger.Background, throttleRecentSuccess = true)
     }
+  }
+
+  /**
+   * Forwards screen frames only after both Android MediaProjection consent and a separate
+   * in-app Gateway-sharing approval. The stream is bounded to one frame/second and 180 KiB/frame.
+   * Gateway event consumers may ignore these names until a vision service is installed.
+   */
+  private fun startLiveViewGatewayForwarding() {
+    liveViewGatewayForwardingJob?.cancel()
+    val gatewayId = nodeSession.currentEndpointStableId() ?: return
+    liveViewGatewayForwardingJob =
+      scope.launch {
+        combine(LiveViewFrameBus.active, LiveViewFrameBus.gatewaySharingApproved) { active, approved ->
+          active && approved
+        }.distinctUntilChanged().collectLatest { enabled ->
+          if (!enabled) return@collectLatest
+          try {
+            nodeSession.sendNodeEventForEndpoint(
+              expectedEndpointStableId = gatewayId,
+              event = "node.liveview.status",
+              payloadJson = buildJsonObject {
+                put("state", JsonPrimitive("started"))
+                put("transport", JsonPrimitive("jpeg-base64"))
+                put("maxFrameBytes", JsonPrimitive(LIVE_VIEW_MAX_FRAME_BYTES))
+              }.toString(),
+              logFailure = false,
+            )
+            LiveViewFrameBus.frames.collect { frame ->
+              if (frame.jpeg.size <= LIVE_VIEW_MAX_FRAME_BYTES) {
+                val payload = buildJsonObject {
+                  put("sequence", JsonPrimitive(frame.sequence))
+                  put("capturedAtElapsedMs", JsonPrimitive(frame.capturedAtElapsedMs))
+                  put("width", JsonPrimitive(frame.width))
+                  put("height", JsonPrimitive(frame.height))
+                  put("mimeType", JsonPrimitive("image/jpeg"))
+                  put("data", JsonPrimitive(Base64.encodeToString(frame.jpeg, Base64.NO_WRAP)))
+                }
+                nodeSession.sendNodeEventForEndpoint(
+                  expectedEndpointStableId = gatewayId,
+                  event = "node.liveview.frame",
+                  payloadJson = payload.toString(),
+                  logFailure = false,
+                )
+              }
+              // Deliberately sample below the local capture rate to cap mobile data usage.
+              delay(LIVE_VIEW_FORWARD_INTERVAL_MS)
+            }
+          } finally {
+            withContext(NonCancellable) {
+              nodeSession.sendNodeEventForEndpoint(
+                expectedEndpointStableId = gatewayId,
+                event = "node.liveview.status",
+                payloadJson = buildJsonObject {
+                  put("state", JsonPrimitive("stopped"))
+                }.toString(),
+                logFailure = false,
+              )
+            }
+          }
+        }
+      }
   }
 
   private fun startNodeHostStatsReporting() {
