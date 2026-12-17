@@ -47,4 +47,9 @@ describe("Live View frame session", () => {
     expect(stopLiveViewSession("phone", "conn-a")).toBe(true);
     expect(getLiveViewFrame("phone", "conn-a")).toBeUndefined();
   });
+
+  it("expires idle sessions when the latest frame is read", () => {
+    startLiveViewSession("phone", "conn-a", 1_000);
+    expect(getLiveViewFrame("phone", "conn-a", 16_001)).toBeUndefined();
+  });
 });
