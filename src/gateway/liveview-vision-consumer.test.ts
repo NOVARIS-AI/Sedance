@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { NodeEventContext } from "./server-node-events-types.js";
 import { clearLiveViewSessionsForTests, acceptLiveViewFrame, startLiveViewSession, stopLiveViewSession } from "./liveview-frame-session.js";
 
 const mocks = vi.hoisted(() => ({
@@ -24,7 +25,7 @@ function makeContext() {
   return {
     broadcast: vi.fn(),
     logGateway: { warn: vi.fn() },
-  } as never;
+  } as unknown as NodeEventContext;
 }
 
 function acceptFrame(nodeId = "phone", connId = "conn-1") {
