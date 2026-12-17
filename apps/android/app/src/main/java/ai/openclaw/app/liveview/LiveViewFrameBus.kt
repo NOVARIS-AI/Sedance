@@ -24,6 +24,7 @@ data class LiveViewFrame(
 object LiveViewFrameBus {
   private val sequence = AtomicLong()
   private val mutableActive = MutableStateFlow(false)
+  private val mutableGatewaySharingApproved = MutableStateFlow(false)
   private val mutableFrames = MutableSharedFlow<LiveViewFrame>(
     replay = 0,
     extraBufferCapacity = 1,
@@ -36,9 +37,17 @@ object LiveViewFrameBus {
   /** A bounded stream of JPEG frames; slow consumers receive the newest frame. */
   val frames: SharedFlow<LiveViewFrame> = mutableFrames
 
+  /** Explicit in-app consent to forward captured frames to the paired SEDANCE Gateway. */
+  val gatewaySharingApproved: StateFlow<Boolean> = mutableGatewaySharingApproved
+
+  fun setGatewaySharingApproved(value: Boolean) {
+    mutableGatewaySharingApproved.value = value
+  }
+
   /** Updates the visible session state. */
   fun setActive(value: Boolean) {
     mutableActive.value = value
+    if (!value) mutableGatewaySharingApproved.value = false
   }
 
   /** Publishes one compressed frame without writing it to persistent storage. */
