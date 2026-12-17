@@ -91,6 +91,13 @@ function validateAction(action: ComputerAction): string | undefined {
   if (!action.payload || typeof action.payload !== "object" || Array.isArray(action.payload)) {
     return "Action payload must be an object";
   }
+  try {
+    if (new TextEncoder().encode(JSON.stringify(action.payload)).byteLength > 32_768) {
+      return "Action payload exceeds the 32 KiB limit";
+    }
+  } catch {
+    return "Action payload must be JSON-serializable";
+  }
   return undefined;
 }
 
@@ -124,6 +131,9 @@ export function createComputerSession(options: {
       return { status: "denied", message: "Safety review failed; action was not executed" };
     }
 
+    if (!running || userControl) {
+      return { status: "cancelled", message: "User control changed during safety review" };
+    }
     if (decision.decision === "deny") {
       return { status: "denied", message: decision.reason };
     }
