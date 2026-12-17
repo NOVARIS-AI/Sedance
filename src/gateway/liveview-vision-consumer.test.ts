@@ -110,7 +110,8 @@ describe("Live View vision consumer", () => {
     await vi.waitFor(() => expect(mocks.runMediaUnderstandingFile).toHaveBeenCalledOnce());
     stopLiveViewSession("phone", "conn-1");
     resolveVision({ text: "Stale screen." });
-    await vi.waitFor(() => expect(ctx.broadcast).not.toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(ctx.broadcast).not.toHaveBeenCalled();
   });
 
   it("allows only one in-flight vision request per paired node connection", () => {
