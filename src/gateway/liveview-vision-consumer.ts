@@ -102,7 +102,7 @@ export function consumeLiveViewFrame(params: {
   return true;
 }
 
-export function clearLiveViewVisionStateForTests() {
+export function resetLiveViewVisionSession(nodeId: string, connId: string) {\n  const key = sessionKey(nodeId, connId);\n  lastVisionAt.delete(key);\n  previousObservations.delete(key);\n}\n\nexport function clearLiveViewVisionStateForTests() {
   lastVisionAt.clear();
   inFlight.clear();
 }
