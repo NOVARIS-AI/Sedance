@@ -45,6 +45,8 @@ import ai.openclaw.app.i18n.nativeString
 import ai.openclaw.app.i18n.resolveNativeText
 import ai.openclaw.app.i18n.resolveNativeTextResource
 import ai.openclaw.app.isReady
+import ai.openclaw.app.liveview.LiveViewCaptureService
+import ai.openclaw.app.liveview.LiveViewFrameBus
 import ai.openclaw.app.loadAndroidLicenseNotices
 import ai.openclaw.app.locationModeAfterBackgroundSettings
 import ai.openclaw.app.node.DeviceNotificationListenerService
@@ -79,6 +81,8 @@ import ai.openclaw.app.voice.TalkChime
 import ai.openclaw.app.voice.VoiceWakePreferences
 import ai.openclaw.app.voice.audioInputDeviceOptionFromKey
 import android.Manifest
+import android.app.Activity
+import android.media.projection.MediaProjectionManager
 import android.content.Context
 import android.content.Intent
 import android.media.AudioDeviceInfo
@@ -93,6 +97,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -1377,6 +1382,21 @@ private fun PhoneCapabilitiesScreen(
       photosGranted = photosAvailable && hasPhotoReadPermission(context)
     }
 
+  val liveViewActive by LiveViewFrameBus.active.collectAsState()
+  val liveViewPermissionLauncher =
+    rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+      val data = result.data
+      if (result.resultCode == Activity.RESULT_OK && data != null) {
+        val captureIntent =
+          Intent(context, LiveViewCaptureService::class.java).apply {
+            action = LiveViewCaptureService.ACTION_START
+            putExtra(LiveViewCaptureService.EXTRA_RESULT_CODE, result.resultCode)
+            putExtra(LiveViewCaptureService.EXTRA_RESULT_DATA, data)
+          }
+        ContextCompat.startForegroundService(context, captureIntent)
+      }
+    }
+
   RefreshOnResume(
     lifecycleOwner,
     context,
@@ -1519,6 +1539,37 @@ private fun PhoneCapabilitiesScreen(
     )
     if (SensitiveFeatureConfig.accessibilityControlEnabled) {
       FlavorPhoneCapabilitiesSettings(viewModel)
+    }
+    ClawPanel(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+      Text(text = nativeString("Live View"), style = ClawTheme.type.section, color = ClawTheme.colors.text)
+      Text(
+        text = nativeString("Share your screen with SEDANCE in a temporary live session. Android will ask for permission each time; sharing stops when you stop it in this panel or the system screen-sharing control."),
+        style = ClawTheme.type.caption,
+        color = ClawTheme.colors.textMuted,
+      )
+      if (liveViewActive) {
+        Text(text = nativeString("Screen sharing is active."), style = ClawTheme.type.body, color = ClawTheme.colors.text)
+        TextButton(
+          onClick = {
+            context.startService(
+              Intent(context, LiveViewCaptureService::class.java).setAction(LiveViewCaptureService.ACTION_STOP),
+            )
+          },
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          Text(nativeString("Stop Live View"))
+        }
+      } else {
+        TextButton(
+          onClick = {
+            val manager = context.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+            liveViewPermissionLauncher.launch(manager.createScreenCaptureIntent())
+          },
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          Text(nativeString("Start Live View"))
+        }
+      }
     }
     ClawPanel(verticalArrangement = Arrangement.spacedBy(8.dp)) {
       Text(text = nativeString("Location"), style = ClawTheme.type.section, color = ClawTheme.colors.text)
