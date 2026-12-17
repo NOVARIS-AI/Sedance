@@ -194,7 +194,7 @@ import java.util.concurrent.atomic.AtomicReference
 private const val LEGACY_METADATA_REFRESH_INTERVAL_MS = 30_000L
 private const val MAX_PENDING_NOTIFICATION_EVENTS = 128
 private const val LIVE_VIEW_MAX_FRAME_BYTES = 180 * 1024
-private const val LIVE_VIEW_FORWARD_INTERVAL_MS = 1_000L
+private const val LIVE_VIEW_FORWARD_INTERVAL_MS = 250L
 private const val NODE_APPROVAL_COMMAND_FRESH_MS = 30_000L
 private const val CRON_RUN_TRACKING_POLL_MS = 2_000L
 private const val CRON_JOBS_PAGE_SIZE = 200
