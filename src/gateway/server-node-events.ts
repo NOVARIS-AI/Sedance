@@ -47,7 +47,7 @@ import { registerNodeApnsEvent } from "./server-node-events-apns.js";
 import { handleNodeExecEvent } from "./server-node-events-exec-notice.js";
 import { handleNodeNotificationEvent } from "./server-node-events-notifications.js";
 import { acceptLiveViewFrame, startLiveViewSession, stopLiveViewSession } from "./liveview-frame-session.js";
-import { consumeLiveViewFrame } from "./liveview-vision-consumer.js";
+import { consumeLiveViewFrame, resetLiveViewVisionSession } from "./liveview-vision-consumer.js";
 import type {
   NodeEvent,
   NodeEventContext,
