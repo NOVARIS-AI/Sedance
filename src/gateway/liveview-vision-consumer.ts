@@ -24,6 +24,12 @@ function pruneVisionState() {
     const oldest = lastVisionAt.keys().next().value;
     if (!oldest) break;
     lastVisionAt.delete(oldest);
+    previousObservations.delete(oldest);
+  }
+  while (previousObservations.size > MAX_VISION_SESSIONS) {
+    const oldest = previousObservations.keys().next().value;
+    if (!oldest) break;
+    previousObservations.delete(oldest);
   }
 }
 
