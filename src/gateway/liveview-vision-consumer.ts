@@ -13,6 +13,7 @@ const MIN_VISION_INTERVAL_MS = 2_500;
 const MAX_VISION_SESSIONS = 32;
 const lastVisionAt = new Map<string, number>();
 const inFlight = new Set<string>();
+const previousObservations = new Map<string, { text: string; sequence: number; observedAtMs: number }>();
 
 function sessionKey(nodeId: string, connId: string) {
   return `${nodeId}\0${connId}`;
@@ -26,7 +27,7 @@ function pruneVisionState() {
   }
 }
 
-async function describeFrame(frame: LiveViewFrame, cfg: OpenClawConfig, nodeId: string) {
+async function describeFrame(frame: LiveViewFrame, cfg: OpenClawConfig, nodeId: string, previous?: { text: string; sequence: number }) {
   const directory = await mkdtemp(path.join(tmpdir(), "sedance-liveview-"));
   const filePath = path.join(directory, "frame.jpg");
   try {
