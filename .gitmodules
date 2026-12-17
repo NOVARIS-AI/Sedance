@@ -1,0 +1,3 @@
+[submodule "integrations/mika-android"]
+	path = integrations/mika-android
+	url = https://github.com/wangzan101/Mika.git
