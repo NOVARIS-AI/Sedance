@@ -13,7 +13,7 @@ const MIN_VISION_INTERVAL_MS = 2_500;
 const MAX_VISION_SESSIONS = 32;
 const lastVisionAt = new Map<string, number>();
 const inFlight = new Set<string>();
-const previousObservations = new Map<string, { text: string; sequence: number; observedAtMs: number }>();
+const previousObservations = new Map<string, { text: string; sequence: number }>();
 
 function sessionKey(nodeId: string, connId: string) {
   return `${nodeId}\0${connId}`;
@@ -27,7 +27,12 @@ function pruneVisionState() {
   }
 }
 
-async function describeFrame(frame: LiveViewFrame, cfg: OpenClawConfig, nodeId: string, previous?: { text: string; sequence: number }) {
+async function describeFrame(
+  frame: LiveViewFrame,
+  cfg: OpenClawConfig,
+  nodeId: string,
+  previous?: { text: string; sequence: number },
+) {
   const directory = await mkdtemp(path.join(tmpdir(), "sedance-liveview-"));
   const filePath = path.join(directory, "frame.jpg");
   try {
@@ -38,9 +43,12 @@ async function describeFrame(frame: LiveViewFrame, cfg: OpenClawConfig, nodeId: 
       mime: "image/jpeg",
       cfg,
       prompt:
-        "Describe the currently visible app screen for a device-assistance agent. " +
-        "Report visible app name, screen purpose, important text, controls and state changes. " +
-        "Do not infer hidden content or claim an action was completed. Keep the observation concise.",
+        "You are observing a live sequence of phone-screen frames. Describe this frame and compare it with the previous observation. " +
+        "Track app/screen transitions, visible content changes, dialogs, navigation and task progress. " +
+        "Separate what is visibly new from what remains unchanged. Never infer hidden content or claim an action was completed. " +
+        (previous
+          ? `Previous observation (frame ${previous.sequence}): ${previous.text}`
+          : "This is the first observation in this viewing session."),
       scopeContext: {
         sessionKey: `node-${nodeId}`,
         channel: "node",
@@ -52,10 +60,7 @@ async function describeFrame(frame: LiveViewFrame, cfg: OpenClawConfig, nodeId: 
   }
 }
 
-/**
- * Runs one bounded, single-flight vision request for a paired Live View session.
- * Frame bytes are staged only in a private temporary directory and removed in finally.
- */
+/** Single-flight temporal screen analysis; frame bytes are staged only temporarily. */
 export function consumeLiveViewFrame(params: {
   ctx: NodeEventContext;
   nodeId: string;
@@ -69,15 +74,21 @@ export function consumeLiveViewFrame(params: {
   if (inFlight.has(key)) return false;
   const last = lastVisionAt.get(key) ?? 0;
   if (now - last < MIN_VISION_INTERVAL_MS) return false;
+
   inFlight.add(key);
   lastVisionAt.set(key, now);
   pruneVisionState();
+  const previous = previousObservations.get(key);
 
-  void describeFrame(params.frame, params.cfg, params.nodeId)
+  void describeFrame(params.frame, params.cfg, params.nodeId, previous)
     .then((result) => {
       if (!isLiveViewSessionActive(params.nodeId, params.connId)) return;
       const observation = result.text?.trim();
       if (!observation) return;
+      previousObservations.set(key, {
+        text: observation.slice(0, 1_000),
+        sequence: params.frame.sequence,
+      });
       params.ctx.broadcast(
         "node.liveview.observation",
         {
@@ -102,7 +113,14 @@ export function consumeLiveViewFrame(params: {
   return true;
 }
 
-export function resetLiveViewVisionSession(nodeId: string, connId: string) {\n  const key = sessionKey(nodeId, connId);\n  lastVisionAt.delete(key);\n  previousObservations.delete(key);\n}\n\nexport function clearLiveViewVisionStateForTests() {
+export function resetLiveViewVisionSession(nodeId: string, connId: string) {
+  const key = sessionKey(nodeId, connId);
+  lastVisionAt.delete(key);
+  previousObservations.delete(key);
+}
+
+export function clearLiveViewVisionStateForTests() {
   lastVisionAt.clear();
   inFlight.clear();
+  previousObservations.clear();
 }
