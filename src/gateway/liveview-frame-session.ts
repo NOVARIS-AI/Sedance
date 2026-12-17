@@ -3,7 +3,7 @@ import { Buffer } from "node:buffer";
 export const LIVE_VIEW_MAX_FRAME_BYTES = 180 * 1024;
 export const LIVE_VIEW_MAX_BASE64_CHARS = Math.ceil((LIVE_VIEW_MAX_FRAME_BYTES * 4) / 3) + 8;
 export const LIVE_VIEW_MAX_DIMENSION = 4096;
-export const LIVE_VIEW_MIN_FRAME_INTERVAL_MS = 900;
+export const LIVE_VIEW_MIN_FRAME_INTERVAL_MS = 200;
 const LIVE_VIEW_SESSION_TTL_MS = 15_000;
 const LIVE_VIEW_MAX_SESSIONS = 32;
 
