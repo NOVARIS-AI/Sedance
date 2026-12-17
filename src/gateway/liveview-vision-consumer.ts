@@ -4,7 +4,7 @@ import path from "node:path";
 import { runMediaUnderstandingFile } from "../media-understanding/runtime.js";
 import type { OpenClawConfig } from "../config/types.js";
 import {
-  getLiveViewFrame,
+  isLiveViewSessionActive,
   type LiveViewFrame,
 } from "./liveview-frame-session.js";
 import type { NodeEventContext } from "./server-node-events-types.js";
@@ -52,7 +52,7 @@ async function describeFrame(frame: LiveViewFrame, cfg: OpenClawConfig, nodeId: 
 }
 
 /**
- * Runs one bounded, coalesced vision request for a paired Live View session.
+ * Runs one bounded, single-flight vision request for a paired Live View session.
  * Frame bytes are staged only in a private temporary directory and removed in finally.
  */
 export function consumeLiveViewFrame(params: {
@@ -74,8 +74,7 @@ export function consumeLiveViewFrame(params: {
 
   void describeFrame(params.frame, params.cfg, params.nodeId)
     .then((result) => {
-      const current = getLiveViewFrame(params.nodeId, params.connId);
-      if (!current || current.sequence !== params.frame.sequence) return;
+      if (!isLiveViewSessionActive(params.nodeId, params.connId)) return;
       const observation = result.text?.trim();
       if (!observation) return;
       params.ctx.broadcast(
