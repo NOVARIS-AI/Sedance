@@ -47,3 +47,16 @@ The execution adapter also deliberately requires its caller to provide an admiss
 ## Current maturity
 
 **Runtime foundation / integration in progress.** The current pull request is open and must pass repository CI, typecheck and build checks before merge. It is not yet a deployed SEDANCE service.
+
+## Android Live View foundation
+
+The Android client now has a consent-based MediaProjection capture path:
+
+- A user starts sharing from Settings → Phone Capabilities → Live View.
+- Android's own screen-sharing consent prompt is required for every session.
+- A foreground service captures at a bounded rate, downsizes frames, JPEG-encodes them, and publishes them through an in-process frame bus.
+- A visible ongoing notification provides a Stop action; Android's system stop callback also releases capture resources.
+- The settings screen displays a live local preview while the session is active.
+- Frames are not written to disk by this capture service; the in-process bus uses a one-frame drop-oldest buffer.
+
+**Important integration boundary:** this commit establishes real Android capture and local preview. The frame bus is not yet connected to the TypeScript computer-use session, a remote Gateway transport, or an AI vision loop. It therefore does not yet let the model interpret the screen or control Android from the live feed. Those remain the next integration milestone. Screen capture is limited by Android's own secure-window and app capture restrictions.
