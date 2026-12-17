@@ -46,6 +46,7 @@ import { cleanupNodeEventMedia, prepareNodeAgentMedia } from "./server-node-even
 import { registerNodeApnsEvent } from "./server-node-events-apns.js";
 import { handleNodeExecEvent } from "./server-node-events-exec-notice.js";
 import { handleNodeNotificationEvent } from "./server-node-events-notifications.js";
+import { acceptLiveViewFrame, startLiveViewSession, stopLiveViewSession } from "./liveview-frame-session.js";
 import type {
   NodeEvent,
   NodeEventContext,
@@ -209,6 +210,33 @@ async function handlePreparedNodeEvent(
     return pairingChangedResult(evt.event);
   }
   switch (evt.event) {
+    case "node.liveview.status": {
+      const payload = parseNodeEventPayload(evt.payloadJSON);
+      const action = payload?.action;
+      if ((action !== "started" && action !== "stopped") || !opts?.connId) {
+        return { ok: true, event: evt.event, handled: false, reason: "invalid_payload" };
+      }
+      if (!(await isNodeEventConnectionCurrent(opts))) return pairingChangedResult(evt.event);
+      if (action === "started") {
+        startLiveViewSession(nodeId, opts.connId);
+        return { ok: true, event: evt.event, handled: true, reason: "started" };
+      }
+      stopLiveViewSession(nodeId, opts.connId);
+      return { ok: true, event: evt.event, handled: true, reason: "stopped" };
+    }
+    case "node.liveview.frame": {
+      if (!opts?.connId || !(await isNodeEventConnectionCurrent(opts))) {
+        return pairingChangedResult(evt.event);
+      }
+      const payload = parseNodeEventPayload(evt.payloadJSON);
+      const accepted = acceptLiveViewFrame(nodeId, opts.connId, payload);
+      return {
+        ok: true,
+        event: evt.event,
+        handled: accepted.ok,
+        reason: accepted.ok ? "frame_received" : accepted.reason,
+      };
+    }
     case "node.desktop.availability": {
       const availability = parseNodeEventPayload(evt.payloadJSON);
       if (!Value.Check(DesktopAvailabilitySchema, availability)) {
