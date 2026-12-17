@@ -36,7 +36,7 @@ describe("Live View frame session", () => {
     expect(acceptLiveViewFrame("phone", "conn-a", { ...frame(), mimeType: "text/plain" }, 2_000))
       .toEqual({ ok: false, reason: "invalid_frame" });
     expect(acceptLiveViewFrame("phone", "conn-a", frame(), 2_000).ok).toBe(true);
-    expect(acceptLiveViewFrame("phone", "conn-a", frame(2), 2_500))
+    expect(acceptLiveViewFrame("phone", "conn-a", frame(2), 2_150))
       .toEqual({ ok: false, reason: "rate_limited" });
     expect(acceptLiveViewFrame("phone", "conn-a", frame(1), 3_000))
       .toEqual({ ok: false, reason: "stale_sequence" });
