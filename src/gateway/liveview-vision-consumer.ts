@@ -87,7 +87,7 @@ export function consumeLiveViewFrame(params: {
           ...(result.provider ? { provider: result.provider } : {}),
           ...(result.model ? { model: result.model } : {}),
         },
-        { dropIfSlow: true },
+        { dropIfSlow: true, sessionKeys: [`node-${params.nodeId}`] },
       );
     })
     .catch((error: unknown) => {
