@@ -219,10 +219,12 @@ async function handlePreparedNodeEvent(
       }
       if (!(await isNodeEventConnectionCurrent(opts))) return pairingChangedResult(evt.event);
       if (state === "started") {
+        resetLiveViewVisionSession(nodeId, opts.connId);
         startLiveViewSession(nodeId, opts.connId);
         return { ok: true, event: evt.event, handled: true, reason: "started" };
       }
       stopLiveViewSession(nodeId, opts.connId);
+      resetLiveViewVisionSession(nodeId, opts.connId);
       return { ok: true, event: evt.event, handled: true, reason: "stopped" };
     }
     case "node.liveview.frame": {
