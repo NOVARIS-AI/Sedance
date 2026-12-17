@@ -85,7 +85,7 @@ describe("Live View vision consumer", () => {
         provider: "vision-provider",
         model: "vision-model",
       }),
-      { dropIfSlow: true },
+      { dropIfSlow: true, sessionKeys: ["node-phone"] },
     );
   });
 
