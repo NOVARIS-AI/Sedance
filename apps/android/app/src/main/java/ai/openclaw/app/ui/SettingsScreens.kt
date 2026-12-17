@@ -1390,6 +1390,7 @@ private fun PhoneCapabilitiesScreen(
     }
 
   val liveViewActive by LiveViewFrameBus.active.collectAsState()
+  val liveViewGatewaySharingApproved by LiveViewFrameBus.gatewaySharingApproved.collectAsState()
   var liveViewPreview by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
   LaunchedEffect(liveViewActive) {
     if (!liveViewActive) {
@@ -1569,6 +1570,27 @@ private fun PhoneCapabilitiesScreen(
       )
       if (liveViewActive) {
         Text(text = nativeString("Screen sharing is active."), style = ClawTheme.type.body, color = ClawTheme.colors.text)
+        Text(
+          text = nativeString(
+            if (liveViewGatewaySharingApproved) {
+              "Gateway sharing is approved. Frames are forwarded at a limited rate while this session remains active."
+            } else {
+              "Frames stay on this phone until you separately approve sharing with your paired Gateway."
+            },
+          ),
+          style = ClawTheme.type.caption,
+          color = ClawTheme.colors.textMuted,
+        )
+        TextButton(
+          onClick = { LiveViewFrameBus.setGatewaySharingApproved(!liveViewGatewaySharingApproved) },
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          Text(
+            nativeString(
+              if (liveViewGatewaySharingApproved) "Stop Gateway sharing" else "Share frames with paired Gateway",
+            ),
+          )
+        }
         if (liveViewPreview != null) {
           Image(
             bitmap = liveViewPreview!!,
