@@ -100,7 +100,8 @@ export function acceptLiveViewFrame(
   return { ok: true, frame };
 }
 
-export function getLiveViewFrame(nodeId: string, connId: string) {
+export function getLiveViewFrame(nodeId: string, connId: string, now = Date.now()) {
+  prune(now);
   return sessions.get(keyFor(nodeId, connId))?.latestFrame;
 }
 
