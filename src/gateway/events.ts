@@ -80,6 +80,7 @@ export const GATEWAY_EVENTS = [
   "node.invoke.input",
   "node.worker.localMcpPolicy",
   "node.invoke.request",
+  "node.liveview.observation",
   GATEWAY_EVENT_DEVICE_PAIR_CHANGED,
   "device.pair.requested",
   "device.pair.resolved",
