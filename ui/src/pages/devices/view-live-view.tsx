@@ -30,7 +30,12 @@ export function LiveViewPanel(props: { client: GatewayBrowserClient | null }) {
       setStatus("Connect to the SEDANCE Gateway to receive Live View.");
       return;
     }
-    setStatus("Connected. Start screen sharing from the paired Android device.");
+    setStatus("Connected. Authorizing the session event stream…");
+    let active = true;
+    // Live View frames are broadcast on node-scoped session channels. The
+    // Gateway's sessions.subscribe RPC is the supported Control UI entry point
+    // for receiving those session-scoped events; never bypass it with a raw
+    // socket or a broader unauthenticated event path.
     const unsubscribe = client.addEventListener((event) => {
       if (event.event === "node.liveview.preview.frame") {
         const payload = event.payload as LiveViewPayload;
@@ -65,7 +70,24 @@ export function LiveViewPanel(props: { client: GatewayBrowserClient | null }) {
         }
       }
     });
-    onCleanup(unsubscribe);
+    void client.request<{ subscribed?: boolean }>("sessions.subscribe", {})
+      .then((result) => {
+        if (!active) return;
+        if (result?.subscribed === true) {
+          setStatus("Session event stream ready. Start screen sharing from the paired Android device.");
+        } else {
+          setStatus("Gateway did not confirm the session event subscription.");
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setStatus("Could not subscribe to device session events. Check the Gateway connection and operator read permission.");
+        }
+      });
+    onCleanup(() => {
+      active = false;
+      unsubscribe();
+    });
   });
 
   return (
