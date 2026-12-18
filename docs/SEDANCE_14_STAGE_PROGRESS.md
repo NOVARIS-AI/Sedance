@@ -1,4 +1,4 @@
-# SEDANCE 14-Stage Sprint — Progress
+# SEDANCE 15-Stage Sprint — Progress
 
 **Working branch:** `sedance/14-stage-ecosystem-sprint`  
 **Base branch:** `sedance/phase-5-runtime-foundation`  
@@ -22,6 +22,7 @@
 | 12. SEDANCE Live foundations | State-machine foundation implemented; media transport pending | Consent, pause/resume, interruption and stop controller with tests; WebRTC host adapters remain |
 | 13. Workflow, verification and recovery | In-memory workflow controller implemented; persistence pending | Approval, idempotency-aware retries, cancellation and event log; see Stage 13 docs |
 | 14. Release-candidate QA | Initial schema gate authored; full QA pending | MCP profile schema-validation tests added; test execution, type checks and device/provider validation remain |
+| 15. ARTEMIS Android execution MCP | **Planned — not implemented** | MCP-first integration plan; disabled-by-default profile, Gateway reuse, task lifecycle, device selection, safety gates and emulator validation; see `docs/SEDANCE_STAGE_15_ARTEMIS_MCP_INTEGRATION.md` |
 
 ## Commits in this implementation segment
 
@@ -55,23 +56,23 @@
 - `docs/SEDANCE_STAGE_13_WORKFLOW_RECOVERY.md` — recovery rules and persistence requirements.
 - `src/sedance/mcp-ecosystem/profile-validation.test.ts` — validates generated connector profiles against the Gateway MCP schema.
 - `docs/SEDANCE_STAGE_14_RELEASE_CANDIDATE_QA.md` — focused test command, live integration gates and security release checklist.
+- `docs/SEDANCE_STAGE_15_ARTEMIS_MCP_INTEGRATION.md` — plans the ARTEMIS MCP-first Android execution integration; no ARTEMIS runtime or code has been added.
 
 ## Verification state
 
 - New source files were written to and read back from the sprint branch.
 - The first focused Node CI attempt exposed a test-runner configuration issue: the unit config intentionally excludes `src/agents/**`; the workflow now uses the root Vitest config for those tests.
-- Latest GitHub Actions run: https://github.com/NOVARIS-AI/Sedance/actions/runs/50329774942 — latest run queued; it includes the Android third-party test task, Node tests, lint and root type-check. Do not mark checks green until every step succeeds.
+- Latest previously recorded GitHub Actions run: https://github.com/NOVARIS-AI/Sedance/actions/runs/50329774942 — it was in progress at the last poll; do not mark checks green until every step succeeds.
 - Device-level tests remain pending.
-- GitHub Actions returned no workflow runs or commit status checks for the latest documentation commit. This is **not** evidence of a passing build.
-- No external MCP server has been installed, authenticated or live-probed in this sprint segment.
+- No external MCP server has been installed, authenticated or live-probed in this sprint segment. Stage 15 is a plan only.
 - No Android device or desktop host was connected for end-to-end validation.
 - Main was not modified and no deployment was made.
 
 ## Immediate next work
 
-1. Run the full focused test suite and type-check the new modules in a real checkout.
+1. Complete the outstanding Stage 14 focused tests, type checks, security gates and record actual results.
 2. Run the Android supervised-step tests and validate approval/decline/timeout/disconnect behavior on a paired test device/emulator; complete the Play Console policy/disclosure review. Do not add an autonomous multi-step AI loop over Android Accessibility.
 3. Install and live-probe Playwright, GitHub, Cloudflare and Context7 on a controlled Gateway host; Figma remains blocked until provider approval.
 4. Add durable workflow persistence/worker leases and actual WebRTC capture/transport adapters.
 5. Close desktop screenshot-planning and sensitive-action approval gaps, then run end-to-end tests.
-6. Execute the Stage 14 focused tests, type checks, security gates and record the actual results.
+6. Begin Stage 15 only after the existing release gates are understood: pin and review ARTEMIS upstream, validate its MCP schemas, prepare a controlled Gateway host/device, then implement the opt-in profile and adapter. Do not clone/fork unless a documented MCP limitation justifies it and that change is separately approved.
