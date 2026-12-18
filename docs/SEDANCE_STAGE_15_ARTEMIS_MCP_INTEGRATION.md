@@ -29,8 +29,8 @@ Do not create a second MCP client or lifecycle manager. Register ARTEMIS through
 ## Implementation completed in this sprint
 
 - Added `src/sedance/mcp-ecosystem/artemis-profile.ts` with a disabled-by-default local stdio profile, explicit operator-supplied ARTEMIS checkout path and Python executable, bounded timeouts, no parallel tool calls, and an explicit five-tool allowlist.
-- Added conservative static policy metadata: delegated `mobile_run_task` and self-healing `mobile_diagnose` are sensitive and always-confirm; `mobile_manage_task` is write/always-confirm; device state and trace inspection are reads.
-- Added `src/sedance/mcp-ecosystem/artemis-profile.test.ts` covering Gateway schema compatibility, disabled-by-default behavior, required host configuration, tool allowlist and policy classification.
+- Added conservative static policy metadata and `normalizeArtemisMcpTool()` to admit only the five reviewed tool names into SEDANCE's shared capability contract: delegated `mobile_run_task` and self-healing `mobile_diagnose` are sensitive and always-confirm; `mobile_manage_task` is write/always-confirm; device state and trace inspection are reads.
+- Added `src/sedance/mcp-ecosystem/artemis-profile.test.ts` covering Gateway schema compatibility, disabled-by-default behavior, required host configuration, tool allowlist, policy classification and shared capability normalization.
 - Added ARTEMIS to `src/sedance/mcp-ecosystem/catalog.ts` as a candidate integration.
 
 This is an initial code slice only. It does not install ARTEMIS, modify active Gateway configuration, connect to a live MCP server, or control a phone. The static policy metadata is not itself an enforcement hook; actual task confirmation must be enforced at the Gateway tool-call boundary before enabling the profile.
