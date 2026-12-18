@@ -35,6 +35,18 @@ Do not create a second MCP client or lifecycle manager. Register ARTEMIS through
 
 This is an initial code slice only. It does not install ARTEMIS, modify active Gateway configuration, connect to a live MCP server, or control a phone. The static policy metadata is not itself an enforcement hook; actual task confirmation must be enforced at the Gateway tool-call boundary before enabling the profile.
 
+## Second implementation slice — task contract and call policy
+
+- Added `src/sedance/mcp-ecosystem/artemis-task-contract.ts` with typed builders for `mobile_run_task` and `mobile_manage_task`, plus asynchronous receipt normalization and terminal-state checks.
+- SEDANCE now requires an explicit `device_serial` before constructing a run request. This deliberately overrides ARTEMIS's optional automatic device selection, so the request cannot drift to an unintended connected phone.
+- The run builder validates task text, serial format, Android package names and Pro-only tuning options. It does not expose ARTEMIS's local APK-install path.
+- The task-control builder validates trace IDs and the `status`, `stop` and `inject_instruction` actions. Injected guidance must be non-empty unless the explicit `release_loop` signal is used.
+- A returned `trace_id` is treated only as an asynchronous receipt. The adapter normalizes `success` to `completed`, treats unknown statuses as non-terminal, and requires later status/trace inspection before reporting success.
+- Added action-aware policy classification: status and observation calls are reads; task execution, stopping/injecting guidance, self-healing, emulator launch and credential verification require the sensitive/always-confirm policy.
+- Pinned the reviewed upstream source revision to `351ca8422f7b5b54e80a9c1ce03a222e02415b6b` for reproducible host setup. Re-review before updating this pin.
+
+These builders and policy helpers are unit-testable contracts. They are not yet wired into the Gateway's outbound MCP invocation boundary, so they must not be represented as a live enforcement layer or used to enable the server until that hook is implemented and tested.
+
 ## Stage work packages
 
 Work packages may proceed in parallel with unfinished work in other stages when their dependencies are available. Stage 15 still has its own upstream, host, safety, test and release gates; being active does not mean the MCP is already connected.
@@ -59,7 +71,7 @@ Work packages may proceed in parallel with unfinished work in other stages when 
 - Keep the five ARTEMIS tools discoverable only when the profile is enabled and healthy.
 
 ### 15.4 — SEDANCE adapter and task lifecycle
-- Add a narrow typed adapter that validates inputs and normalizes tool results; do not duplicate ARTEMIS's internal agent. The current commit provides the profile and conservative tool classification only; typed task-result normalization and lifecycle orchestration remain outstanding.
+- Add a narrow typed adapter that validates inputs and normalizes tool results; do not duplicate ARTEMIS's internal agent. The current commit provides the profile and conservative tool classification only; the typed request/receipt contract is now implemented; actual Gateway invocation wiring, durable task polling/notification and trace-backed terminal verification remain outstanding.
 - Support task submission, status polling, user-directed stop, device-state inspection, trace inspection and diagnostics.
 - Persist the ARTEMIS task/trace ID, selected device identity, timestamps, tool calls, approvals and final result in SEDANCE's audit/workflow records.
 - Treat a returned task ID as accepted/running, not as proof of success. Poll to a terminal state and inspect the trace before reporting completion.
