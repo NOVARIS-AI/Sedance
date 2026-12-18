@@ -49,7 +49,6 @@ export type CuaDriverClient = {
     elementToken?: string;
     x?: number;
     y?: number;
-    elementToken?: string;
     deliveryMode: "background";
   }): Promise<{ delivered: boolean; message?: string }>;
   pressKey(input: CuaWindowTarget & {
@@ -65,6 +64,7 @@ export type CuaDriverClient = {
     amount: number;
     x?: number;
     y?: number;
+    elementToken?: string;
     deliveryMode: "background";
   }): Promise<{ delivered: boolean; message?: string }>;
   drag(input: CuaWindowTarget & {
