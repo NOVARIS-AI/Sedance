@@ -343,6 +343,28 @@ it.each([
   },
 );
 
+it("blocks direct act calls when human approval is required, even if confirmed is set", async () => {
+  installGatewayBehavior();
+  const tool = createMobileUiTool({ requireHumanApproval: true });
+  await tool.execute("observe-1", { action: "observe" });
+
+  await expect(
+    tool.execute("direct-act", { ...activation, confirmed: true }),
+  ).resolves.toMatchObject({
+    details: {
+      code: "confirmation_required",
+      requiresHumanApproval: true,
+    },
+  });
+  expect(invokeBodies(ACT)).toHaveLength(0);
+
+  const approved = tool as typeof tool & {
+    executeWithHumanApproval?: (id: string, args: unknown) => Promise<unknown>;
+  };
+  await approved.executeWithHumanApproval!("approved-act", { ...activation, confirmed: true });
+  expect(invokeBodies(ACT)).toHaveLength(1);
+});
+
 it("fails closed for blind swipes", async () => {
   const tool = await observedTool();
 
