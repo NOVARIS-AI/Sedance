@@ -66,6 +66,7 @@ import { createAgentsListTool } from "./tools/agents-list-tool.js";
 import { createAskUserTool } from "./tools/ask-user-tool.js";
 import { createChannelQuestionPromptDelivery } from "./tools/channel-question-prompt-delivery.js";
 import type { AnyAgentTool } from "./tools/common.js";
+import { createAndroidUiStepTool } from "./tools/android-ui-step-tool.js";
 import { createComputerGoalTool } from "./tools/computer-goal-tool.js";
 import { createComputerTool } from "./tools/computer-tool.js";
 import { createCuaDesktopTool } from "./tools/cua-desktop-tool.js";
@@ -481,6 +482,32 @@ function* createOpenClawToolsSteps(
     requesterRunId: options?.runId,
     workspaceDir: spawnWorkspaceDir,
   };
+  const mobileUiTool = !embedded ? createMobileUiTool({ idempotencyScope: options?.runId }) : null;
+  const askUserRefusal = resolveAskUserTurnRefusal(options ?? {});
+  const androidAskUserAllowed =
+    !embedded &&
+    shouldIncludePrimarySessionToolForOpenClawTools("ask_user", {
+      ...options,
+      agentSessionKey: sessionKey,
+    }) &&
+    (!askUserRefusal || listsFixedToolSet(sessionKey));
+  const androidAskUserTool = androidAskUserAllowed
+    ? createAskUserTool({
+        ...options,
+        agentId: sessionAgentId,
+        sessionKey,
+        questionPrompt:
+          options?.questionPrompt ??
+          createChannelQuestionPromptDelivery({
+            cfg: resolvedConfig ?? getRuntimeConfig(),
+            ...deliveryContext,
+          }),
+      })
+    : null;
+  const androidUiStepTool =
+    mobileUiTool && androidAskUserTool
+      ? createAndroidUiStepTool({ mobileUiTool, askUserTool: androidAskUserTool })
+      : null;
   const tools: AnyAgentTool[] = [
     ...createInstalledSkillTools(options?.installedSkills ?? [], {
       modelContextWindowTokens: options?.modelContextWindowTokens,
@@ -495,7 +522,8 @@ function* createOpenClawToolsSteps(
       ? []
       : [
           nodesTool,
-          createMobileUiTool({ idempotencyScope: options?.runId }),
+          ...(mobileUiTool ? [mobileUiTool] : []),
+          ...(androidUiStepTool ? [androidUiStepTool] : []),
           createCuaDesktopTool({ registerRunCleanup: options?.registerRunCleanup }),
           ...(options?.modelHasVision === false || options?.computerTransport === null
             ? [null]
