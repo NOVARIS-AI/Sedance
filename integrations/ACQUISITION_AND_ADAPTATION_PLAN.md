@@ -20,6 +20,7 @@ The current SEDANCE branch is an OpenClaw-derived repository. Its source catalog
 | Android agent planning | https://github.com/JMAN730/opendroid | Benchmark | Multi-step planning, accessibility integration and failure recovery. |
 | Mobile GUI evaluation | https://github.com/MadeAgents/mobile-use | Benchmark | Repeatable task suite and success metrics; do not ship research harness as the runtime. |
 | Desktop computer-use SDK | https://github.com/trycua/cua | Audit existing dependency first | Reuse current SEDANCE CUA integration if compatible; check sandbox, platform support and dependency versions before adding another driver. |
+| Desktop live media transport | https://github.com/vercel-labs/screen-relay | Protocol adapter added | SEDANCE now receives NSL1 H.264 access units over the read-only stream and sends guarded input records through the authenticated HTTP endpoint. The engine is installed separately; H.264 UI playback, audio forwarding and real-host validation remain. Review upstream Apache-2.0 and x264 engine licensing before distributing binaries. |
 | Desktop GUI agent | https://github.com/simular-ai/Agent-S | Benchmark | Screen grounding, planning and action verification; keep execution behind OpenClaw approvals. |
 | Desktop voice/screen safety patterns | https://github.com/walidboulanouar/freefall | Adapt patterns only | User interruption, emergency stop, single-controller ownership and confirmation gates. Verify supported operating systems at selected commit. |
 | Browser agent | https://github.com/browser-use/browser-use | Benchmark against built-in browser | Reliability, selector recovery, authentication isolation and task success. Avoid duplicate browser loops. |
@@ -84,4 +85,4 @@ Never copy an entire competing agent runtime merely because its feature list loo
 - Runtime adapters enabled: not done by this change.
 - Builds, tests and real-device checks: must be run before declaring integrations complete.
 
-The next implementation batch should be the P0 Android path: audit the existing SEDANCE Android implementation against Mika and OpenPhoneUse file-by-file, then import only the missing, license-compatible components with a source manifest and device tests.
+Initial upstream adaptations now exist: OpenPhoneUse-inspired compact accessibility-tree/Set-of-Mark grounding on Android, and a Screen Relay NSL1 H.264/input protocol adapter for desktop sessions. The next implementation batch is the H.264 live viewer wiring and end-to-end validation on a real desktop, followed by Android build and device checks.
