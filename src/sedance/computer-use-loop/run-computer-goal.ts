@@ -28,17 +28,17 @@ export async function runComputerGoal(options: {
     : undefined;
   try {
     return await runGoal({
-    goal: options.goal,
-    perceiver: options.perceiver,
-    executor: options.executor,
-    planner: createLlmPlanner({ complete: options.complete }),
-    requiresApproval: isSensitiveAction,
-    approve,
-    maxSteps: options.maxSteps,
-    signal: kill.signal,
-    onPlan: async (step, observation) => {
-      await overlay?.pointAt(step.action, observation);
-    },
+      goal: options.goal,
+      perceiver: options.perceiver,
+      executor: options.executor,
+      planner: createLlmPlanner({ complete: options.complete }),
+      requiresApproval: isSensitiveAction,
+      approve,
+      maxSteps: options.maxSteps,
+      signal: kill.signal,
+      onPlan: async (step, observation) => {
+        await overlay?.pointAt(step.action, observation);
+      },
     });
   } finally {
     await overlay?.clear();
