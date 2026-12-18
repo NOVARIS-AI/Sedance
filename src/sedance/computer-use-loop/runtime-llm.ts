@@ -1,6 +1,6 @@
 import type { LlmComplete } from "./llm-planner.js";
 
-type RuntimeComplete = (params: {
+export type RuntimeComplete = (params: {
   messages: { role: "system" | "user"; content: string }[];
   maxTokens?: number;
   temperature?: number;

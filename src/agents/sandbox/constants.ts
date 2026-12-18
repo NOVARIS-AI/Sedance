@@ -45,6 +45,7 @@ export const DEFAULT_TOOL_DENY = [
   "browser",
   "canvas",
   "computer",
+  "computer_goal",
   "mobile_ui",
   "nodes",
   AUTOMATIONS_TOOL_NAME,

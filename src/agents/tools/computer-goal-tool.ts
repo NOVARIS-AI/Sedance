@@ -1,0 +1,102 @@
+import { Type } from "typebox";
+import type { AnyAgentTool } from "./common.js";
+import type { AgentToolResult } from "../runtime/index.js";
+import type { RuntimeComplete } from "../../sedance/computer-use-loop/runtime-llm.js";
+import { bindRuntimeLlm } from "../../sedance/computer-use-loop/runtime-llm.js";
+import { runComputerGoal } from "../../sedance/computer-use-loop/run-computer-goal.js";
+import { createCuaAdapters } from "../../sedance/computer-use-loop/cua-adapter.js";
+import { textResult } from "./tool-results.js";
+
+type ComputerTool = AnyAgentTool & {
+  execute: (toolCallId: string, params: unknown, signal?: AbortSignal) => Promise<AgentToolResult<unknown>>;
+};
+type CompleteResolver = (signal?: AbortSignal) => Promise<RuntimeComplete | undefined>;
+
+function readTextResult(result: AgentToolResult<unknown>): Record<string, unknown> {
+  for (const block of result.content) {
+    if (block.type !== "text") continue;
+    try {
+      const parsed: unknown = JSON.parse(block.text);
+      if (parsed && typeof parsed === "object") return parsed as Record<string, unknown>;
+    } catch {
+      // The computer tool may return a human-readable status rather than JSON.
+    }
+  }
+  return {};
+}
+
+function normalizeObservation(value: Record<string, unknown>): Record<string, unknown> {
+  const details = value.details && typeof value.details === "object" ? value.details as Record<string, unknown> : {};
+  const result = details.result && typeof details.result === "object" ? details.result as Record<string, unknown> : value;
+  const observation = result.observation && typeof result.observation === "object" ? result.observation as Record<string, unknown> : result;
+  return {
+    ...result,
+    ...observation,
+    observationId: observation.observationId ?? result.observationId,
+    elements: observation.elements ?? result.elements ?? [],
+  };
+}
+
+export function createComputerGoalTool(options: {
+  computerTool: ComputerTool;
+  resolveComplete: CompleteResolver;
+}): AnyAgentTool {
+  return {
+    label: "Computer goal",
+    name: "computer_goal",
+    description: "Complete a multi-step goal across the currently connected desktop. The tool observes the selected window, plans one action at a time, executes it, and verifies the result. It is general-purpose across supported interfaces, not an app-specific script. Sensitive actions are denied unless a separate approval gate is provided. Host permissions and capabilities determine what can be controlled.",
+    parameters: Type.Object({
+      goal: Type.String({ minLength: 1, maxLength: 4000, description: "The outcome to achieve across the connected desktop." }),
+      windowRef: Type.Optional(Type.String({ minLength: 1, description: "Window reference from computer list_windows. If omitted, the first available window is selected." })),
+      maxSteps: Type.Optional(Type.Integer({ minimum: 1, maximum: 40 })),
+    }),
+    executionMode: "sequential",
+    execute: async (toolCallId, raw, signal) => {
+      const args = raw as { goal?: string; windowRef?: string; maxSteps?: number };
+      const goal = args.goal?.trim();
+      if (!goal) return textResult("A non-empty computer goal is required.");
+      const complete = await options.resolveComplete(signal);
+      if (!complete) return textResult("The computer-goal planner is unavailable in this runtime. Use the computer tool directly until a model completion provider is configured.");
+
+      const callComputer = async (params: Record<string, unknown>) => {
+        signal?.throwIfAborted();
+        const result = await options.computerTool.execute(`${toolCallId}:computer:${String(params.action)}`, params, signal);
+        return normalizeObservation(readTextResult(result));
+      };
+
+      let windowRef = args.windowRef;
+      if (!windowRef) {
+        const windows = await callComputer({ action: "list_windows" });
+        const candidates = Array.isArray(windows.windows) ? windows.windows : Array.isArray(windows.elements) ? windows.elements : [];
+        const first = candidates.find((item) => item && typeof item === "object" && typeof (item as Record<string, unknown>).windowRef === "string") as Record<string, unknown> | undefined;
+        windowRef = first?.windowRef as string | undefined;
+      }
+      if (!windowRef) return textResult("No controllable window was returned by the connected host. Check computer permissions and list_windows output.");
+
+      const adapters = createCuaAdapters({
+        windowRef,
+        act: async (params) => {
+          if (params.action === "get_window_state") return await callComputer(params);
+          const action = params.action;
+          if (action === "click") return await callComputer({ action: "left_click", windowRef, elementRef: params.elementRef });
+          if (action === "type") return await callComputer({ action: "type", windowRef, text: params.text, ...(params.elementRef ? { elementRef: params.elementRef } : {}) });
+          if (action === "key") return await callComputer({ action: "key", windowRef, text: params.keys });
+          if (action === "scroll") return await callComputer({ action: "scroll", windowRef, scrollDirection: params.scrollDirection, scrollAmount: params.scrollAmount, ...(params.elementRef ? { elementRef: params.elementRef } : {}) });
+          throw new Error("Unsupported computer action: " + String(action));
+        },
+      });
+      try {
+        const result = await runComputerGoal({
+          goal,
+          perceiver: adapters.perceiver,
+          executor: adapters.executor,
+          complete: bindRuntimeLlm(complete, signal),
+          maxSteps: args.maxSteps,
+        });
+        return textResult(JSON.stringify({ status: result.status, summary: result.summary, steps: result.history.length, history: result.history }));
+      } catch (error) {
+        return textResult("Computer goal stopped: " + (error instanceof Error ? error.message : String(error)));
+      }
+    },
+  };
+}
