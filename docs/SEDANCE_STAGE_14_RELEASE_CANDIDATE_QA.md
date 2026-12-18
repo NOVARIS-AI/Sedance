@@ -17,6 +17,7 @@ node scripts/run-vitest.mjs run --config test/vitest/vitest.unit.config.ts \
   src/sedance/computer-use-loop/adapters-and-safety.test.ts \
   src/sedance/computer-use-loop/runtime-llm.test.ts \
   src/agents/tools/computer-goal-tool.test.ts \
+  src/agents/tools/android-ui-step-tool.test.ts \
   src/sedance/live/live-session-controller.test.ts \
   src/sedance/workflows/workflow-run-controller.test.ts
 ```
@@ -40,7 +41,8 @@ These commands have not been executed by the remote GitHub file-editing session.
 - [ ] Figma remains disabled until provider approval for SEDANCE.
 - [ ] Google Workspace OAuth client setup and elicitation/approval round-trip.
 - [ ] Desktop computer-goal test on at least one supported host; screenshot-aware planning remains a known gap.
-- [ ] Android goal interaction on a paired test device/emulator with explicit user approval.
+- [ ] Android supervised single-step interaction on a paired test device/emulator: approve, decline, timeout, stale target, disconnect and user takeover.
+- [ ] Complete Android Accessibility API policy, disclosure, consent and Play Console declaration review. Do not release an autonomous multi-step AI planner over this API.
 - [ ] Live-session screen/microphone consent, WebRTC disconnect, interruption and global stop.
 - [ ] Workflow restart recovery, idempotency and ambiguous side-effect reconciliation.
 
