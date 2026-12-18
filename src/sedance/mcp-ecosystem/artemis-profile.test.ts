@@ -3,8 +3,11 @@ import { describe, expect, it } from "vitest";
 import { McpServerSchema } from "../../config/zod-schema.mcp-server.js";
 import {
   ARTEMIS_MCP_TOOL_NAMES,
+  ARTEMIS_UPSTREAM_COMMIT,
+  ARTEMIS_UPSTREAM_REPOSITORY,
   createArtemisMcpServerProfile,
   getArtemisToolPolicy,
+  getArtemisToolCallPolicy,
   normalizeArtemisMcpTool,
 } from "./artemis-profile.js";
 
@@ -104,5 +107,22 @@ describe("ARTEMIS MCP profile", () => {
 
   it("rejects upstream tools that are not in the reviewed allowlist", () => {
     expect(normalizeArtemisMcpTool({ name: "new_upstream_tool" })).toBeUndefined();
+  });
+  it("pins the reviewed upstream repository revision", () => {
+    expect(ARTEMIS_UPSTREAM_REPOSITORY).toBe("https://github.com/google/artemis");
+    expect(ARTEMIS_UPSTREAM_COMMIT).toMatch(/^[a-f0-9]{40}$/);
+  });
+
+  it("applies action-aware policy to ARTEMIS tool calls", () => {
+    expect(getArtemisToolCallPolicy("mobile_manage_task", { action: "status" }))
+      .toMatchObject({ permission: "read", effect: "read", confirmation: "policy" });
+    expect(getArtemisToolCallPolicy("mobile_manage_task", { action: "stop" }))
+      .toMatchObject({ permission: "write", effect: "write", confirmation: "always" });
+    expect(getArtemisToolCallPolicy("mobile_diagnose", {}))
+      .toMatchObject({ permission: "read", effect: "read", confirmation: "policy" });
+    expect(getArtemisToolCallPolicy("mobile_diagnose", { attempt_fix: true }))
+      .toMatchObject({ permission: "sensitive", effect: "execute", confirmation: "always" });
+    expect(getArtemisToolCallPolicy("mobile_diagnose", { launch_avd: "Pixel_API_35" }))
+      .toMatchObject({ permission: "sensitive", effect: "execute", confirmation: "always" });
   });
 });
