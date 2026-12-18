@@ -40,7 +40,9 @@
 - `src/agents/tools/android-ui-step-tool.ts` and tests — adds one-action-per-turn Android control with an in-band user approval prompt, fresh target validation and sensitive-input blocking; registered only where the session can deliver user questions.
 - `src/agents/tools/mobile-ui-tool.ts` — adds a private post-approval dispatch method; direct model-facing `act` calls are blocked in supervised sessions.
 - `src/agents/core-tool-facts.ts` and `src/agents/sandbox/constants.ts` — register the new tool and keep it denied in the default sandbox tool policy.
-- `docs/SEDANCE_STAGE_9_ANDROID_SUPERVISED_CONTROL.md` — records the supported actions, Play policy boundary and remaining validation.
+- `docs/SEDANCE_STAGE_9_ANDROID_SUPERVISED_CONTROL.md` — records the supported actions, Play policy boundary, prominent disclosure and consent requirements.
+- Android third-party flavor now shows a detailed in-app Accessibility disclosure before enabling the service; explicit consent is versioned, legacy opt-ins reset to off, revocation clears consent and disables components, and the service refuses to connect without current consent.
+- `apps/android/app/src/test/java/ai/openclaw/app/SecurePrefsTest.kt` — covers consent persistence, legacy opt-in reset and revocation.
 - `docs/SEDANCE_STAGE_8_DESKTOP_VERTICAL_SLICE.md` — implementation map and remaining limitations.
 - `src/sedance/mcp-ecosystem/developer-cloud-profiles.ts` and tests — GitHub read-only and Cloudflare per-requester OAuth profiles.
 - `docs/SEDANCE_STAGE_10_DEVELOPER_CLOUD_INTEGRATIONS.md` — operator setup and security notes.
@@ -56,7 +58,9 @@
 ## Verification state
 
 - New source files were written to and read back from the sprint branch.
-- The focused Android test/lint/type-check workflow has been added and its first GitHub Actions run is in progress. Do not mark the checks green until the run finishes and each step reports success. Device-level tests remain pending.
+- The first focused Node CI attempt exposed a test-runner configuration issue: the unit config intentionally excludes `src/agents/**`; the workflow now uses the root Vitest config for those tests.
+- Latest GitHub Actions run: https://github.com/NOVARIS-AI/Sedance/actions/runs/50329572379 — Node tests, third-party Android unit tests, lint and root type-check are pending/in progress. Do not mark checks green until every step succeeds.
+- Device-level tests remain pending.
 - GitHub Actions returned no workflow runs or commit status checks for the latest documentation commit. This is **not** evidence of a passing build.
 - No external MCP server has been installed, authenticated or live-probed in this sprint segment.
 - No Android device or desktop host was connected for end-to-end validation.
