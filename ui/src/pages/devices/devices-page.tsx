@@ -618,6 +618,7 @@ export function DevicesPage(props: { routeData?: DevicesRouteData }) {
     const config = configRead().state;
     const gatewaySnapshot = gatewayBinding.snapshot ?? context.gateway.snapshot;
     return {
+      liveViewClient: gatewayBinding.client,
       configRead: policyReads.config,
       execApprovalsRead: policyReads.approvals,
       loading: devices.nodesLoading,
