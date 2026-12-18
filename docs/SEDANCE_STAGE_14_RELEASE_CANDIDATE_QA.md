@@ -12,6 +12,8 @@ node scripts/run-vitest.mjs run --config test/vitest/vitest.unit.config.ts \
   src/sedance/mcp-ecosystem/developer-cloud-profiles.test.ts \
   src/sedance/mcp-ecosystem/productivity-design-research-profiles.test.ts \
   src/sedance/mcp-ecosystem/profile-validation.test.ts \
+  src/sedance/mcp-ecosystem/artemis-profile.test.ts \
+  src/sedance/mcp-ecosystem/artemis-task-contract.test.ts \
   src/sedance/computer-use-loop/run-goal.test.ts \
   src/sedance/computer-use-loop/run-computer-goal.test.ts \
   src/sedance/computer-use-loop/adapters-and-safety.test.ts \
@@ -35,6 +37,8 @@ These commands have not been executed by the remote GitHub file-editing session.
 
 ## Required live integration tests
 
+- [ ] ARTEMIS focused workflow: profile schema, explicit device targeting, task lifecycle contracts, lint and root type-check.
+- [ ] Gateway MCP doctor/probe for ARTEMIS on a controlled host; keep the profile disabled until Gateway approval enforcement and a dedicated emulator test pass.
 - [ ] Gateway MCP doctor/probe for Playwright.
 - [ ] GitHub MCP Docker OAuth login and read-only enforcement.
 - [ ] Cloudflare MCP per-requester OAuth and scoped account access.
