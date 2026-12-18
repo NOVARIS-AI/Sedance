@@ -64,6 +64,18 @@ describe("android_ui_step", () => {
     });
   });
 
+  it("allows only one Android action in a tool turn", async () => {
+    const { mobileUiTool, askUserTool } = fixture();
+    const tool = createAndroidUiStepTool({ mobileUiTool: mobileUiTool as any, askUserTool: askUserTool as any });
+
+    await tool.execute("step-first", { action: { type: "activate", ref: "button-1" } });
+    await tool.execute("step-second", { action: { type: "activate", ref: "button-1" } });
+
+    expect(mobileUiTool.execute).toHaveBeenCalledOnce();
+    expect(mobileUiTool.executeWithHumanApproval).toHaveBeenCalledOnce();
+    expect(askUserTool.execute).toHaveBeenCalledOnce();
+  });
+
   it("does not execute when the user declines", async () => {
     const { mobileUiTool, askUserTool } = fixture();
     askUserTool.execute.mockResolvedValueOnce({
