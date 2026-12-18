@@ -94,6 +94,12 @@ Work packages may proceed in parallel with unfinished work in other stages when 
 - Do not route desktop/browser tasks to ARTEMIS.
 - If ARTEMIS is unavailable or disabled, explain that clearly and offer only the already-supported supervised Android capability where it fits. Never claim that fallback performed the same multi-step task.
 
+### 15.7 — Gateway enforcement status
+- The existing Gateway MCP runtime now checks ARTEMIS tool calls immediately before dispatch.
+- Read-only device-state, trace and task-status calls remain available; run_task, task mutation and self-healing diagnostics fail closed.
+- This is deliberately a blocking guard, not a completed interactive approval flow. Do not enable ARTEMIS task execution until the existing Gateway user-approval UX is wired to this boundary and tested.
+- The ARTEMIS profile remains disabled by default.
+
 ### 15.7 — Verification and release gate
 - Unit-test schema validation, task submission, polling, stop, trace retrieval, device ambiguity, disconnects, timeouts, policy denials and untrusted tool output with a mocked MCP server.
 - Add integration tests against a pinned ARTEMIS version on a dedicated emulator before enabling real devices.
@@ -108,7 +114,7 @@ Work packages may proceed in parallel with unfinished work in other stages when 
 - SEDANCE can submit, track, stop and inspect a task through validated MCP schemas.
 - Ambiguous device selection blocks dispatch and asks the user.
 - Task completion is reported only after terminal status and trace/result inspection.
-- Sensitive/high-impact actions are blocked by SEDANCE policy.
+- Sensitive/high-impact actions are blocked by SEDANCE policy unless a future, tested interactive approval bridge explicitly authorizes the call.
 - Unit and emulator integration tests pass, with recorded evidence.
 - Existing Stages 1–14 and their current implementations remain unchanged.
 
