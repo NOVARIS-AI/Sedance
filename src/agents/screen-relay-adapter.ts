@@ -18,7 +18,11 @@ import type {
   ComputerActionResult,
   ComputerFrame,
   ComputerRealtimeSource,
+  ComputerSafetyPolicy,
+  ComputerSession,
+  ComputerSessionObserver,
 } from "./computer-use-session.js";
+import { createComputerSession } from "./computer-use-session.js";
 
 const NSL1_HEADER_BYTES = 20;
 const NSL1_VERSION = 1;
@@ -335,4 +339,18 @@ export function createScreenRelayActionExecutor(
       }
     },
   };
+}
+
+
+/** Wires the upstream desktop transport into SEDANCE's guarded session lifecycle. */
+export function createScreenRelayComputerSession(options: ScreenRelayAdapterOptions & {
+  safety: ComputerSafetyPolicy;
+  observer?: ComputerSessionObserver;
+}): ComputerSession {
+  return createComputerSession({
+    source: createScreenRelayRealtimeSource(options),
+    executor: createScreenRelayActionExecutor(options),
+    safety: options.safety,
+    observer: options.observer,
+  });
 }
