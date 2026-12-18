@@ -50,6 +50,7 @@ async function describeFrame(
       cfg,
       prompt:
         "You are observing a live sequence of phone-screen frames. Describe this frame and compare it with the previous observation. " +
+        "Some frames may contain colored outlines and labels such as n0, n1, n2. These are Set-of-Mark labels mapped to the paired device's latest accessibility snapshot; preserve the exact labels when describing actionable controls, and do not invent labels for unmarked elements. " +
         "Track app/screen transitions, visible content changes, dialogs, navigation and task progress. " +
         "Separate what is visibly new from what remains unchanged. Never infer hidden content or claim an action was completed. " +
         (previous
