@@ -83,8 +83,21 @@ export function createComputerGoalTool(options: {
         const windows = await callComputer({ action: "list_windows" });
         const details = windows.details && typeof windows.details === "object" ? windows.details as Record<string, unknown> : {};
         const candidates = Array.isArray(windows.windows) ? windows.windows : Array.isArray(details.windows) ? details.windows : Array.isArray(windows.elements) ? windows.elements : [];
-        const first = candidates.find((item) => item && typeof item === "object" && typeof (item as Record<string, unknown>).windowRef === "string") as Record<string, unknown> | undefined;
-        windowRef = first?.windowRef as string | undefined;
+        const controllable = candidates.filter((item) => item && typeof item === "object" && typeof (item as Record<string, unknown>).windowRef === "string") as Record<string, unknown>[];
+        if (controllable.length === 1) {
+          windowRef = controllable[0].windowRef as string;
+        } else if (controllable.length > 1) {
+          const choices = controllable.map((item) => ({
+            windowRef: item.windowRef,
+            title: typeof item.title === "string" ? item.title : undefined,
+            app: typeof item.app === "string" ? item.app : undefined,
+          }));
+          return textResult(JSON.stringify({
+            status: "needs_window_selection",
+            message: "More than one controllable window is open. Retry with the intended windowRef.",
+            windows: choices,
+          }));
+        }
       }
       if (!windowRef) return textResult("No controllable window was returned by the connected host. Check computer permissions and list_windows output.");
 
