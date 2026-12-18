@@ -404,7 +404,10 @@ type InternalMobileUiTool = AnyAgentTool & {
     toolCallId: string,
     args: unknown,
     signal?: AbortSignal,
-  ) => Promise<unknown>;
+  ) => Promise<{
+    details?: unknown;
+    content?: Array<{ type: string; text?: string }>;
+  }>;
 };
 
 export function createMobileUiTool(options?: {
