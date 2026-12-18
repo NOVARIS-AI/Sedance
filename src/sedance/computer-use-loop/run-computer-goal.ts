@@ -14,13 +14,20 @@ export async function runComputerGoal(options: {
   overlay?: OverlaySink;
   killSwitch?: KillSwitch;
   maxSteps?: number;
+  signal?: AbortSignal;
 }): Promise<RunResult> {
   const kill = options.killSwitch ?? createKillSwitch();
+  if (options.signal?.aborted) {
+    kill.stop("external-abort");
+  } else {
+    options.signal?.addEventListener("abort", () => kill.stop("external-abort"), { once: true });
+  }
   const overlay = options.overlay ? createOverlayAnnotator(options.overlay) : undefined;
   const approve = options.approve
     ? withReviewPause(options.approve, { pauseMs: options.reviewPauseMs ?? 3000, signal: kill.signal })
     : undefined;
-  const result = await runGoal({
+  try {
+    return await runGoal({
     goal: options.goal,
     perceiver: options.perceiver,
     executor: options.executor,
@@ -32,7 +39,8 @@ export async function runComputerGoal(options: {
     onPlan: async (step, observation) => {
       await overlay?.pointAt(step.action, observation);
     },
-  });
-  await overlay?.clear();
-  return result;
+    });
+  } finally {
+    await overlay?.clear();
+  }
 }
