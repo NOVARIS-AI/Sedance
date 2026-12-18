@@ -82,19 +82,15 @@ function readOptionalBoolean(
 
 function readAnnotations(value: unknown): SedanceCapabilityDescriptor["annotations"] {
   if (!isRecord(value)) return undefined;
+  const readOnlyHint = readOptionalBoolean(value, "readOnlyHint");
+  const destructiveHint = readOptionalBoolean(value, "destructiveHint");
+  const idempotentHint = readOptionalBoolean(value, "idempotentHint");
+  const openWorldHint = readOptionalBoolean(value, "openWorldHint");
   const annotations = {
-    ...(readOptionalBoolean(value, "readOnlyHint") !== undefined
-      ? { readOnlyHint: readOptionalBoolean(value, "readOnlyHint") }
-      : {}),
-    ...(readOptionalBoolean(value, "destructiveHint") !== undefined
-      ? { destructiveHint: readOptionalBoolean(value, "destructiveHint") }
-      : {}),
-    ...(readOptionalBoolean(value, "idempotentHint") !== undefined
-      ? { idempotentHint: readOptionalBoolean(value, "idempotentHint") }
-      : {}),
-    ...(readOptionalBoolean(value, "openWorldHint") !== undefined
-      ? { openWorldHint: readOptionalBoolean(value, "openWorldHint") }
-      : {}),
+    ...(readOnlyHint !== undefined ? { readOnlyHint } : {}),
+    ...(destructiveHint !== undefined ? { destructiveHint } : {}),
+    ...(idempotentHint !== undefined ? { idempotentHint } : {}),
+    ...(openWorldHint !== undefined ? { openWorldHint } : {}),
   };
   return Object.keys(annotations).length > 0 ? annotations : undefined;
 }
