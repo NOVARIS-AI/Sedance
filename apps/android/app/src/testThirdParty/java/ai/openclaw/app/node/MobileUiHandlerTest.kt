@@ -59,6 +59,7 @@ class MobileUiHandlerTest {
 
   @Test
   fun actParserMapsEverySupportedAction() {
+    assertEquals(MobileUiAction.LongPress("n1"), parse(action("long_press", "\"ref\":\"n1\"")))
     assertEquals(MobileUiAction.Activate("n1"), parse(action("activate", "\"ref\":\"n1\"")))
     assertEquals(
       MobileUiAction.SetText("n2", "hello"),
