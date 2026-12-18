@@ -47,6 +47,7 @@ export const DEFAULT_TOOL_DENY = [
   "computer",
   "computer_goal",
   "mobile_ui",
+  "android_ui_step",
   "nodes",
   AUTOMATIONS_TOOL_NAME,
   "gateway",
