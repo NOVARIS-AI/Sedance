@@ -53,7 +53,7 @@ class MobileUiHandlerTest {
     assertEquals("snapshot-1", payload["snapshotId"]?.jsonPrimitive?.content)
     assertEquals("example.app", payload["package"]?.jsonPrimitive?.content)
     assertEquals(false, payload["busy"]?.jsonPrimitive?.content?.toBoolean())
-    assertEquals(true, payload["summary"]?.jsonPrimitive?.content?.contains("[n0] button \\"Continue\\" clickable"))
+    assertEquals(true, payload["summary"]?.jsonPrimitive?.content?.contains("[n0] button \"Continue\" clickable"))
     assertEquals(listOf("1", "2", "30", "40"), (node["bounds"] as JsonArray).map { it.jsonPrimitive.content })
     assertEquals("true", ((node["flags"] as JsonObject)["clickable"])?.jsonPrimitive?.content)
     assertEquals("activate", (node["actions"] as JsonArray).single().jsonPrimitive.content)
@@ -119,7 +119,7 @@ class MobileUiHandlerTest {
 
     val summary = MobileUiTreeSummarizer.summarize(snapshot)
     assertEquals(true, summary.busy)
-    assertEquals(true, summary.text.contains("[n1] button \\"Continue\\" clickable (20,30)"))
+    assertEquals(true, summary.text.contains("[n1] button \"Continue\" clickable (20,30)"))
     assertEquals(true, summary.text.contains("screen may still be loading"))
   }
 
