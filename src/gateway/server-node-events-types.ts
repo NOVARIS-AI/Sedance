@@ -15,7 +15,7 @@ export type NodeEventContext = Pick<
   | "refreshHealthSnapshot"
   | "loadGatewayModelCatalog"
 > & {
-  broadcast: (event: string, payload: unknown, opts?: { dropIfSlow?: boolean }) => void;
+  broadcast: (event: string, payload: unknown, opts?: { dropIfSlow?: boolean; sessionKeys?: readonly string[] }) => void;
   nodeSendToSession: (sessionKey: string, event: string, payload: unknown) => void;
   nodeSubscribe: (
     nodeId: string,

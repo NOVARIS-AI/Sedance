@@ -39,6 +39,8 @@ function snapshotPayload(params?: { id?: string; packageName?: string; text?: st
       snapshotId: params?.id ?? "snapshot-1",
       package: params?.packageName ?? "example.app",
       windowTitle: "Example",
+      summary: "app: example.app | Example | 1 visible nodes\\n[n1] button \"Next\" clickable (60,45)",
+      busy: false,
       nodes: [
         {
           ref: "n1",
@@ -367,4 +369,30 @@ it.each([
     tool.execute("act-1", { action: "act", snapshotId: "snapshot-1", mobileAction }),
   ).resolves.toMatchObject({ details: { outcome: { code: "completed" } } });
   expect(invokeBodies(ACT)).toHaveLength(1);
+});
+
+
+it("requires explicit confirmation before a long press and dispatches it after confirmation", async () => {
+  const tool = await observedTool();
+  const input = {
+    action: "act",
+    snapshotId: "snapshot-1",
+    mobileAction: { type: "long_press", ref: "n1" },
+  };
+
+  await expect(tool.execute("long-press-unconfirmed", input)).resolves.toMatchObject({
+    details: {
+      code: "confirmation_required",
+      target: "Next",
+    },
+  });
+  expect(invokeBodies(ACT)).toHaveLength(0);
+
+  await expect(
+    tool.execute("long-press-confirmed", { ...input, confirmed: true }),
+  ).resolves.toMatchObject({ details: { outcome: { code: "completed" } } });
+  expect(invokeBodies(ACT)).toHaveLength(1);
+  expect(invokeBodies(ACT)[0]).toMatchObject({
+    params: { action: { type: "long_press", ref: "n1" } },
+  });
 });

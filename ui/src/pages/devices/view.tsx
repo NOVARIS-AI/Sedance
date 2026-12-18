@@ -29,6 +29,8 @@ import { t, registerEnglishCatalog } from "../../lib/reactive/i18n.ts";
 import type { DevicePolicyRead } from "./devices-policy-reads.ts";
 import { ExecApprovals, resolveExecApprovalsState } from "./view-exec-approvals.tsx";
 import { DeviceInventory } from "./view-inventory-readiness.tsx";
+import { LiveViewPanel } from "./view-live-view.tsx";
+import { ScreenRelayLiveView } from "./view-screen-relay.tsx";
 import {
   agentDisplayName,
   PolicyActionRow,
@@ -72,6 +74,8 @@ export function DevicesView(props: DevicesProps) {
             {props.lastError}
           </InlineAlert>
         ) : undefined}
+        <LiveViewPanel client={props.liveViewClient} />
+        <ScreenRelayLiveView />
         <DeviceInventory {...props} />
         <PolicyRead
           read={props.execApprovalsRead}

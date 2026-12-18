@@ -46,6 +46,8 @@ import { cleanupNodeEventMedia, prepareNodeAgentMedia } from "./server-node-even
 import { registerNodeApnsEvent } from "./server-node-events-apns.js";
 import { handleNodeExecEvent } from "./server-node-events-exec-notice.js";
 import { handleNodeNotificationEvent } from "./server-node-events-notifications.js";
+import { acceptLiveViewFrame, startLiveViewSession, stopLiveViewSession } from "./liveview-frame-session.js";
+import { consumeLiveViewFrame, resetLiveViewVisionSession } from "./liveview-vision-consumer.js";
 import type {
   NodeEvent,
   NodeEventContext,
@@ -209,6 +211,60 @@ async function handlePreparedNodeEvent(
     return pairingChangedResult(evt.event);
   }
   switch (evt.event) {
+    case "node.liveview.status": {
+      const payload = parseNodeEventPayload(evt.payloadJSON);
+      const state = payload?.state;
+      if ((state !== "started" && state !== "stopped") || !opts?.connId) {
+        return { ok: true, event: evt.event, handled: false, reason: "invalid_payload" };
+      }
+      if (!(await isNodeEventConnectionCurrent(opts))) return pairingChangedResult(evt.event);
+      if (state === "started") {
+        resetLiveViewVisionSession(nodeId, opts.connId);
+        startLiveViewSession(nodeId, opts.connId);
+        return { ok: true, event: evt.event, handled: true, reason: "started" };
+      }
+      stopLiveViewSession(nodeId, opts.connId);
+      resetLiveViewVisionSession(nodeId, opts.connId);
+      return { ok: true, event: evt.event, handled: true, reason: "stopped" };
+    }
+    case "node.liveview.frame": {
+      if (!opts?.connId || !(await isNodeEventConnectionCurrent(opts))) {
+        return pairingChangedResult(evt.event);
+      }
+      const payload = parseNodeEventPayload(evt.payloadJSON);
+      const accepted = acceptLiveViewFrame(nodeId, opts.connId, payload);
+      if (accepted.ok) {
+        // Deliver the newest frame to the active node-session viewer. Slow viewers
+        // are allowed to drop frames; this is a live preview, not a recording.
+        ctx.broadcast(
+          "node.liveview.preview.frame",
+          {
+            nodeId,
+            sequence: accepted.frame.sequence,
+            capturedAtElapsedMs: accepted.frame.capturedAtElapsedMs,
+            receivedAtMs: accepted.frame.receivedAtMs,
+            width: accepted.frame.width,
+            height: accepted.frame.height,
+            mimeType: accepted.frame.mimeType,
+            data: accepted.frame.bytes.toString("base64"),
+          },
+          { dropIfSlow: true, sessionKeys: [`node-${nodeId}`] },
+        );
+        consumeLiveViewFrame({
+          ctx,
+          nodeId,
+          connId: opts.connId,
+          frame: accepted.frame,
+          cfg: getRuntimeConfig(),
+        });
+      }
+      return {
+        ok: true,
+        event: evt.event,
+        handled: accepted.ok,
+        reason: accepted.ok ? "frame_received" : accepted.reason,
+      };
+    }
     case "node.desktop.availability": {
       const availability = parseNodeEventPayload(evt.payloadJSON);
       if (!Value.Check(DesktopAvailabilitySchema, availability)) {

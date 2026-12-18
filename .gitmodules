@@ -1,0 +1,15 @@
+[submodule "integrations/upstream/mika"]
+	path = integrations/upstream/mika
+	url = https://github.com/wangzan101/Mika.git
+[submodule "integrations/upstream/openphoneuse"]
+	path = integrations/upstream/openphoneuse
+	url = https://github.com/joungminsung/OpenPhoneUse.git
+[submodule "integrations/upstream/cua"]
+	path = integrations/upstream/cua
+	url = https://github.com/trycua/cua.git
+[submodule "integrations/upstream/agent-s"]
+	path = integrations/upstream/agent-s
+	url = https://github.com/simular-ai/Agent-S.git
+[submodule "integrations/upstream/freefall"]
+	path = integrations/upstream/freefall
+	url = https://github.com/walidboulanouar/freefall.git

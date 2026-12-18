@@ -21,6 +21,10 @@ sealed interface MobileUiAction {
     override val ref: String,
   ) : NodeAction
 
+  data class LongPress(
+    override val ref: String,
+  ) : NodeAction
+
   data class SetText(
     override val ref: String,
     val text: String,
@@ -268,6 +272,7 @@ class AccessibilityActionExecutor internal constructor(
     val (actionId, actionName) =
       when (action) {
         is MobileUiAction.Activate -> AccessibilityNodeInfo.ACTION_CLICK to "activate"
+        is MobileUiAction.LongPress -> AccessibilityNodeInfo.ACTION_LONG_CLICK to "long_press"
         is MobileUiAction.SetText -> AccessibilityNodeInfo.ACTION_SET_TEXT to "set_text"
         is MobileUiAction.Scroll -> action.direction.actionId to action.direction.actionName
       }

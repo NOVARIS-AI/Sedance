@@ -1,0 +1,7 @@
+{
+  "name": "@sedance/runtime",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "SEDANCE-owned task, skill-governance and execution contracts for the OpenClaw runtime."
+}

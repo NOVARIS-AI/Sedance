@@ -8,6 +8,8 @@ import ai.openclaw.app.accessibility.MobileUiAction
 import ai.openclaw.app.accessibility.MobileUiSnapshot
 import ai.openclaw.app.accessibility.OpenClawAccessibilityService
 import ai.openclaw.app.accessibility.ScrollDirection
+import ai.openclaw.app.liveview.LiveViewFrameBus
+import ai.openclaw.app.liveview.LiveViewScreenMark
 import ai.openclaw.app.gateway.InvokeResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.StateFlow
@@ -46,7 +48,20 @@ class MobileUiHandler {
   ): InvokeResult =
     invokeMutex.withLock {
       try {
-        InvokeResult.ok(mobileUiSnapshotJson(executor.observe()))
+        val snapshot = executor.observe()
+        if (LiveViewFrameBus.active.value) {
+          LiveViewFrameBus.setScreenMarks(
+            snapshot.nodes.mapIndexedNotNull { index, node ->
+              val bounds = node.boundsInScreen
+              if (node.actions.isEmpty() || bounds.width() <= 0 || bounds.height() <= 0) {
+                null
+              } else {
+                LiveViewScreenMark(index, bounds.left, bounds.top, bounds.right, bounds.bottom)
+              }
+            },
+          )
+        }
+        InvokeResult.ok(mobileUiSnapshotJson(snapshot))
       } catch (error: AccessibilityServiceDisabledException) {
         nodeInvokeError("SERVICE_DISABLED", error.message ?: "accessibility service is disabled")
       } catch (error: CancellationException) {
@@ -73,10 +88,13 @@ class MobileUiHandler {
 
 internal fun mobileUiSnapshotJson(snapshot: MobileUiSnapshot): String =
   buildJsonObject {
+    val summary = MobileUiTreeSummarizer.summarize(snapshot)
     put("snapshotId", snapshot.id)
     put("capturedAtMs", snapshot.capturedAtMs)
     put("package", JsonPrimitive(snapshot.packageName))
     put("windowTitle", JsonPrimitive(snapshot.windowTitle))
+    put("summary", summary.text)
+    put("busy", summary.busy)
     putJsonArray("nodes") {
       snapshot.nodes.forEach { node ->
         addJsonObject {
@@ -116,6 +134,10 @@ internal fun parseMobileUiActRequest(paramsJson: String?): MobileUiActRequest? {
     when (type) {
       "activate" -> {
         MobileUiAction.Activate(actionParams.requiredString("ref") ?: return null)
+      }
+
+      "long_press" -> {
+        MobileUiAction.LongPress(actionParams.requiredString("ref") ?: return null)
       }
 
       "set_text" -> {
