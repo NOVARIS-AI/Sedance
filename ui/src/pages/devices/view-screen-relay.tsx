@@ -64,7 +64,6 @@ export function ScreenRelayLiveView() {
   let activeGeneration = 0;
   let lastSequence = 0;
   let pendingBytes = 0;
-  let disposed = false;
   const pending = new Map<number, { generation: number; sequence: number; bytes: number; arrivedAt: number }>();
 
   const closeDecoder = () => {
@@ -227,6 +226,7 @@ export function ScreenRelayLiveView() {
         }
         lastSequence = sequence;
         pending.set(timestamp, {
+          timestamp,
           generation,
           sequence,
           bytes: data.byteLength,
@@ -257,7 +257,6 @@ export function ScreenRelayLiveView() {
   };
 
   onCleanup(() => {
-    disposed = true;
     disconnect("Viewer closed.");
     setToken("");
   });
