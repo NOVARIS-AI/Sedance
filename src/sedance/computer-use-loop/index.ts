@@ -6,4 +6,6 @@ export { createKillSwitch, isSensitiveAction, withReviewPause, type KillSwitch }
 export { createLiveFramePerceiver, type LiveFramePerceiver } from "./live-frames.js";
 export { createOverlayAnnotator, type OverlayMessage, type OverlaySink } from "./overlay.js";
 export { runVoiceSession, type Transcript } from "./voice.js";
+export { createLlmPlanner, parsePlanStep, type LlmComplete } from "./llm-planner.js";
+export { runComputerGoal } from "./run-computer-goal.js";
 export type * from "./types.js";
