@@ -13,6 +13,15 @@ type ComputerTool = AnyAgentTool & {
 type CompleteResolver = (signal?: AbortSignal) => Promise<RuntimeComplete | undefined>;
 
 function readTextResult(result: AgentToolResult<unknown>): Record<string, unknown> {
+  // computer-tool projects the raw ComputerActResult into details.result and may
+  // also emit image blocks. Prefer that structured payload over reparsing text.
+  const details = result.details && typeof result.details === "object"
+    ? result.details as Record<string, unknown>
+    : {};
+  const structured = details.result;
+  if (structured && typeof structured === "object") {
+    return structured as Record<string, unknown>;
+  }
   for (const block of result.content) {
     if (block.type !== "text") continue;
     try {
@@ -91,7 +100,7 @@ export function createComputerGoalTool(options: {
           const action = params.action;
           if (action === "click") return await callComputer({ action: "left_click", windowRef, elementRef: params.elementRef, ...(currentObservationId ? { observationId: currentObservationId } : {}) });
           if (action === "type") return await callComputer({ action: "type", windowRef, text: params.text, ...(params.elementRef ? { elementRef: params.elementRef } : {}), ...(currentObservationId ? { observationId: currentObservationId } : {}) });
-          if (action === "key") return await callComputer({ action: "key", windowRef, text: params.keys });
+          if (action === "key") return await callComputer({ action: "key", windowRef, keys: params.keys });
           if (action === "scroll") return await callComputer({ action: "scroll", windowRef, scrollDirection: params.scrollDirection, scrollAmount: params.scrollAmount, ...(params.elementRef ? { elementRef: params.elementRef } : {}), ...(currentObservationId ? { observationId: currentObservationId } : {}) });
           throw new Error("Unsupported computer action: " + String(action));
         },
