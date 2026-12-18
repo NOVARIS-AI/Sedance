@@ -70,9 +70,11 @@
 
 ## Immediate next work
 
-1. Complete the outstanding Stage 14 focused tests, type checks, security gates and record actual results.
-2. Run the Android supervised-step tests and validate approval/decline/timeout/disconnect behavior on a paired test device/emulator; complete the Play Console policy/disclosure review. Do not add an autonomous multi-step AI loop over Android Accessibility.
-3. Install and live-probe Playwright, GitHub, Cloudflare and Context7 on a controlled Gateway host; Figma remains blocked until provider approval.
-4. Add durable workflow persistence/worker leases and actual WebRTC capture/transport adapters.
-5. Close desktop screenshot-planning and sensitive-action approval gaps, then run end-to-end tests.
-6. Begin Stage 15 only after the existing release gates are understood: pin and review ARTEMIS upstream, validate its MCP schemas, prepare a controlled Gateway host/device, then implement the opt-in profile and adapter. Do not clone/fork unless a documented MCP limitation justifies it and that change is separately approved.
+Work proceeds across all 15 stages in parallel where dependencies allow; Stage 15 is a normal active workstream, not a stage that must wait for Stages 1–14 to be fully complete. Each stage keeps its own implementation and verification gates. Do not mark a stage complete until its evidence is recorded.
+
+1. **Stage 14 / shared QA:** Complete the outstanding focused tests, type checks and security gates; record actual results and keep the overall release status honest.
+2. **Stage 9 / Android validation:** Run supervised-step tests and validate approval, decline, timeout and disconnect behavior on a paired test device/emulator; complete the Play policy/disclosure review. Do not add an autonomous multi-step AI loop over Android Accessibility.
+3. **Stages 7, 10 and 11 / live MCP validation:** Install and live-probe Playwright, GitHub, Cloudflare and Context7 on a controlled Gateway host; Figma remains blocked until provider approval.
+4. **Stages 12 and 13 / runtime completion:** Add durable workflow persistence/worker leases and actual WebRTC capture/transport adapters.
+5. **Stage 8 / desktop completion:** Close screenshot-planning and sensitive-action approval gaps, then run end-to-end tests.
+6. **Stage 15 / ARTEMIS integration:** Start the upstream review and compatibility work now alongside the other tracks: pin and review ARTEMIS, validate its live MCP schemas, prepare a controlled Gateway host/device, then implement and test the opt-in profile and adapter. Do not clone/fork unless a documented MCP limitation justifies it and that change is separately approved.
