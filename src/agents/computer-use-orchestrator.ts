@@ -78,8 +78,6 @@ export type ComputerUiPlanner = {
 
 export type ComputerUiDriver = {
   observe(signal: AbortSignal): Promise<ComputerUiSnapshot>;
-  /** Execute an action against the exact snapshot it was grounded in. */
-  dispatch(action: ComputerAction, snapshotId: string, signal: AbortSignal): Promise<ComputerActionResult>;
   /** Optional separate overlay. It may be hidden while the driver still acts. */
   setAgentCursor?(visible: boolean, target?: ComputerUiTarget): Promise<void>;
 };
@@ -133,13 +131,16 @@ function assertFreshSnapshot(snapshot: ComputerUiSnapshot, maxAgeMs: number): vo
   }
 }
 
-function targetPayload(target: ComputerUiTarget): Record<string, unknown> {
+function targetPayload(target: ComputerUiTarget, snapshot: ComputerUiSnapshot): Record<string, unknown> {
   if (!target.snapshotId) throw new Error("Every UI target must be bound to an observation.");
+  if (target.snapshotId !== snapshot.id) throw new Error("UI target belongs to an old screenshot.");
   if (target.kind === "element") {
     if (!target.token) throw new Error("Accessibility target token is required.");
+    const element = snapshot.elements.find((candidate) => candidate.token === target.token);
+    if (!element || !element.enabled) throw new Error("Accessibility target is missing or disabled in the current snapshot.");
     return { targetKind: "element", elementToken: target.token, snapshotId: target.snapshotId };
   }
-  if (!Number.isFinite(target.x) || !Number.isFinite(target.y) || target.x < 0 || target.y < 0) {
+  if (!Number.isFinite(target.x) || !Number.isFinite(target.y) || target.x < 0 || target.y < 0 || target.x >= snapshot.width || target.y >= snapshot.height) {
     throw new Error("Pixel targets must use non-negative finite coordinates.");
   }
   return { targetKind: "pixel", x: target.x, y: target.y, snapshotId: target.snapshotId };
@@ -151,7 +152,7 @@ function toComputerAction(step: ComputerUiPlanStep, id: string, snapshot: Comput
   switch (intent.kind) {
     case "click": {
       if (intent.target.snapshotId !== snapshot.id) throw new Error("Click target belongs to an old screenshot.");
-      return { ...common, kind: "click", payload: { ...targetPayload(intent.target), button: intent.button ?? "left" } };
+      return { ...common, kind: "click", payload: { ...targetPayload(intent.target, snapshot), button: intent.button ?? "left" } };
     }
     case "type": {
       if (intent.text.length > MAX_TEXT_LENGTH) throw new Error("Text entry exceeds the 8,192-character limit.");
@@ -166,7 +167,7 @@ function toComputerAction(step: ComputerUiPlanStep, id: string, snapshot: Comput
       return { ...common, kind: "scroll", payload: { direction: intent.direction, amount: Math.max(1, Math.min(20, intent.amount ?? 3)), ...(intent.target ? targetPayload(intent.target) : {}) } };
     case "drag":
       if (intent.from.snapshotId !== snapshot.id || intent.to.snapshotId !== snapshot.id) throw new Error("Drag endpoints must come from the same fresh screenshot.");
-      return { ...common, kind: "drag", payload: { from: targetPayload(intent.from), to: targetPayload(intent.to), durationMs: Math.max(100, Math.min(5_000, intent.durationMs ?? 500)) } };
+      return { ...common, kind: "drag", payload: { from: targetPayload(intent.from, snapshot), to: targetPayload(intent.to, snapshot), durationMs: Math.max(100, Math.min(5_000, intent.durationMs ?? 500)) } };
     case "wait":
       if (!Number.isInteger(intent.ms) || intent.ms < 0 || intent.ms > MAX_WAIT_MS) throw new Error("Wait must be between 0 and 15,000 milliseconds.");
       return null;
@@ -220,12 +221,11 @@ export async function runComputerUiTask(options: ComputerUiRunOptions): Promise<
         return { status: "completed", summary: plan.intent.summary || "Task completed.", steps, lastSnapshotId, lastAction: previousAction };
       }
       if (plan.intent.kind === "wait") {
+        const waitMs = plan.intent.ms;
         await new Promise<void>((resolve, reject) => {
-          const timer = setTimeout(resolve, plan.intent.ms);
-          controller.signal.addEventListener("abort", () => {
-            clearTimeout(timer);
-            reject(abortError());
-          }, { once: true });
+          const onAbort = () => { clearTimeout(timer); reject(abortError()); };
+          const timer = setTimeout(() => { controller.signal.removeEventListener("abort", onAbort); resolve(); }, waitMs);
+          controller.signal.addEventListener("abort", onAbort, { once: true });
         });
         steps += 1;
         options.onProgress?.({ step: steps, message: plan.explanation, snapshotId: snapshot.id });
@@ -257,6 +257,6 @@ export async function runComputerUiTask(options: ComputerUiRunOptions): Promise<
     return { status: "failed", summary: error instanceof Error ? error.message : "Computer-use task failed.", steps, lastSnapshotId, lastAction: previousAction };
   } finally {
     options.signal?.removeEventListener("abort", abort);
-    await options.driver.setAgentCursor?.(false).catch(() => undefined);
+    try { await options.driver.setAgentCursor?.(false); } catch { /* cursor cleanup must not mask the task result */ }
   }
 }
