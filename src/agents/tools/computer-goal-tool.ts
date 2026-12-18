@@ -125,6 +125,7 @@ export function createComputerGoalTool(options: {
           executor: adapters.executor,
           complete: bindRuntimeLlm(complete, signal),
           maxSteps: args.maxSteps,
+          signal,
         });
         return textResult(JSON.stringify({ status: result.status, summary: result.summary, steps: result.history.length, history: result.history }));
       } catch (error) {
