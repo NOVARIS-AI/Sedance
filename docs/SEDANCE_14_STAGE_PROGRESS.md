@@ -14,7 +14,7 @@
 | 04. MCP connection lifecycle | Architecture integration complete | `docs/SEDANCE_STAGE_4_MCP_CONNECTION_LIFECYCLE.md`; reuses Gateway-owned connection lifecycle |
 | 05. Capability normalization | Initial implementation complete | `capability-contract.ts` plus unit tests |
 | 06. Permission integration | Enforcement map documented | `docs/SEDANCE_STAGE_6_PERMISSION_INTEGRATION.md`; runtime integration and tests remain |
-| 07. Browser vertical slice | Not started | Use managed browser first; Playwright MCP is complementary |
+| 07. Browser vertical slice | Initial implementation complete; live probe pending | Existing managed browser reused; opt-in Playwright MCP profile and tests added; see `docs/SEDANCE_STAGE_7_BROWSER_VERTICAL_SLICE.md` |
 | 08. Desktop vertical slice | Existing foundations audited; end-to-end validation pending | Built-in computer tool and specialised CUA Driver MCP adapter |
 | 09. Mobile vertical slice | Existing Android path audited; device validation pending | Paired-node mobile UI tool and accessibility snapshots |
 | 10. Developer and cloud integrations | Not started | GitHub/Cloudflare connector setup and validation |
@@ -32,6 +32,8 @@
 - `src/sedance/mcp-ecosystem/capability-contract.test.ts` — tests conservative MCP annotation handling and descriptor validation.
 - `docs/SEDANCE_STAGE_4_MCP_CONNECTION_LIFECYCLE.md`
 - `docs/SEDANCE_STAGE_6_PERMISSION_INTEGRATION.md`
+- `src/sedance/mcp-ecosystem/playwright-profile.ts` and `playwright-profile.test.ts` — creates a disabled, isolated Playwright MCP profile using the Gateway's existing configuration schema.
+- `docs/SEDANCE_STAGE_7_BROWSER_VERTICAL_SLICE.md` — operator setup and safe browser-routing policy.
 
 ## Verification state
 
@@ -44,7 +46,7 @@
 
 ## Immediate next work
 
-1. Validate the new capability contract and catalogue tests in a real checkout.
-2. Build the browser vertical slice using the existing managed browser runtime; decide whether Playwright MCP adds distinct coverage.
+1. Validate the capability contract, catalogue and Playwright profile tests in a real checkout.
+2. Install, enable and live-probe the Playwright MCP profile on a controlled Gateway host.
 3. Run the desktop CUA loop against the existing driver and close the known planner/vision/runtime wiring gaps.
 4. Validate Android mobile UI against a paired test device or emulator.
