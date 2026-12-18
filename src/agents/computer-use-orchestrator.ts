@@ -157,7 +157,7 @@ function toComputerAction(step: ComputerUiPlanStep, id: string, snapshot: Comput
     case "type": {
       if (intent.text.length > MAX_TEXT_LENGTH) throw new Error("Text entry exceeds the 8,192-character limit.");
       if (intent.target && intent.target.snapshotId !== snapshot.id) throw new Error("Typing target belongs to an old screenshot.");
-      return { ...common, kind: "type", payload: { text: intent.text, ...(intent.target ? targetPayload(intent.target) : {}) } };
+      return { ...common, kind: "type", payload: { text: intent.text, ...(intent.target ? targetPayload(intent.target, snapshot) : {}) } };
     }
     case "key":
       if (!intent.key.trim() || intent.key.length > 64) throw new Error("Invalid keyboard key.");
