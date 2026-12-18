@@ -12,6 +12,14 @@ import java.util.concurrent.atomic.AtomicLong
  *
  * Consumers can observe frames without retaining a recording or creating an unbounded queue.
  */
+data class LiveViewScreenMark(
+  val index: Int,
+  val left: Int,
+  val top: Int,
+  val right: Int,
+  val bottom: Int,
+)
+
 data class LiveViewFrame(
   val sequence: Long,
   val capturedAtElapsedMs: Long,
@@ -30,6 +38,7 @@ object LiveViewFrameBus {
     extraBufferCapacity = 1,
     onBufferOverflow = BufferOverflow.DROP_OLDEST,
   )
+  @Volatile private var latestScreenMarks: List<LiveViewScreenMark> = emptyList()
 
   /** Whether Android screen sharing is currently active. */
   val active: StateFlow<Boolean> = mutableActive
@@ -44,10 +53,20 @@ object LiveViewFrameBus {
     mutableGatewaySharingApproved.value = value
   }
 
+  /** Latest actionable UI bounds, used only to annotate live preview frames in memory. */
+  fun setScreenMarks(marks: List<LiveViewScreenMark>) {
+    latestScreenMarks = marks.take(80).toList()
+  }
+
+  fun screenMarks(): List<LiveViewScreenMark> = latestScreenMarks
+
   /** Updates the visible session state. */
   fun setActive(value: Boolean) {
     mutableActive.value = value
-    if (!value) mutableGatewaySharingApproved.value = false
+    if (!value) {
+      mutableGatewaySharingApproved.value = false
+      latestScreenMarks = emptyList()
+    }
   }
 
   /** Publishes one compressed frame without writing it to persistent storage. */
