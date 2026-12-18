@@ -36,6 +36,26 @@ For video editing, the planner can break a request into stages such as importing
 - User takeover cancels queued/active agent work through the existing computer session.
 - Desktop access requires an explicitly installed and authorized host driver. No permission bypass, hidden capture, or unattended control is implemented here.
 
+
+## Live SEDANCE agent tool integration
+
+The feature branch now registers a `desktop_ui` agent tool in the normal OpenClaw tool-construction path. It connects lazily to the official CUA Driver MCP stdio process (`cua-driver mcp`) using the repository's MCP TypeScript SDK dependency. The agent model sees the CUA Driver's returned text, structured accessibility data, and screenshot image blocks in its normal tool loop, then chooses the next tool call. This is the live agent-planner integration: the model plans one action per tool turn and is instructed to re-observe after each mutation.
+
+The tool:
+- Discovers the host's available MCP tools and requires `list_windows` and `get_window_state`.
+- Uses a stable, per-tool MCP session label and exact `pid` + `window_id` targeting.
+- Forces `include_screenshot: true` and `tree_format: "elements"` for window observations.
+- Forces background delivery for window actions and carries forward the latest `ui_tree_revision`.
+- Initializes the separate agent cursor hidden; the model may explicitly enable it when the user asks.
+- Requires a fresh window observation before any mutation.
+- Returns a confirmation-required response for consequential controls detected from the accessibility label or destructive keyboard shortcuts. The model must ask the user and only retry with `confirmed: true` after explicit approval.
+- Refuses text entry into password, passcode, OTP, verification-code, and recovery-code fields.
+- Closes the spawned MCP process through the existing per-run cleanup hook.
+
+Host setup: install and authorize CUA Driver on the desktop machine that runs SEDANCE. Ensure `cua-driver` is on that process's PATH, or set `SEDANCE_CUA_DRIVER_BIN` to the executable path. The tool starts the process only when first called; the app does not silently install the host driver or bypass OS permissions.
+
+This integration makes the live agent tool available, but it is not proof that a CUA Driver host is installed on a user's machine or that CapCut has been tested. Real Windows/macOS/Linux host tests, actual CapCut workflow validation, and a verified build are still required. The model must inspect the running app each time; no CapCut button coordinates are hard-coded.
+
 ## Current implementation boundary
 
 Implemented on the SEDANCE feature branch:
@@ -46,8 +66,8 @@ Implemented on the SEDANCE feature branch:
 - Tests covering orchestration, stale targets, cursor independence, and background action routing.
 
 Still required before calling this end-to-end computer use:
-- A concrete CUA Driver client transport and desktop-host installation/supervision for Windows, macOS, and Linux.
-- A multimodal planner wired into the live SEDANCE agent/tool loop.
+- Desktop-host installation/supervision and real CUA Driver execution tests for Windows, macOS, and Linux.
+- Actual CapCut workflow validation and app/task-specific verification (for example, confirm a clip exists on the timeline, caption track is present, and export completed).
 - An app/task-specific verification layer (for example, confirm a clip exists on the timeline, caption track is present, and export completed).
 - Real desktop integration tests against supported applications and OS versions.
 
