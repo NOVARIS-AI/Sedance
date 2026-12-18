@@ -51,6 +51,37 @@ function validateBaseUrl(value: string): URL {
  * Read-only Screen Relay viewer. The token is held only in component memory,
  * offered as a WebSocket subprotocol, and never written to a URL or storage.
  */
+
+function makeInputRecord(type: number, code = 0, value = 0, x = 0, y = 0): Uint8Array {
+  const record = new Uint8Array(16);
+  const view = new DataView(record.buffer);
+  record[0] = type;
+  view.setUint16(2, code, false);
+  view.setInt32(4, value, false);
+  view.setUint16(8, x, false);
+  view.setUint16(10, y, false);
+  return record;
+}
+
+function encodeInput(records: Uint8Array[]): Uint8Array {
+  const body = new Uint8Array(records.length * 16);
+  records.forEach((record, index) => body.set(record, index * 16));
+  return body;
+}
+
+function scaledPoint(value: number): number {
+  return Math.max(0, Math.min(65535, Math.round(value * 65535)));
+}
+
+function keyCode(key: string): number | undefined {
+  const codes: Record<string, number> = {
+    enter: 0x28, escape: 0x29, backspace: 0x2a, tab: 0x2b, space: 0x2c,
+    delete: 0x4c, home: 0x4a, end: 0x4d, pageup: 0x4b, pagedown: 0x4e,
+    arrowright: 0x4f, arrowleft: 0x50, arrowdown: 0x51, arrowup: 0x52,
+  };
+  return codes[key.toLowerCase()];
+}
+
 export function ScreenRelayLiveView() {
   const [baseUrl, setBaseUrl] = createSignal("");
   const [token, setToken] = createSignal("");
@@ -58,6 +89,13 @@ export function ScreenRelayLiveView() {
   const [connected, setConnected] = createSignal(false);
   const [dimensions, setDimensions] = createSignal("");
   const [frames, setFrames] = createSignal(0);
+  const [controlsEnabled, setControlsEnabled] = createSignal(false);
+  const [agentCursor, setAgentCursor] = createSignal<{ x: number; y: number } | null>(null);
+  const [actionStatus, setActionStatus] = createSignal("Desktop control is off.");
+  const [textToType, setTextToType] = createSignal("");
+  const [keyToPress, setKeyToPress] = createSignal("enter");
+  let screenSurface: HTMLDivElement | undefined;
+
   let canvas: HTMLCanvasElement | undefined;
   let socket: RelaySocket | undefined;
   let decoder: any;
@@ -87,6 +125,9 @@ export function ScreenRelayLiveView() {
     if (canvas) canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
     setFrames(0);
     setDimensions("");
+    setControlsEnabled(false);
+    setAgentCursor(null);
+    setActionStatus("Desktop control is off.");
     setConnected(false);
     setStatus(message);
   };
@@ -271,6 +312,70 @@ export function ScreenRelayLiveView() {
     }
   };
 
+
+  const sendInput = async (records: Uint8Array[]) => {
+    if (!controlsEnabled() || !socket || socket.readyState !== WebSocket.OPEN) {
+      setActionStatus("Connect and explicitly enable desktop controls first.");
+      return;
+    }
+    if (records.length < 1 || records.length > 256) {
+      setActionStatus("This action is outside the supported input limit.");
+      return;
+    }
+    try {
+      const response = await fetch(new URL("/input", validateBaseUrl(baseUrl().trim())), {
+        method: "POST",
+        headers: {
+          "content-type": "application/octet-stream",
+          ...(token().trim() ? { authorization: `Bearer ${token().trim()}` } : {}),
+        },
+        body: encodeInput(records),
+      });
+      if (!response.ok) throw new Error(`Desktop host rejected input (HTTP ${response.status}).`);
+      const result = await response.json() as { applied?: unknown };
+      if (result.applied !== records.length) throw new Error("Desktop host did not confirm every input event; action was not retried.");
+      setActionStatus("Action delivered to the desktop host.");
+    } catch (error) {
+      setActionStatus(error instanceof Error ? error.message : "Desktop input failed.");
+    }
+  };
+
+  const handleSurfaceClick = (event: MouseEvent) => {
+    if (!controlsEnabled() || !screenSurface) return;
+    const rect = screenSurface.getBoundingClientRect();
+    const x = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+    const y = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
+    setAgentCursor({ x, y });
+    const px = scaledPoint(x);
+    const py = scaledPoint(y);
+    void sendInput([
+      makeInputRecord(3, 0, 0, px, py),
+      makeInputRecord(4, 1, 0, px, py),
+      makeInputRecord(5, 1, 0, px, py),
+    ]);
+  };
+
+  const sendText = () => {
+    const value = textToType();
+    if (!value || value.length > 8192) {
+      setActionStatus("Enter text up to 8,192 characters.");
+      return;
+    }
+    const records = Array.from(value, (character) =>
+      makeInputRecord(8, 0, character.codePointAt(0) ?? 0));
+    void sendInput(records);
+    setTextToType("");
+  };
+
+  const sendKey = () => {
+    const code = keyCode(keyToPress());
+    if (!code) {
+      setActionStatus("That key is not supported by this quick-control panel.");
+      return;
+    }
+    void sendInput([makeInputRecord(1, code), makeInputRecord(2, code)]);
+  };
+
   onCleanup(() => {
     disconnect("Viewer closed.");
     setToken("");
@@ -319,9 +424,24 @@ export function ScreenRelayLiveView() {
             </div>
           </div>
         </form>
+        <label class="settings-row" style={{ "max-width": "1100px" }}>
+          <span>
+            <input type="checkbox" checked={controlsEnabled()} disabled={!connected()}
+              onChange={(event) => {
+                setControlsEnabled(event.currentTarget.checked);
+                setActionStatus(event.currentTarget.checked
+                  ? "Controls enabled. Clicking the desktop image sends input to the connected host."
+                  : "Desktop control is off.");
+                if (!event.currentTarget.checked) setAgentCursor(null);
+              }} />
+            {" "}Enable desktop input (explicit opt-in)
+          </span>
+          <p class="settings-row__desc">Input is sent to the connected desktop host. The agent cursor below is a separate visual overlay; this viewer does not guarantee background input or prevent the host OS pointer from moving.</p>
+        </label>
         <div style={{
           width: "100%",
           "max-width": "1100px",
+          position: "relative",
           "min-height": "220px",
           "background": "#09090b",
           "border": "1px solid var(--border, #27272a)",
@@ -330,17 +450,49 @@ export function ScreenRelayLiveView() {
           display: "grid",
           "place-items": "center",
         }}>
+          <div ref={screenSurface} onClick={handleSurfaceClick}
+            style={{ position: "relative", width: "100%", "min-height": "220px", cursor: controlsEnabled() ? "crosshair" : "default" }}>
           <canvas
             ref={canvas}
             aria-label="Continuous read-only desktop video"
-            style={{ display: "block", width: "100%", "max-height": "70vh", "object-fit": "contain" }}
+            style={{ display: "block", width: "100%", "max-height": "70vh", "object-fit": "contain", "pointer-events": "none" }}
           />
+          <Show when={agentCursor()}>
+            {(point) => <div aria-label="SEDANCE agent cursor" style={{
+              position: "absolute", left: `${point().x * 100}%`, top: `${point().y * 100}%`,
+              width: "18px", height: "18px", "border-radius": "50%",
+              border: "2px solid #fff", background: "#7c3aed",
+              "box-shadow": "0 0 0 5px rgba(124,58,237,.28), 0 2px 8px #000",
+              transform: "translate(-3px, -3px)", "pointer-events": "none", "z-index": "2",
+            }} />}
+          </Show>
+          </div>
           <Show when={!connected() && frames() === 0}>
             <p class="settings-row__desc">Desktop video will appear here after connection.</p>
           </Show>
         </div>
+        <div class="settings-stack" style={{ "max-width": "1100px" }}>
+          <p class="settings-row__desc" role="status">{actionStatus()}</p>
+          <div class="settings-row" style={{ display: "flex", gap: "8px", "flex-wrap": "wrap" }}>
+            <input class="text-input" aria-label="Text to type on desktop" value={textToType()}
+              onInput={(event) => setTextToType(event.currentTarget.value)}
+              placeholder="Type into the focused desktop field" disabled={!controlsEnabled()} />
+            <button class="btn" type="button" onClick={sendText} disabled={!controlsEnabled() || !textToType()}>Type text</button>
+          </div>
+          <div class="settings-row" style={{ display: "flex", gap: "8px", "flex-wrap": "wrap" }}>
+            <select class="text-input" aria-label="Desktop key" value={keyToPress()}
+              onChange={(event) => setKeyToPress(event.currentTarget.value)} disabled={!controlsEnabled()}>
+              <option value="enter">Enter</option><option value="escape">Escape</option>
+              <option value="tab">Tab</option><option value="backspace">Backspace</option>
+              <option value="space">Space</option><option value="arrowup">Arrow up</option>
+              <option value="arrowdown">Arrow down</option><option value="arrowleft">Arrow left</option>
+              <option value="arrowright">Arrow right</option>
+            </select>
+            <button class="btn" type="button" onClick={sendKey} disabled={!controlsEnabled()}>Press key</button>
+          </div>
+        </div>
         <p class="settings-row__desc">
-          {connected() ? `Receiving ${frames()} decoded frames${dimensions() ? ` · ${dimensions()}` : ""}. No recording is performed.` : "Read-only mode: this viewer cannot click, type or take control."}
+          {connected() ? `Receiving ${frames()} decoded frames${dimensions() ? ` · ${dimensions()}` : ""}. No recording is performed.` : "Connected desktop. Enable desktop input above to use the supervised controls."}
         </p>
       </div>
     </SettingsSection>
