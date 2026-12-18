@@ -6,6 +6,7 @@ on:
       - sedance/14-stage-ecosystem-sprint
     paths:
       - "src/sedance/mcp-ecosystem/artemis-*.ts"
+      - "src/agents/agent-bundle-mcp-runtime.ts"
       - "src/sedance/mcp-ecosystem/capability-contract.ts"
       - "src/config/zod-schema.mcp-server.ts"
       - ".github/workflows/sedance-artemis-mcp.yml"
