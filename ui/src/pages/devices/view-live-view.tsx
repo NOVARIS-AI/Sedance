@@ -20,26 +20,25 @@ export function LiveViewPanel(props: { client: GatewayBrowserClient | null }) {
     src: string;
   } | null>(null);
   const [observation, setObservation] = createSignal("");
+  const [activeNodeId, setActiveNodeId] = createSignal<string | null>(null);
   const [status, setStatus] = createSignal("Waiting for a paired device to start Live View.");
 
   createEffect(() => {
     const client = props.client;
     setFrame(null);
     setObservation("");
+    setActiveNodeId(null);
     if (!client) {
       setStatus("Connect to the SEDANCE Gateway to receive Live View.");
       return;
     }
-    setStatus("Connected. Authorizing the session event stream…");
-    let active = true;
-    // Live View frames are broadcast on node-scoped session channels. The
-    // Gateway's sessions.subscribe RPC is the supported Control UI entry point
-    // for receiving those session-scoped events; never bypass it with a raw
-    // socket or a broader unauthenticated event path.
+    setStatus("Connected. Waiting for a paired device to start Live View.");
     const unsubscribe = client.addEventListener((event) => {
       if (event.event === "node.liveview.preview.frame") {
         const payload = event.payload as LiveViewPayload;
+        const selectedNodeId = activeNodeId();
         if (
+          (selectedNodeId !== null && payload?.nodeId !== selectedNodeId) ||
           typeof payload?.nodeId !== "string" ||
           !Number.isSafeInteger(payload.sequence) ||
           !Number.isSafeInteger(payload.width) ||
@@ -62,30 +61,21 @@ export function LiveViewPanel(props: { client: GatewayBrowserClient | null }) {
         const payload = event.payload as { text?: unknown } | undefined;
         if (typeof payload?.text === "string") setObservation(payload.text.slice(0, 1500));
       } else if (event.event === "node.liveview.status") {
-        const payload = event.payload as { state?: unknown } | undefined;
-        if (payload?.state === "stopped") {
+        const payload = event.payload as { state?: unknown; nodeId?: unknown } | undefined;
+        if (payload?.state === "started" && typeof payload.nodeId === "string") {
+          setActiveNodeId(payload.nodeId);
           setFrame(null);
           setObservation("");
+          setStatus(`Live View started on device ${payload.nodeId}. Waiting for video frames…`);
+        } else if (payload?.state === "stopped" && (typeof payload.nodeId !== "string" || payload.nodeId === activeNodeId())) {
+          setFrame(null);
+          setObservation("");
+          setActiveNodeId(null);
           setStatus("Live View stopped on the device.");
         }
       }
     });
-    void client.request<{ subscribed?: boolean }>("sessions.subscribe", {})
-      .then((result) => {
-        if (!active) return;
-        if (result?.subscribed === true) {
-          setStatus("Session event stream ready. Start screen sharing from the paired Android device.");
-        } else {
-          setStatus("Gateway did not confirm the session event subscription.");
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setStatus("Could not subscribe to device session events. Check the Gateway connection and operator read permission.");
-        }
-      });
     onCleanup(() => {
-      active = false;
       unsubscribe();
     });
   });
