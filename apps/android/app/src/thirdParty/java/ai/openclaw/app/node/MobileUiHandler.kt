@@ -118,6 +118,10 @@ internal fun parseMobileUiActRequest(paramsJson: String?): MobileUiActRequest? {
         MobileUiAction.Activate(actionParams.requiredString("ref") ?: return null)
       }
 
+      "long_press" -> {
+        MobileUiAction.LongPress(actionParams.requiredString("ref") ?: return null)
+      }
+
       "set_text" -> {
         MobileUiAction.SetText(
           ref = actionParams.requiredString("ref") ?: return null,
