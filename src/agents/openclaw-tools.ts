@@ -66,6 +66,7 @@ import { createAgentsListTool } from "./tools/agents-list-tool.js";
 import { createAskUserTool } from "./tools/ask-user-tool.js";
 import { createChannelQuestionPromptDelivery } from "./tools/channel-question-prompt-delivery.js";
 import type { AnyAgentTool } from "./tools/common.js";
+import { createComputerGoalTool } from "./tools/computer-goal-tool.js";
 import { createComputerTool } from "./tools/computer-tool.js";
 import { createCuaDesktopTool } from "./tools/cua-desktop-tool.js";
 import { createHostedConversationTools } from "./tools/conversation-tools.js";
@@ -496,14 +497,23 @@ function* createOpenClawToolsSteps(
           nodesTool,
           createMobileUiTool({ idempotencyScope: options?.runId }),
           createCuaDesktopTool({ registerRunCleanup: options?.registerRunCleanup }),
-          options?.modelHasVision === false || options?.computerTransport === null
-            ? null
-            : createComputerTool({
-                ...options,
-                transport: options?.computerTransport,
-                idempotencyScope: options?.runId,
-                contextEpoch: options?.computerContextEpoch,
-              }),
+          ...(options?.modelHasVision === false || options?.computerTransport === null
+            ? [null]
+            : (() => {
+                const computerTool = createComputerTool({
+                  ...options,
+                  transport: options?.computerTransport,
+                  idempotencyScope: options?.runId,
+                  contextEpoch: options?.computerContextEpoch,
+                });
+                return [
+                  computerTool,
+                  createComputerGoalTool({
+                    computerTool,
+                    resolveComplete: options?.resolveComputerGoalComplete ?? (async () => undefined),
+                  }),
+                ];
+              })()),
           createCronTool({
             ...options,
             requireCreationPlan: options?.requireCronCreationPlan,
