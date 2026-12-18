@@ -75,6 +75,7 @@ export type CuaDriverClient = {
     deliveryMode: "background";
   }): Promise<{ delivered: boolean; message?: string }>;
   setAgentCursorEnabled(input: CuaWindowTarget & { enabled: boolean }): Promise<void>;
+  moveAgentCursor?(input: CuaWindowTarget & { x: number; y: number; cursorId: string; scope: "window" }): Promise<void>;
 };
 
 function readTarget(payload: Record<string, unknown>, snapshotId: string): {
@@ -109,6 +110,7 @@ export function createCuaComputerUseAdapter(options: {
   target: CuaWindowTarget;
 }): { driver: ComputerUiDriver; executor: ComputerActionExecutor } {
   let latestSnapshotId: string | undefined;
+  let latestState: CuaWindowState | undefined;
 
   const driver: ComputerUiDriver = {
     async observe(signal) {
@@ -120,6 +122,7 @@ export function createCuaComputerUseAdapter(options: {
       });
       if (signal.aborted) throw new Error("Observation cancelled.");
       latestSnapshotId = state.snapshotId;
+      latestState = state;
       const snapshot: ComputerUiSnapshot = {
         id: state.snapshotId,
         appName: state.appName,
@@ -137,8 +140,30 @@ export function createCuaComputerUseAdapter(options: {
       };
       return snapshot;
     },
-    async setAgentCursor(visible) {
+    async setAgentCursor(visible, target) {
       await options.client.setAgentCursorEnabled({ ...options.target, enabled: visible });
+      if (!visible || !target || !options.client.moveAgentCursor || !latestState) return;
+      if (target.snapshotId !== latestState.snapshotId) return;
+      let point: { x: number; y: number } | undefined;
+      if (target.kind === "pixel") {
+        point = { x: target.x, y: target.y };
+      } else {
+        const element = latestState.elements.find((candidate) => candidate.token === target.token);
+        if (element?.bounds) {
+          point = {
+            x: element.bounds.x + element.bounds.width / 2,
+            y: element.bounds.y + element.bounds.height / 2,
+          };
+        }
+      }
+      if (point) {
+        await options.client.moveAgentCursor({
+          ...options.target,
+          ...point,
+          cursorId: "sedance",
+          scope: "window",
+        });
+      }
     },
   };
 
