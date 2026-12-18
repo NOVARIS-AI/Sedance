@@ -1,4 +1,5 @@
 import type { McpServerConfig } from "../../config/types.mcp.js";
+import { normalizeMcpToolDescriptor, type McpToolDefinitionLike, type SedanceCapabilityDescriptor } from "./capability-contract.js";
 
 /**
  * ARTEMIS exposes a delegated Android agent. Keep its powerful task runner
@@ -85,4 +86,24 @@ export function getArtemisToolPolicy(name: string): {
     default:
       return undefined;
   }
+}
+
+
+/**
+ * Normalize only the five reviewed ARTEMIS tools into SEDANCE's shared
+ * capability catalogue. Unknown tools are rejected even if upstream adds
+ * them later; updating the allowlist requires a code review.
+ */
+export function normalizeArtemisMcpTool(
+  tool: McpToolDefinitionLike,
+): SedanceCapabilityDescriptor | undefined {
+  const policy = getArtemisToolPolicy(tool.name);
+  if (!policy) return undefined;
+  const descriptor = normalizeMcpToolDescriptor("artemis", tool);
+  return {
+    ...descriptor,
+    permission: policy.permission,
+    effect: policy.effect,
+    confirmation: policy.confirmation,
+  };
 }
