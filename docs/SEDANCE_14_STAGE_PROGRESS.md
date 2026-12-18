@@ -22,7 +22,7 @@
 | 12. SEDANCE Live foundations | State-machine foundation implemented; media transport pending | Consent, pause/resume, interruption and stop controller with tests; WebRTC host adapters remain |
 | 13. Workflow, verification and recovery | In-memory workflow controller implemented; persistence pending | Approval, idempotency-aware retries, cancellation and event log; see Stage 13 docs |
 | 14. Release-candidate QA | Initial schema gate authored; full QA pending | MCP profile schema-validation tests added; test execution, type checks and device/provider validation remain |
-| 15. ARTEMIS Android execution MCP | **Planned — not implemented** | MCP-first integration plan; disabled-by-default profile, Gateway reuse, task lifecycle, device selection, safety gates and emulator validation; see `docs/SEDANCE_STAGE_15_ARTEMIS_MCP_INTEGRATION.md` |
+| 15. ARTEMIS Android execution MCP | **Initial code slice committed; activation and live validation pending** | Disabled-by-default local stdio profile, explicit host path, five-tool allowlist, conservative tool policy metadata, catalogue entry and focused tests; Gateway enforcement, typed task lifecycle, upstream pin/schema probe and emulator validation remain; see `docs/SEDANCE_STAGE_15_ARTEMIS_MCP_INTEGRATION.md` |
 
 ## Commits in this implementation segment
 
@@ -56,7 +56,9 @@
 - `docs/SEDANCE_STAGE_13_WORKFLOW_RECOVERY.md` — recovery rules and persistence requirements.
 - `src/sedance/mcp-ecosystem/profile-validation.test.ts` — validates generated connector profiles against the Gateway MCP schema.
 - `docs/SEDANCE_STAGE_14_RELEASE_CANDIDATE_QA.md` — focused test command, live integration gates and security release checklist.
-- `docs/SEDANCE_STAGE_15_ARTEMIS_MCP_INTEGRATION.md` — plans the ARTEMIS MCP-first Android execution integration; no ARTEMIS runtime or code has been added.
+- `src/sedance/mcp-ecosystem/artemis-profile.ts` and `artemis-profile.test.ts` — adds a disabled-by-default local stdio profile, explicit host configuration, five-tool allowlist and conservative task/diagnostic policy metadata with Gateway schema tests.
+- `src/sedance/mcp-ecosystem/catalog.ts` — registers Google ARTEMIS as an Android MCP candidate.
+- `docs/SEDANCE_STAGE_15_ARTEMIS_MCP_INTEGRATION.md` — records the implemented profile slice and the remaining runtime, enforcement, upstream review and device-validation gates.
 
 ## Verification state
 
@@ -77,4 +79,4 @@ Work proceeds across all 15 stages in parallel where dependencies allow; Stage 1
 3. **Stages 7, 10 and 11 / live MCP validation:** Install and live-probe Playwright, GitHub, Cloudflare and Context7 on a controlled Gateway host; Figma remains blocked until provider approval.
 4. **Stages 12 and 13 / runtime completion:** Add durable workflow persistence/worker leases and actual WebRTC capture/transport adapters.
 5. **Stage 8 / desktop completion:** Close screenshot-planning and sensitive-action approval gaps, then run end-to-end tests.
-6. **Stage 15 / ARTEMIS integration:** Start the upstream review and compatibility work now alongside the other tracks: pin and review ARTEMIS, validate its live MCP schemas, prepare a controlled Gateway host/device, then implement and test the opt-in profile and adapter. Do not clone/fork unless a documented MCP limitation justifies it and that change is separately approved.
+6. **Stage 15 / ARTEMIS integration:** The first code slice is now committed. Next wire mandatory task-dispatch confirmation at the Gateway tool-call boundary, add typed task/result lifecycle handling, pin and review a specific upstream revision, validate live MCP schemas on a controlled Gateway host, then test against a dedicated emulator. Keep the profile disabled until those gates pass. Do not clone/fork unless a documented MCP limitation justifies it and that change is separately approved.
