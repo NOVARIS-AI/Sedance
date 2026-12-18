@@ -10,7 +10,6 @@ import { isEmbeddedMode } from "../../../infra/embedded-mode.js";
 import { materializeErrorStack } from "../../../infra/error-graph-internal.js";
 import { getModelLlmRuntime } from "../../../llm/model-runtime-binding.js";
 import { createRuntimeComplete } from "../../../sedance/computer-use-loop/runtime-llm.js";
-import { getModelLlmRuntime } from "../../../llm/model-runtime-binding.js";
 import {
   isCodeModeDiagnosticEnabled,
   logCodeModeDiagnostic,
