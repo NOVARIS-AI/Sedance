@@ -6,6 +6,10 @@ import { normalizeMcpToolDescriptor, type McpToolDefinitionLike, type SedanceCap
  * opt-in and make the host location explicit; generating this profile never
  * installs ARTEMIS or starts a process.
  */
+export const ARTEMIS_UPSTREAM_REPOSITORY = "https://github.com/google/artemis";
+/** Reviewed upstream main revision at the time of this integration pass. */
+export const ARTEMIS_UPSTREAM_COMMIT = "351ca8422f7b5b54e80a9c1ce03a222e02415b6b";
+
 export const ARTEMIS_MCP_TOOL_NAMES = [
   "mobile_run_task",
   "mobile_manage_task",
