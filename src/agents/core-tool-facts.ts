@@ -147,6 +147,7 @@ export const CORE_TOOL_DEFINITIONS = [
     ["computer", { executionLocation: "placement" }],
     ["computer_goal", { executionLocation: "placement" }],
     ["mobile_ui"],
+    ["android_ui_step"],
   ]),
   ...coreTools("agents", { profiles: ["coding"], includeInOpenClawGroup: true }, [
     ["agents_list", { profiles: [], replay: "both" }],
