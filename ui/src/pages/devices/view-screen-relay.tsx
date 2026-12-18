@@ -126,10 +126,16 @@ export function ScreenRelayLiveView() {
       active.addEventListener("message", (event) => {
         if (socket !== active || !(event.data instanceof ArrayBuffer)) return;
         const bytes = new Uint8Array(event.data);
-        if (bytes.byteLength < HEADER_BYTES + 12 ||
+        if (bytes.byteLength < HEADER_BYTES ||
           bytes[0] !== 0x4e || bytes[1] !== 0x53 || bytes[2] !== 0x4c || bytes[3] !== 0x31 ||
-          bytes[4] !== 1 || bytes[5] !== FRAME_TYPE) {
+          bytes[4] !== 1) {
           disconnect("Screen Relay sent an unsupported or malformed message.");
+          return;
+        }
+        // Screen Relay also emits cursor messages on view-only streams; this viewer ignores them.
+        if (bytes[5] === 6) return;
+        if (bytes[5] !== FRAME_TYPE || bytes.byteLength < HEADER_BYTES + 12) {
+          disconnect("Screen Relay sent an unsupported message.");
           return;
         }
         const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
