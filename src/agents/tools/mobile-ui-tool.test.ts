@@ -39,6 +39,8 @@ function snapshotPayload(params?: { id?: string; packageName?: string; text?: st
       snapshotId: params?.id ?? "snapshot-1",
       package: params?.packageName ?? "example.app",
       windowTitle: "Example",
+      summary: "app: example.app | Example | 1 visible nodes\\n[n1] button \\"Next\\" clickable (60,45)",
+      busy: false,
       nodes: [
         {
           ref: "n1",
