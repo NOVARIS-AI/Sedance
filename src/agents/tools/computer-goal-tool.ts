@@ -56,7 +56,7 @@ export function createComputerGoalTool(options: {
     description: "Complete a multi-step goal across the currently connected desktop. The tool observes the selected window, plans one action at a time, executes it, and verifies the result. It is general-purpose across supported interfaces, not an app-specific script. Sensitive actions are denied unless a separate approval gate is provided. Host permissions and capabilities determine what can be controlled.",
     parameters: Type.Object({
       goal: Type.String({ minLength: 1, maxLength: 4000, description: "The outcome to achieve across the connected desktop." }),
-      windowRef: Type.Optional(Type.String({ minLength: 1, description: "Window reference from computer list_windows. If omitted, the first available window is selected." })),
+      windowRef: Type.Optional(Type.String({ minLength: 1, description: "Window reference from computer list_windows. If omitted, automatic selection is allowed only when exactly one controllable window exists; otherwise the tool returns needs_window_selection." })),
       maxSteps: Type.Optional(Type.Integer({ minimum: 1, maximum: 40 })),
     }),
     executionMode: "sequential",
