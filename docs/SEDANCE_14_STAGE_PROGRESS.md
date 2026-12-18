@@ -4,34 +4,47 @@
 **Base branch:** `sedance/phase-5-runtime-foundation`  
 **Main:** untouched
 
-## Current status
+## Current stage status
 
 | Stage | Status | Evidence |
 |---|---|---|
-| 01. Sprint baseline | Complete | Isolated sprint branch created from Phase 5 foundation |
-| 02. Existing-capability audit | In progress | Phase 1 audit and Phase 4 source review are available; detailed overlap matrix remains to be completed |
-| 03. Integration catalogue | Initial implementation committed | Typed catalogue, filters, summary helper and unit tests added |
-| 04–14 | Not started | Sequenced in `SEDANCE_14_STAGE_48H_SPRINT.md` |
+| 01. Sprint baseline | Complete | Isolated implementation branch |
+| 02. Existing-capability audit | Complete (source/document audit) | `docs/SEDANCE_STAGE_2_EXISTING_CAPABILITY_AUDIT.md` |
+| 03. Integration catalogue | Initial implementation complete | Typed catalogue, filtering, summary, tests; catalogue now includes existing MCP, CUA, browser and Android adapters |
+| 04. MCP connection lifecycle | Architecture integration complete | `docs/SEDANCE_STAGE_4_MCP_CONNECTION_LIFECYCLE.md`; reuses Gateway-owned connection lifecycle |
+| 05. Capability normalization | Initial implementation complete | `capability-contract.ts` plus unit tests |
+| 06. Permission integration | Enforcement map documented | `docs/SEDANCE_STAGE_6_PERMISSION_INTEGRATION.md`; runtime integration and tests remain |
+| 07. Browser vertical slice | Not started | Use managed browser first; Playwright MCP is complementary |
+| 08. Desktop vertical slice | Existing foundations audited; end-to-end validation pending | Built-in computer tool and specialised CUA Driver MCP adapter |
+| 09. Mobile vertical slice | Existing Android path audited; device validation pending | Paired-node mobile UI tool and accessibility snapshots |
+| 10. Developer and cloud integrations | Not started | GitHub/Cloudflare connector setup and validation |
+| 11. Productivity, design and research | Not started | Provider connector setup and validation |
+| 12. SEDANCE Live foundations | Not started | Unified live audio/video session implementation |
+| 13. Workflow, verification and recovery | Not started | Cross-app workflow recording/replay and durable orchestration |
+| 14. Release-candidate QA | Not started | Targeted tests, platform validation, security review and release report |
 
-## Implemented in this branch
+## Commits in this implementation segment
 
-- `docs/SEDANCE_14_STAGE_48H_SPRINT.md`: 14-stage schedule, architecture rules and release criteria.
-- `src/sedance/mcp-ecosystem/catalog.ts`: typed catalogue of existing core capabilities and external MCP/native/API/media candidates.
-- `src/sedance/mcp-ecosystem/catalog.test.ts`: tests for unique IDs, core reuse, filtering, unknown IDs and summary consistency.
+- Sprint plan and branch setup: see initial sprint commits.
+- `docs/SEDANCE_STAGE_2_EXISTING_CAPABILITY_AUDIT.md`
+- `src/sedance/mcp-ecosystem/catalog.ts` — catalogue now distinguishes the outbound Gateway registry, inbound MCP server, specialised CUA driver, managed browser and paired Android control.
+- `src/sedance/mcp-ecosystem/capability-contract.ts` — normalizes MCP tools and first-party/native/API/media capabilities into shared metadata without granting permissions.
+- `src/sedance/mcp-ecosystem/capability-contract.test.ts` — tests conservative MCP annotation handling and descriptor validation.
+- `docs/SEDANCE_STAGE_4_MCP_CONNECTION_LIFECYCLE.md`
+- `docs/SEDANCE_STAGE_6_PERMISSION_INTEGRATION.md`
 
-The catalogue is discovery metadata only. It does not install, authenticate, enable or execute any third-party server. Live connections continue to be owned by the existing Gateway MCP runtime and its tool policies.
+## Verification state
 
-## Verification
-
-- Source files were read back from the sprint branch after commit.
+- New source files were written to and read back from the sprint branch.
 - Unit tests have been authored but have **not** been executed in a local checkout.
-- No GitHub Actions workflow run or commit status was returned for the test commit at the time of this report.
-- No live MCP server was connected or exercised.
-- No production deployment was made.
+- GitHub Actions returned no workflow runs or commit status checks for the latest documentation commit. This is **not** evidence of a passing build.
+- No external MCP server has been installed, authenticated or live-probed in this sprint segment.
+- No Android device or desktop host was connected for end-to-end validation.
+- Main was not modified and no deployment was made.
 
-## Next actions
+## Immediate next work
 
-1. Complete the overlap matrix against the existing MCP, plugin, browser, node, memory, secret and approval implementations.
-2. Reuse the existing MCP client/configuration lifecycle; do not introduce a second MCP client.
-3. Add capability metadata and server health/connection state without leaking credentials.
-4. Implement and test the first browser integration profile.
+1. Validate the new capability contract and catalogue tests in a real checkout.
+2. Build the browser vertical slice using the existing managed browser runtime; decide whether Playwright MCP adds distinct coverage.
+3. Run the desktop CUA loop against the existing driver and close the known planner/vision/runtime wiring gaps.
+4. Validate Android mobile UI against a paired test device or emulator.
