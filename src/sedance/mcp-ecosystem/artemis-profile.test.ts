@@ -5,6 +5,7 @@ import {
   ARTEMIS_MCP_TOOL_NAMES,
   createArtemisMcpServerProfile,
   getArtemisToolPolicy,
+  normalizeArtemisMcpTool,
 } from "./artemis-profile.js";
 
 describe("ARTEMIS MCP profile", () => {
@@ -83,5 +84,25 @@ describe("ARTEMIS MCP profile", () => {
 
   it("does not silently accept unknown upstream tools", () => {
     expect(getArtemisToolPolicy("mobile_unknown")).toBeUndefined();
+  });
+  it("normalizes an advertised ARTEMIS tool into the shared capability contract", () => {
+    expect(normalizeArtemisMcpTool({
+      name: "mobile_run_task",
+      title: "Run mobile task",
+      description: "Start an asynchronous Android task",
+      inputSchema: { type: "object", properties: { task_desc: { type: "string" } } },
+    })).toMatchObject({
+      id: "mcp:artemis:mobile_run_task",
+      integrationId: "artemis",
+      source: "mcp",
+      channel: "gateway-mcp",
+      permission: "sensitive",
+      effect: "execute",
+      confirmation: "always",
+    });
+  });
+
+  it("rejects upstream tools that are not in the reviewed allowlist", () => {
+    expect(normalizeArtemisMcpTool({ name: "new_upstream_tool" })).toBeUndefined();
   });
 });
