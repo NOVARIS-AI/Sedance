@@ -12,6 +12,9 @@ export type ComputerFrame = {
   capturedAtMs: number;
   mimeType: string;
   data: Uint8Array;
+  /** Present for encoded video access units such as Screen Relay H.264 frames. */
+  width?: number;
+  height?: number;
 };
 
 export type ComputerAction = {
