@@ -62,7 +62,7 @@ jobs:
       - name: Run focused Android tool tests
         run: >-
           node scripts/run-vitest.mjs run
-          --config test/vitest/vitest.unit.config.ts
+          --config vitest.config.ts
           src/agents/tools/mobile-ui-tool.test.ts
           src/agents/tools/android-ui-step-tool.test.ts
 
