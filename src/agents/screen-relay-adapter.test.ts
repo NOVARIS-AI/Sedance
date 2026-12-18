@@ -69,6 +69,12 @@ describe("Screen Relay adapter", () => {
       "ws://127.0.0.1:8080/stream?view=1",
       ["nsl1", "bearer.private-token"],
     );
+    const cursorNotice = new Uint8Array(20);
+    cursorNotice.set([0x4e, 0x53, 0x4c, 0x31, 1, 6]);
+    socket.emit("message", { data: cursorNotice.buffer });
+    expect(socket.closed).toBe(false);
+    expect(onFrame).not.toHaveBeenCalled();
+
     socket.emit("message", { data: relayFrame().buffer });
 
     expect(onFrame).toHaveBeenCalledWith(expect.objectContaining({
