@@ -10,6 +10,9 @@ export async function runGoal(options: RunOptions): Promise<RunResult> {
   const maxStale = options.maxStaleRetries ?? DEFAULT_MAX_STALE_RETRIES;
   const maxNoProgress = options.maxNoProgress ?? DEFAULT_MAX_NO_PROGRESS;
   const history: HistoryEntry[] = [];
+  if (options.signal?.aborted) {
+    return { status: "aborted", summary: "Aborted before observation.", history };
+  }
   let observation: Observation = await options.perceiver.observe(options.signal);
   let staleRetries = 0;
   let noProgress = 0;
