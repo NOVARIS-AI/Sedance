@@ -43,6 +43,7 @@
 - `docs/SEDANCE_STAGE_9_ANDROID_SUPERVISED_CONTROL.md` — records the supported actions, Play policy boundary, prominent disclosure and consent requirements.
 - Android third-party flavor now shows a detailed in-app Accessibility disclosure before enabling the service; explicit consent is versioned, legacy opt-ins reset to off, revocation clears consent and disables components, and the service refuses to connect without current consent.
 - `apps/android/app/src/test/java/ai/openclaw/app/SecurePrefsTest.kt` — covers consent persistence, legacy opt-in reset and revocation.
+- `apps/android/app/src/thirdParty/res/values/accessibility_strings.xml` — makes the Android system Accessibility settings description more explicit.
 - `docs/SEDANCE_STAGE_8_DESKTOP_VERTICAL_SLICE.md` — implementation map and remaining limitations.
 - `src/sedance/mcp-ecosystem/developer-cloud-profiles.ts` and tests — GitHub read-only and Cloudflare per-requester OAuth profiles.
 - `docs/SEDANCE_STAGE_10_DEVELOPER_CLOUD_INTEGRATIONS.md` — operator setup and security notes.
@@ -59,7 +60,7 @@
 
 - New source files were written to and read back from the sprint branch.
 - The first focused Node CI attempt exposed a test-runner configuration issue: the unit config intentionally excludes `src/agents/**`; the workflow now uses the root Vitest config for those tests.
-- Latest GitHub Actions run: https://github.com/NOVARIS-AI/Sedance/actions/runs/50329572379 — Node tests, third-party Android unit tests, lint and root type-check are pending/in progress. Do not mark checks green until every step succeeds.
+- Latest GitHub Actions run: https://github.com/NOVARIS-AI/Sedance/actions/runs/50329774942 — latest run queued; it includes the Android third-party test task, Node tests, lint and root type-check. Do not mark checks green until every step succeeds.
 - Device-level tests remain pending.
 - GitHub Actions returned no workflow runs or commit status checks for the latest documentation commit. This is **not** evidence of a passing build.
 - No external MCP server has been installed, authenticated or live-probed in this sprint segment.
