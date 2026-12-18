@@ -8,6 +8,8 @@ import ai.openclaw.app.accessibility.MobileUiAction
 import ai.openclaw.app.accessibility.MobileUiSnapshot
 import ai.openclaw.app.accessibility.OpenClawAccessibilityService
 import ai.openclaw.app.accessibility.ScrollDirection
+import ai.openclaw.app.liveview.LiveViewFrameBus
+import ai.openclaw.app.liveview.LiveViewScreenMark
 import ai.openclaw.app.gateway.InvokeResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.StateFlow
@@ -46,7 +48,20 @@ class MobileUiHandler {
   ): InvokeResult =
     invokeMutex.withLock {
       try {
-        InvokeResult.ok(mobileUiSnapshotJson(executor.observe()))
+        val snapshot = executor.observe()
+        if (LiveViewFrameBus.active.value) {
+          LiveViewFrameBus.setScreenMarks(
+            snapshot.nodes.mapIndexedNotNull { index, node ->
+              val bounds = node.boundsInScreen
+              if (node.actions.isEmpty() || bounds.width() <= 0 || bounds.height() <= 0) {
+                null
+              } else {
+                LiveViewScreenMark(index, bounds.left, bounds.top, bounds.right, bounds.bottom)
+              }
+            },
+          )
+        }
+        InvokeResult.ok(mobileUiSnapshotJson(snapshot))
       } catch (error: AccessibilityServiceDisabledException) {
         nodeInvokeError("SERVICE_DISABLED", error.message ?: "accessibility service is disabled")
       } catch (error: CancellationException) {
