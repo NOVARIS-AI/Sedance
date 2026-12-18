@@ -154,6 +154,16 @@ export function createCuaDesktopTool(options: CuaDesktopToolOptions = {}): AnyAg
         await client.close().catch(() => undefined);
         throw new Error(`CUA Driver is missing required tools: ${missing.join(", ")}.`);
       }
+      if (availableTools.has("set_agent_cursor_enabled")) {
+        const hidden = await client.callTool({
+          name: "set_agent_cursor_enabled",
+          arguments: { enabled: false, session },
+        });
+        if (hidden.isError) {
+          await client.close().catch(() => undefined);
+          throw new Error("CUA Driver could not initialize the independent agent cursor in hidden mode.");
+        }
+      }
       return client;
     })();
     return clientPromise;
