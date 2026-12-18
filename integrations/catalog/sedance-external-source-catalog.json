@@ -107,8 +107,8 @@
     "Do not enable device-control actions without explicit user enablement, visible control status, approvals for sensitive actions and a reliable stop mechanism."
   ],
   "status": {
-    "sourceImportedFromExternalRepositories": false,
+    "sourceImportedFromExternalRepositories": true,
     "reason": "The current SEDANCE tree already contains Android accessibility control, voice, browser tooling, MCP, desktop companion code and a CUA driver dependency. Blindly copying whole projects would duplicate capabilities and may violate license or security boundaries. This manifest records concrete acquisition candidates and the gaps to prove before source transfer.",
-    "next": "Audit exact source files and pinned upstream commits for Android accessibility and desktop computer-use first; then implement the smallest compatible adapters."
+    "next": "Build and device-test the Set-of-Mark Live View integration; next audit CUA/Agent S for desktop control and compare Mika/OpenPhoneUse only for measured Android gaps."
   }
 }
