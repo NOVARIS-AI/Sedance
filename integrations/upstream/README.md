@@ -9,6 +9,7 @@ These entries are pinned Git submodules, not copied or merged application code. 
 | CUA | 2afa50dc61564ebc4ea2c7cdb273303c52044c7b | MIT | Cross-OS computer-use drivers and evaluation |
 | Agent S | 0e6270afcc0d74dff3701818a8a28e099b573d26 | Apache-2.0 | Desktop GUI planning and execution |
 | Freefall | 8fc22dd0255aebf05d1aa777dd2920ebdcdd472a | MIT | Voice and screen desktop agent; macOS-focused |
+| Screen Relay | https://github.com/vercel-labs/screen-relay (protocol adapter; not a submodule) | Apache-2.0 package; engine/x264 notices apply | H.264 desktop stream and input protocol adapter in `src/agents/screen-relay-adapter.ts` |
 
 ## Not vendored
 
