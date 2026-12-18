@@ -28,6 +28,7 @@ describe("ARTEMIS MCP profile", () => {
       transport: "stdio",
       supportsParallelToolCalls: false,
       toolFilter: { include: ARTEMIS_MCP_TOOL_NAMES },
+      codex: { defaultToolsApprovalMode: "prompt" },
     });
     expect(profile.config.env).toMatchObject({
       PYTHONUNBUFFERED: "1",
