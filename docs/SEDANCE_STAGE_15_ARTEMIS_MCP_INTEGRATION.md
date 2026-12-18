@@ -1,8 +1,8 @@
 # Stage 15 — ARTEMIS Android Execution MCP Integration
 
-**Status:** Planned — not implemented or connected  
+**Status:** Active workstream — runtime integration not yet implemented or connected  
 **Integration choice:** Use ARTEMIS through its MCP server first; do not fork or vendor the repository in this stage.  
-**Existing sprint:** Stages 1–14 remain unchanged. Stage 15 is additive.
+**Sprint relationship:** Stage 15 is a peer workstream alongside Stages 1–14. Its work may proceed in parallel wherever dependencies allow; it does not wait for all earlier stages to finish. Existing stage scope and safety gates remain intact.
 
 ## Goal
 
@@ -27,6 +27,8 @@ Upstream interfaces can change. Before implementation, pin and inspect a specifi
 Do not create a second MCP client or lifecycle manager. Register ARTEMIS through the existing Gateway MCP registry and reuse the capability catalogue and permission/effect contracts. Keep the existing Android `mobile_ui` and `android_ui_step` paths available as separate supervised capabilities.
 
 ## Stage work packages
+
+Work packages may proceed in parallel with unfinished work in other stages when their dependencies are available. Stage 15 still has its own upstream, host, safety, test and release gates; being active does not mean the MCP is already connected.
 
 ### 15.1 — Upstream and compatibility gate
 - Inspect the official repository, release history, license, dependency tree, installation requirements and security advisories.
