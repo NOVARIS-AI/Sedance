@@ -22,6 +22,6 @@ SEDANCE connects to a separately installed and started Screen Relay engine:
 ## Current limitations
 
 - This adapter does not launch or supervise the native Screen Relay engine; deployment must provide the engine and its platform dependencies.
-- A SEDANCE UI decoder/player for H.264 access units and a device/platform session manager still need end-to-end wiring.
-- The upstream README documents desktop audio, but this adapter currently forwards video only.
+- The Devices page now includes a direct, read-only Screen Relay viewer. It decodes NSL1 H.264 access units with browser WebCodecs, acknowledges frames after drawing, bounds its decode queue, and keeps the access token in component memory only. It connects directly to the separately hosted Screen Relay engine; it is not yet proxied through the SEDANCE Gateway or attached to an agent task.
+- The upstream README documents desktop audio, but the SEDANCE viewer and adapter currently forward video only.
 - The adapter does not treat an accepted input batch as proof that the desktop app reacted; the next screen observation must verify the result.
