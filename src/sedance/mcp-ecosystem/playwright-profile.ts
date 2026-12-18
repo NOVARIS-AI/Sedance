@@ -17,7 +17,7 @@ export interface PlaywrightMcpProfileOptions {
 export function createPlaywrightMcpServerProfile(
   options: PlaywrightMcpProfileOptions = {},
 ): { readonly serverId: "playwright"; readonly config: McpServerConfig } {
-  const command = options.command?.trim() || "npx";
+  const command = options.command === undefined ? "npx" : options.command.trim();
   if (!command) {
     throw new TypeError("Playwright MCP command must be non-empty");
   }
