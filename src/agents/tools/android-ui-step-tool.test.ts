@@ -1,0 +1,112 @@
+import { describe, expect, it, vi } from "vitest";
+import { createAndroidUiStepTool } from "./android-ui-step-tool.js";
+
+function fixture() {
+  const mobileUiTool = {
+    execute: vi.fn(async (_id: string, args: any) => {
+      if (args.action === "observe") {
+        return {
+          details: {
+            snapshotId: "snapshot-1",
+            package: "example.app",
+            windowTitle: "Example screen",
+            nodes: [{
+              ref: "button-1",
+              role: "button",
+              text: "Continue",
+              contentDescription: null,
+              viewId: "example:id/continue",
+              flags: { enabled: true, clickable: true, editable: false, scrollable: false },
+              actions: ["activate"],
+            }],
+          },
+        };
+      }
+      return { details: { outcome: { code: "completed" }, snapshot: { snapshotId: "snapshot-2" } } };
+    }),
+  };
+  const askUserTool = {
+    execute: vi.fn(async () => ({
+      details: {
+        status: "answered",
+        answers: { answers: { android_action: ["Approve this step"] } },
+      },
+    })),
+  };
+  return { mobileUiTool, askUserTool };
+}
+
+describe("android_ui_step", () => {
+  it("observes, asks the user, then executes one approved semantic action", async () => {
+    const { mobileUiTool, askUserTool } = fixture();
+    const tool = createAndroidUiStepTool({ mobileUiTool: mobileUiTool as any, askUserTool: askUserTool as any });
+
+    await tool.execute("step-1", { action: { type: "activate", ref: "button-1" } });
+
+    expect(mobileUiTool.execute).toHaveBeenCalledTimes(2);
+    expect(askUserTool.execute).toHaveBeenCalledOnce();
+    expect(askUserTool.execute.mock.calls[0][1]).toMatchObject({
+      questions: [{
+        id: "android_action",
+        question: expect.stringContaining("Continue"),
+        options: [{ label: "Approve this step" }, { label: "Cancel this step" }],
+      }],
+    });
+    expect(mobileUiTool.execute.mock.calls[1][1]).toMatchObject({
+      action: "act",
+      snapshotId: "snapshot-1",
+      mobileAction: { type: "activate", ref: "button-1" },
+      confirmed: true,
+    });
+  });
+
+  it("does not execute when the user declines", async () => {
+    const { mobileUiTool, askUserTool } = fixture();
+    askUserTool.execute.mockResolvedValueOnce({
+      details: {
+        status: "answered",
+        answers: { answers: { android_action: ["Cancel this step"] } },
+      },
+    } as any);
+    const tool = createAndroidUiStepTool({ mobileUiTool: mobileUiTool as any, askUserTool: askUserTool as any });
+
+    await tool.execute("step-2", { action: { type: "activate", ref: "button-1" } });
+
+    expect(mobileUiTool.execute).toHaveBeenCalledOnce();
+  });
+
+  it("blocks targets not present in the fresh snapshot", async () => {
+    const { mobileUiTool, askUserTool } = fixture();
+    const tool = createAndroidUiStepTool({ mobileUiTool: mobileUiTool as any, askUserTool: askUserTool as any });
+
+    await tool.execute("step-3", { action: { type: "activate", ref: "stale-ref" } });
+
+    expect(askUserTool.execute).not.toHaveBeenCalled();
+    expect(mobileUiTool.execute).toHaveBeenCalledOnce();
+  });
+
+  it("does not expose sensitive text-entry fields to the approval prompt", async () => {
+    const { mobileUiTool, askUserTool } = fixture();
+    mobileUiTool.execute.mockImplementationOnce(async () => ({
+      details: {
+        snapshotId: "snapshot-1",
+        package: "example.app",
+        windowTitle: "Sign in",
+        nodes: [{
+          ref: "password",
+          role: "edit_text",
+          text: "Password",
+          viewId: "example:id/password",
+          flags: { enabled: true, clickable: false, editable: true, scrollable: false },
+          actions: ["set_text"],
+        }],
+      },
+    }) as any);
+    const tool = createAndroidUiStepTool({ mobileUiTool: mobileUiTool as any, askUserTool: askUserTool as any });
+
+    await tool.execute("step-4", { action: { type: "set_text", ref: "password", text: "not-shown" } });
+
+    expect(askUserTool.execute).not.toHaveBeenCalled();
+    expect(mobileUiTool.execute).toHaveBeenCalledOnce();
+  });
+});
