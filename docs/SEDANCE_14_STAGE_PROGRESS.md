@@ -17,11 +17,11 @@
 | 07. Browser vertical slice | Initial implementation complete; live probe pending | Existing managed browser reused; opt-in Playwright MCP profile and tests added; see `docs/SEDANCE_STAGE_7_BROWSER_VERTICAL_SLICE.md` |
 | 08. Desktop vertical slice | Implementation integrated; host validation pending | Ported goal loop onto newer base, registered `computer_goal`, wired active LLM runtime, added cancellation and window/fresh-ref tests; see `docs/SEDANCE_STAGE_8_DESKTOP_VERTICAL_SLICE.md` |
 | 09. Mobile vertical slice | Existing Android path audited; goal-loop integration pending | Paired-node `mobile_ui` and Android adapter exist; a safe approval bridge is still needed before goal-driven state changes |
-| 10. Developer and cloud integrations | Not started | GitHub/Cloudflare connector setup and validation |
-| 11. Productivity, design and research | Not started | Provider connector setup and validation |
-| 12. SEDANCE Live foundations | Not started | Unified live audio/video session implementation |
-| 13. Workflow, verification and recovery | Not started | Cross-app workflow recording/replay and durable orchestration |
-| 14. Release-candidate QA | Not started | Targeted tests, platform validation, security review and release report |
+| 10. Developer and cloud integrations | Initial profiles implemented; live auth pending | GitHub official MCP read-only Docker profile and Cloudflare API remote OAuth profile; see Stage 10 docs |
+| 11. Productivity, design and research | Initial profiles/catalogue implemented; provider gates pending | Context7 OAuth, Figma disabled provider-gated profile, Google Workspace endpoint catalogue; see Stage 11 docs |
+| 12. SEDANCE Live foundations | State-machine foundation implemented; media transport pending | Consent, pause/resume, interruption and stop controller with tests; WebRTC host adapters remain |
+| 13. Workflow, verification and recovery | In-memory workflow controller implemented; persistence pending | Approval, idempotency-aware retries, cancellation and event log; see Stage 13 docs |
+| 14. Release-candidate QA | Initial schema gate authored; full QA pending | MCP profile schema-validation tests added; test execution, type checks and device/provider validation remain |
 
 ## Commits in this implementation segment
 
@@ -38,6 +38,15 @@
 - `src/agents/tools/computer-goal-tool.ts` and registration in `openclaw-tools.ts` — exposes `computer_goal` beside the existing computer tool; active run LLM runtime is now wired through `completeSimple`.
 - `src/agents/tools/computer-goal-tool.test.ts` — verifies explicit multi-window selection and fresh observation IDs.
 - `docs/SEDANCE_STAGE_8_DESKTOP_VERTICAL_SLICE.md` — implementation map and remaining limitations.
+- `src/sedance/mcp-ecosystem/developer-cloud-profiles.ts` and tests — GitHub read-only and Cloudflare per-requester OAuth profiles.
+- `docs/SEDANCE_STAGE_10_DEVELOPER_CLOUD_INTEGRATIONS.md` — operator setup and security notes.
+- `src/sedance/mcp-ecosystem/productivity-design-research-profiles.ts` and tests — Context7/Figma profiles and official Google Workspace endpoint catalogue.
+- `docs/SEDANCE_STAGE_11_PRODUCTIVITY_DESIGN_RESEARCH.md` — provider limitations and OAuth requirements.
+- `src/sedance/live/live-session-controller.ts` and tests — media consent, pause/resume, interruption and stop state machine.
+- `docs/SEDANCE_STAGE_12_LIVE_FOUNDATIONS.md` — Live architecture and missing WebRTC/device adapters.
+- `src/sedance/workflows/workflow-run-controller.ts` and tests — sequential workflow state, approvals, idempotency-aware retries and cancellation.
+- `docs/SEDANCE_STAGE_13_WORKFLOW_RECOVERY.md` — recovery rules and persistence requirements.
+- `src/sedance/mcp-ecosystem/profile-validation.test.ts` — validates generated connector profiles against the Gateway MCP schema.
 
 ## Verification state
 
@@ -50,7 +59,8 @@
 
 ## Immediate next work
 
-1. Validate the capability contract, catalogue and Playwright profile tests in a real checkout.
-2. Install, enable and live-probe the Playwright MCP profile on a controlled Gateway host.
-3. Close desktop gaps: screenshot-aware planning, action coverage, and a user-mediated sensitive-action approval callback; then test on a real host.
-4. Build the Android goal wrapper over the existing `mobile_ui` tool, preserving its fresh-snapshot and confirmation requirements.
+1. Run the full focused test suite and type-check the new modules in a real checkout.
+2. Complete the Android goal wrapper with a user-mediated approval path; validate on a paired test device/emulator.
+3. Install and live-probe Playwright, GitHub, Cloudflare and Context7 on a controlled Gateway host; Figma remains blocked until provider approval.
+4. Add durable workflow persistence/worker leases and actual WebRTC capture/transport adapters.
+5. Close desktop screenshot-planning and sensitive-action approval gaps, then run end-to-end tests.
