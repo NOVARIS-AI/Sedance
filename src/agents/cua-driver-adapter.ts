@@ -49,6 +49,7 @@ export type CuaDriverClient = {
     elementToken?: string;
     x?: number;
     y?: number;
+    elementToken?: string;
     deliveryMode: "background";
   }): Promise<{ delivered: boolean; message?: string }>;
   pressKey(input: CuaWindowTarget & {
@@ -214,6 +215,7 @@ export function createCuaComputerUseAdapter(options: {
               amount: typeof payload.amount === "number" ? Math.max(1, Math.min(20, payload.amount)) : 3,
               ...(target.x !== undefined ? { x: target.x } : {}),
               ...(target.y !== undefined ? { y: target.y } : {}),
+              ...(target.elementToken ? { elementToken: target.elementToken } : {}),
               deliveryMode: "background",
             }));
           }
@@ -225,20 +227,28 @@ export function createCuaComputerUseAdapter(options: {
             }
             const fromRecord = from as Record<string, unknown>;
             const toRecord = to as Record<string, unknown>;
-            if (
-              fromRecord.targetKind !== "pixel" || toRecord.targetKind !== "pixel" ||
-              fromRecord.snapshotId !== latestSnapshotId || toRecord.snapshotId !== latestSnapshotId ||
-              typeof fromRecord.x !== "number" || typeof fromRecord.y !== "number" ||
-              typeof toRecord.x !== "number" || typeof toRecord.y !== "number"
-            ) {
-              return { status: "failed", message: "Drag endpoints must be pixel points from the latest screenshot." };
+            const resolvePoint = (record: Record<string, unknown>) => {
+              if (record.snapshotId !== latestSnapshotId) return undefined;
+              if (record.targetKind === "pixel" && typeof record.x === "number" && typeof record.y === "number") {
+                return { x: record.x, y: record.y };
+              }
+              if (record.targetKind === "element" && typeof record.elementToken === "string") {
+                const bounds = latestState?.elements.find((element) => element.token === record.elementToken)?.bounds;
+                if (bounds) return { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+              }
+              return undefined;
+            };
+            const fromPoint = resolvePoint(fromRecord);
+            const toPoint = resolvePoint(toRecord);
+            if (!fromPoint || !toPoint) {
+              return { status: "failed", message: "Drag endpoints must resolve from the latest screenshot or accessibility tree." };
             }
             return delivered(await options.client.drag({
               ...options.target,
-              fromX: fromRecord.x,
-              fromY: fromRecord.y,
-              toX: toRecord.x,
-              toY: toRecord.y,
+              fromX: fromPoint.x,
+              fromY: fromPoint.y,
+              toX: toPoint.x,
+              toY: toPoint.y,
               durationMs: typeof payload.durationMs === "number" ? Math.max(100, Math.min(5_000, payload.durationMs)) : 500,
               deliveryMode: "background",
             }));
