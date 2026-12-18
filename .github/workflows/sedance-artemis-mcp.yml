@@ -1,0 +1,71 @@
+name: SEDANCE ARTEMIS MCP contract checks
+
+on:
+  push:
+    branches:
+      - sedance/14-stage-ecosystem-sprint
+    paths:
+      - "src/sedance/mcp-ecosystem/artemis-*.ts"
+      - "src/sedance/mcp-ecosystem/capability-contract.ts"
+      - "src/config/zod-schema.mcp-server.ts"
+      - ".github/workflows/sedance-artemis-mcp.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "src/sedance/mcp-ecosystem/artemis-*.ts"
+      - "src/sedance/mcp-ecosystem/capability-contract.ts"
+      - "src/config/zod-schema.mcp-server.ts"
+      - ".github/workflows/sedance-artemis-mcp.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sedance-artemis-mcp-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  focused-validation:
+    name: ARTEMIS profile, task contracts, lint and type-check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+      PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN: "false"
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node and dependencies
+        uses: ./.github/actions/setup-node-env
+        with:
+          node-version: "24.22.1"
+          semantic-checks: "false"
+          install-bun: "false"
+          install-deps: "true"
+          frozen-lockfile: "true"
+          cache-mode: "off"
+
+      - name: Run focused ARTEMIS contract tests
+        run: >-
+          node scripts/run-vitest.mjs run
+          --config vitest.config.ts
+          src/sedance/mcp-ecosystem/artemis-profile.test.ts
+          src/sedance/mcp-ecosystem/artemis-task-contract.test.ts
+
+      - name: Lint ARTEMIS integration files
+        run: >-
+          node scripts/run-oxlint.mjs
+          --openclaw-focused-config
+          src/sedance/mcp-ecosystem/artemis-profile.ts
+          src/sedance/mcp-ecosystem/artemis-profile.test.ts
+          src/sedance/mcp-ecosystem/artemis-task-contract.ts
+          src/sedance/mcp-ecosystem/artemis-task-contract.test.ts
+
+      - name: Type-check root source and test projects
+        run: pnpm tsgo:test:root
