@@ -28,10 +28,11 @@ Observe → plan → (approval) → act → re-observe → verify → adapt.
 - `overlay.ts`: typed overlay messages (text, circle, clear) and a pointer helper; a native overlay window must consume the sink.
 - `llm-planner.ts`: model-agnostic planner. It takes a `complete({system,user})` function, parses one JSON action, retries once on invalid output, then fails safely.
 - `run-computer-goal.ts`: composes planner, adapters, sensitive-action approval with review pause, overlay pointing and kill switch into one call.
+- `runtime-llm.ts`: binds the plugin runtime `llm.complete` to the planner's `complete` function.
 - `voice.ts`: transcript-stream session with barge-in and "stop"; the transcript source (for example Pipecat) is external.
 
 ## Status
 
-- 18 unit tests with fakes pass (run under a vitest stand-in; not yet run in the repo's own vitest setup or type-checked).
+- 19 unit tests with fakes pass (run under a vitest stand-in; not yet run in the repo's own vitest setup or type-checked).
 - Not yet done: gateway registration (needs the repo's tool/admission-grant plumbing and a real build), a bound model `complete` function, a real video-frame source, native overlay windows, hotkey capture for the kill switch, the Pipecat voice server, and tests on real devices.
 - Full control still depends on OS permissions and accessibility interfaces; unsupported apps must fail visibly.
