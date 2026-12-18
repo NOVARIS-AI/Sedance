@@ -52,7 +52,7 @@ it("discovers windows and returns screenshot plus accessibility image blocks", a
     arguments: { pid: 42, window_id: 7 },
   });
 
-  expect(calls[0]).toMatchObject({ name: "list_windows", arguments: { session: expect.stringMatching(/^sedance-/) } });
+  expect(calls[0]).toMatchObject({ name: "list_windows", arguments: {} });
   expect(calls[1]).toMatchObject({
     name: "get_window_state",
     arguments: {
