@@ -63,6 +63,7 @@ export function ScreenRelayLiveView() {
   let decoder: any;
   let activeGeneration = 0;
   let lastSequence = 0;
+  let lastTimestamp = -1;
   let pendingBytes = 0;
   const pending = new Map<number, { timestamp: number; generation: number; sequence: number; bytes: number; arrivedAt: number }>();
 
@@ -108,6 +109,7 @@ export function ScreenRelayLiveView() {
       active.binaryType = "arraybuffer";
       activeGeneration = 0;
       lastSequence = 0;
+      lastTimestamp = -1;
       setFrames(0);
       setDimensions("");
       setStatus("Opening read-only desktop stream…");
@@ -129,6 +131,7 @@ export function ScreenRelayLiveView() {
         }
         const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
         const flags = view.getUint16(6, false);
+        if ((flags & ~1) !== 0) { disconnect("The desktop stream used unsupported frame flags."); return; }
         const generation = view.getUint32(8, false);
         const sequence = view.getUint32(12, false);
         const payloadLength = view.getUint32(16, false);
@@ -154,12 +157,13 @@ export function ScreenRelayLiveView() {
           closeDecoder();
           activeGeneration = generation;
           lastSequence = 0;
+          lastTimestamp = -1;
           try {
             const codec = codecFromKeyframe(data);
             const Decoder = (window as any).VideoDecoder;
             let activeDecoder: any;
             activeDecoder = new Decoder({
-              output: (frame: VideoFrame) => {
+              output: (frame: any) => {
                 if (socket !== active || !canvas || decoder !== activeDecoder) {
                   frame.close();
                   return;
@@ -211,7 +215,7 @@ export function ScreenRelayLiveView() {
           }
         }
 
-        if (sequence !== lastSequence + 1 || captureUs > BigInt(Number.MAX_SAFE_INTEGER) ||
+        if (sequence !== lastSequence + 1 || captureUs > BigInt(Number.MAX_SAFE_INTEGER) || captureUs <= BigInt(Math.max(0, lastTimestamp)) ||
           pending.size >= MAX_PENDING_FRAMES || pendingBytes + data.byteLength > MAX_PENDING_BYTES) {
           disconnect("Desktop frames arrived out of order or exceeded the safe decode buffer.");
           return;
@@ -226,6 +230,7 @@ export function ScreenRelayLiveView() {
           return;
         }
         lastSequence = sequence;
+        lastTimestamp = timestamp;
         pending.set(timestamp, {
           timestamp,
           generation,
