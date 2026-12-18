@@ -84,6 +84,9 @@ export function ScreenRelayLiveView() {
       try { current.close(1000, "SEDANCE viewer closed"); } catch {}
     }
     closeDecoder();
+    if (canvas) canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
+    setFrames(0);
+    setDimensions("");
     setConnected(false);
     setStatus(message);
   };
