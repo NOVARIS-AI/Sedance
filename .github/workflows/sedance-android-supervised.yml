@@ -32,6 +32,13 @@ on:
       - "src/agents/core-tool-facts.ts"
       - "src/agents/sandbox/constants.ts"
       - ".github/workflows/sedance-android-supervised.yml"
+      - "apps/android/app/src/main/java/ai/openclaw/app/SecurePrefs.kt"
+      - "apps/android/app/src/main/java/ai/openclaw/app/MainViewModel.kt"
+      - "apps/android/app/src/test/java/ai/openclaw/app/SecurePrefsTest.kt"
+      - "apps/android/app/src/thirdParty/AndroidManifest.xml"
+      - "apps/android/app/src/thirdParty/java/ai/openclaw/app/accessibility/**"
+      - "apps/android/app/src/thirdParty/java/ai/openclaw/app/ui/SensitivePhoneCapabilitiesSettings.kt"
+      - "apps/android/app/src/thirdParty/res/**"
   workflow_dispatch:
 
 permissions:
