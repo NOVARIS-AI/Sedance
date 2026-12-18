@@ -17,7 +17,7 @@ describe("SEDANCE integration catalogue", () => {
     expect(getSedanceIntegration("openclaw-mcp-runtime")).toMatchObject({
       status: "core-existing",
       adoption: "reuse-core",
-      kind: "mcp-server",
+      kind: "native-adapter",
     });
   });
 
