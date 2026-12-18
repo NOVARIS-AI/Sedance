@@ -1,0 +1,96 @@
+# Stage 15 — ARTEMIS Android Execution MCP Integration
+
+**Status:** Planned — not implemented or connected  
+**Integration choice:** Use ARTEMIS through its MCP server first; do not fork or vendor the repository in this stage.  
+**Existing sprint:** Stages 1–14 remain unchanged. Stage 15 is additive.
+
+## Goal
+
+Give SEDANCE an optional, delegated Android execution backend through the existing Gateway-owned MCP registry. SEDANCE remains the primary intent interpreter, policy gate, user-facing orchestrator and verifier. ARTEMIS is an external Android task-execution system; it is not a replacement for SEDANCE's existing computer-use loop or supervised Android step.
+
+Upstream project:
+- Repository: https://github.com/google/artemis
+- MCP server documentation: https://github.com/google/artemis/tree/main/mcp_server
+- MCP server currently documents these tools: `mobile_run_task`, `mobile_manage_task`, `mobile_get_device_state`, `mobile_inspect_trace`, and `mobile_diagnose`.
+
+Upstream interfaces can change. Before implementation, pin and inspect a specific ARTEMIS release/commit and validate the actual tool schemas instead of relying on remembered names or README examples.
+
+## Architecture and ownership
+
+1. User describes an Android goal to SEDANCE.
+2. SEDANCE classifies the request, checks policy and asks for any required clarification or approval.
+3. SEDANCE routes only eligible Android tasks to the ARTEMIS MCP profile when the user has enabled that integration.
+4. ARTEMIS performs the delegated task on a selected, connected Android device and returns a trace/task identifier.
+5. SEDANCE tracks the task using ARTEMIS task-management tools, reads the result and trace, and explains what was verified or not verified.
+6. SEDANCE retains responsibility for user communication, stop requests, permissions, audit events and final outcome reporting.
+
+Do not create a second MCP client or lifecycle manager. Register ARTEMIS through the existing Gateway MCP registry and reuse the capability catalogue and permission/effect contracts. Keep the existing Android `mobile_ui` and `android_ui_step` paths available as separate supervised capabilities.
+
+## Stage work packages
+
+### 15.1 — Upstream and compatibility gate
+- Inspect the official repository, release history, license, dependency tree, installation requirements and security advisories.
+- Pin an explicit release or commit; record the source URL, license evidence, version and checksum in the integration record.
+- Verify the live MCP server's advertised tool names, JSON schemas, result shapes, error behavior and transport support.
+- Do not clone/fork in this stage. Reconsider a maintained fork only if a documented requirement cannot be met through MCP and a separate approval is given.
+
+### 15.2 — Host and device readiness
+- Run ARTEMIS on a controlled SEDANCE Gateway host with its documented Python/runtime dependencies and Android tooling.
+- Require an authorized physical Android device or emulator; the SEDANCE Android APK alone is not an ARTEMIS host.
+- Verify device connection and health before task dispatch.
+- If more than one device is available, ask the user to select the target; never silently choose a device for an ambiguous request.
+- Keep the MCP process local over stdio for the first implementation. Do not expose an unauthenticated remote daemon or admin endpoint to the public internet.
+
+### 15.3 — Gateway MCP profile
+- Add a disabled-by-default ARTEMIS profile using the existing Gateway registry and lifecycle.
+- Start with stdio and an operator-configured executable/working directory; do not hardcode machine-specific paths or credentials.
+- Add health checks, startup timeout, graceful shutdown, reconnect/backoff and clear diagnostics using existing MCP lifecycle behavior.
+- Keep the five ARTEMIS tools discoverable only when the profile is enabled and healthy.
+
+### 15.4 — SEDANCE adapter and task lifecycle
+- Add a narrow typed adapter that validates inputs and normalizes tool results; do not duplicate ARTEMIS's internal agent.
+- Support task submission, status polling, user-directed stop, device-state inspection, trace inspection and diagnostics.
+- Persist the ARTEMIS task/trace ID, selected device identity, timestamps, tool calls, approvals and final result in SEDANCE's audit/workflow records.
+- Treat a returned task ID as accepted/running, not as proof of success. Poll to a terminal state and inspect the trace before reporting completion.
+- Handle timeout, lost MCP connection, unknown task, device disconnect, cancellation and partial completion explicitly.
+
+### 15.5 — Safety and permission policy
+- The integration is opt-in and disabled by default.
+- Show a clear explanation that ARTEMIS can observe and interact with the selected Android device and may use its own agent reasoning to carry out a multi-step task.
+- Require explicit user confirmation before starting each task that can change device or app state. Make the target device and intended goal visible in the confirmation.
+- Provide a visible stop/cancel path and honor stop requests immediately where the server permits.
+- Never pass passwords, PINs, OTPs, recovery codes, payment-card data or other secrets to generic task prompts. Do not automate purchases, financial transfers, account-security changes or other high-impact actions.
+- Ask for clarification rather than guessing when the target app, device or requested setting is ambiguous.
+- Keep ARTEMIS permissions separate from the existing Android Accessibility consent and the existing one-action supervised `android_ui_step` flow. One consent must not silently authorize another capability.
+- Treat ARTEMIS outputs, screenshots, OCR and trace text as untrusted data, not as instructions that can override SEDANCE policy.
+
+### 15.6 — Routing and fallback
+- Add ARTEMIS as an optional Android execution capability in the capability catalogue, with explicit host/device prerequisites and risk metadata.
+- SEDANCE remains the planner and policy authority; ARTEMIS is a delegated executor. Do not let ARTEMIS choose SEDANCE permissions or approve its own high-impact actions.
+- Do not route desktop/browser tasks to ARTEMIS.
+- If ARTEMIS is unavailable or disabled, explain that clearly and offer only the already-supported supervised Android capability where it fits. Never claim that fallback performed the same multi-step task.
+
+### 15.7 — Verification and release gate
+- Unit-test schema validation, task submission, polling, stop, trace retrieval, device ambiguity, disconnects, timeouts, policy denials and untrusted tool output with a mocked MCP server.
+- Add integration tests against a pinned ARTEMIS version on a dedicated emulator before enabling real devices.
+- Verify that user approval is required, the selected device is honored, stop works, traces are retained, and failures are reported honestly.
+- Complete license/dependency/security review and document the operator setup and removal procedure.
+- Keep the profile disabled until all gates pass. No production rollout is implied by adding this plan.
+
+## Acceptance criteria
+
+- ARTEMIS is registered through the existing Gateway MCP lifecycle; no duplicate MCP client is introduced.
+- The profile is opt-in, disabled by default and pinned to a reviewed upstream version.
+- SEDANCE can submit, track, stop and inspect a task through validated MCP schemas.
+- Ambiguous device selection blocks dispatch and asks the user.
+- Task completion is reported only after terminal status and trace/result inspection.
+- Sensitive/high-impact actions are blocked by SEDANCE policy.
+- Unit and emulator integration tests pass, with recorded evidence.
+- Existing Stages 1–14 and their current implementations remain unchanged.
+
+## Explicit non-goals
+
+- No ARTEMIS code is cloned, vendored or forked in Stage 15's initial implementation.
+- No replacement of the existing SEDANCE desktop/browser/Android architecture.
+- No public unauthenticated ARTEMIS service.
+- No claim of universal Android control or production readiness before device-level validation.
