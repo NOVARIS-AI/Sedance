@@ -96,6 +96,7 @@ export function createAndroidUiStepTool(options: {
   mobileUiTool: ExecutableTool;
   askUserTool: ExecutableTool;
 }): AnyAgentTool {
+  let actionAttempted = false;
   return {
     label: "Android supervised step",
     name: "android_ui_step",
@@ -104,6 +105,14 @@ export function createAndroidUiStepTool(options: {
     parameters: INPUT,
     executionMode: "sequential",
     execute: async (toolCallId, raw, signal) => {
+      if (actionAttempted) {
+        return jsonResult({
+          status: "blocked",
+          reason: "one_android_action_per_user_turn",
+          message: "Only one Android action is allowed in this turn. Ask the user for the next instruction before continuing.",
+        });
+      }
+      actionAttempted = true;
       signal?.throwIfAborted();
       const args = raw as { node?: string; action: Action };
       if (!args?.action || typeof args.action !== "object") {
