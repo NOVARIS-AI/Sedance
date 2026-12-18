@@ -164,7 +164,7 @@ function toComputerAction(step: ComputerUiPlanStep, id: string, snapshot: Comput
       return { ...common, kind: "key", payload: { key: intent.key, modifiers: intent.modifiers ?? [] } };
     case "scroll":
       if (intent.target && intent.target.snapshotId !== snapshot.id) throw new Error("Scroll target belongs to an old screenshot.");
-      return { ...common, kind: "scroll", payload: { direction: intent.direction, amount: Math.max(1, Math.min(20, intent.amount ?? 3)), ...(intent.target ? targetPayload(intent.target) : {}) } };
+      return { ...common, kind: "scroll", payload: { direction: intent.direction, amount: Math.max(1, Math.min(20, intent.amount ?? 3)), ...(intent.target ? targetPayload(intent.target, snapshot) : {}) } };
     case "drag":
       if (intent.from.snapshotId !== snapshot.id || intent.to.snapshotId !== snapshot.id) throw new Error("Drag endpoints must come from the same fresh screenshot.");
       return { ...common, kind: "drag", payload: { from: targetPayload(intent.from, snapshot), to: targetPayload(intent.to, snapshot), durationMs: Math.max(100, Math.min(5_000, intent.durationMs ?? 500)) } };
