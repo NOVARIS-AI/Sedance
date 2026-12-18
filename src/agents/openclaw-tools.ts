@@ -482,7 +482,9 @@ function* createOpenClawToolsSteps(
     requesterRunId: options?.runId,
     workspaceDir: spawnWorkspaceDir,
   };
-  const mobileUiTool = !embedded ? createMobileUiTool({ idempotencyScope: options?.runId }) : null;
+  const mobileUiTool = !embedded
+    ? createMobileUiTool({ idempotencyScope: options?.runId, requireHumanApproval: true })
+    : null;
   const askUserRefusal = resolveAskUserTurnRefusal(options ?? {});
   const androidAskUserAllowed =
     !embedded &&
