@@ -7,6 +7,10 @@ type ExecutableTool = AnyAgentTool & {
     details?: unknown;
     content?: Array<{ type: string; text?: string }>;
   }>;
+  executeWithHumanApproval?: (toolCallId: string, params: unknown, signal?: AbortSignal) => Promise<{
+    details?: unknown;
+    content?: Array<{ type: string; text?: string }>;
+  }>;
 };
 
 const ActionSchema = Type.Union([
@@ -180,7 +184,10 @@ export function createAndroidUiStepTool(options: {
         action.type === "global_action" ? { type: "global_action", name: action.name } :
         { type: "wait", ms: action.ms ?? 0 };
 
-      const executed = await options.mobileUiTool.execute(
+      if (!options.mobileUiTool.executeWithHumanApproval) {
+        return textResult("Android human-approval execution is not enabled. No action was taken.");
+      }
+      const executed = await options.mobileUiTool.executeWithHumanApproval(
         `${toolCallId}:act`,
         {
           action: "act",
