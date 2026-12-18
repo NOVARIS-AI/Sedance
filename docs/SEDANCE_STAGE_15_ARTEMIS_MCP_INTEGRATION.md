@@ -1,6 +1,6 @@
 # Stage 15 — ARTEMIS Android Execution MCP Integration
 
-**Status:** Active workstream — runtime integration not yet implemented or connected  
+**Status:** Initial code implementation committed; Gateway activation, host setup and live device validation pending  
 **Integration choice:** Use ARTEMIS through its MCP server first; do not fork or vendor the repository in this stage.  
 **Sprint relationship:** Stage 15 is a peer workstream alongside Stages 1–14. Its work may proceed in parallel wherever dependencies allow; it does not wait for all earlier stages to finish. Existing stage scope and safety gates remain intact.
 
@@ -26,6 +26,15 @@ Upstream interfaces can change. Before implementation, pin and inspect a specifi
 
 Do not create a second MCP client or lifecycle manager. Register ARTEMIS through the existing Gateway MCP registry and reuse the capability catalogue and permission/effect contracts. Keep the existing Android `mobile_ui` and `android_ui_step` paths available as separate supervised capabilities.
 
+## Implementation completed in this sprint
+
+- Added `src/sedance/mcp-ecosystem/artemis-profile.ts` with a disabled-by-default local stdio profile, explicit operator-supplied ARTEMIS checkout path and Python executable, bounded timeouts, no parallel tool calls, and an explicit five-tool allowlist.
+- Added conservative static policy metadata: delegated `mobile_run_task` and self-healing `mobile_diagnose` are sensitive and always-confirm; `mobile_manage_task` is write/always-confirm; device state and trace inspection are reads.
+- Added `src/sedance/mcp-ecosystem/artemis-profile.test.ts` covering Gateway schema compatibility, disabled-by-default behavior, required host configuration, tool allowlist and policy classification.
+- Added ARTEMIS to `src/sedance/mcp-ecosystem/catalog.ts` as a candidate integration.
+
+This is an initial code slice only. It does not install ARTEMIS, modify active Gateway configuration, connect to a live MCP server, or control a phone. The static policy metadata is not itself an enforcement hook; actual task confirmation must be enforced at the Gateway tool-call boundary before enabling the profile.
+
 ## Stage work packages
 
 Work packages may proceed in parallel with unfinished work in other stages when their dependencies are available. Stage 15 still has its own upstream, host, safety, test and release gates; being active does not mean the MCP is already connected.
@@ -33,7 +42,7 @@ Work packages may proceed in parallel with unfinished work in other stages when 
 ### 15.1 — Upstream and compatibility gate
 - Inspect the official repository, release history, license, dependency tree, installation requirements and security advisories.
 - Pin an explicit release or commit; record the source URL, license evidence, version and checksum in the integration record.
-- Verify the live MCP server's advertised tool names, JSON schemas, result shapes, error behavior and transport support.
+- Verify the live MCP server's advertised tool names, JSON schemas, result shapes, error behavior and transport support. The initial profile allowlists the five tools documented by upstream (`mobile_run_task`, `mobile_manage_task`, `mobile_get_device_state`, `mobile_inspect_trace`, `mobile_diagnose`); this is not a substitute for live schema verification.
 - Do not clone/fork in this stage. Reconsider a maintained fork only if a documented requirement cannot be met through MCP and a separate approval is given.
 
 ### 15.2 — Host and device readiness
@@ -50,7 +59,7 @@ Work packages may proceed in parallel with unfinished work in other stages when 
 - Keep the five ARTEMIS tools discoverable only when the profile is enabled and healthy.
 
 ### 15.4 — SEDANCE adapter and task lifecycle
-- Add a narrow typed adapter that validates inputs and normalizes tool results; do not duplicate ARTEMIS's internal agent.
+- Add a narrow typed adapter that validates inputs and normalizes tool results; do not duplicate ARTEMIS's internal agent. The current commit provides the profile and conservative tool classification only; typed task-result normalization and lifecycle orchestration remain outstanding.
 - Support task submission, status polling, user-directed stop, device-state inspection, trace inspection and diagnostics.
 - Persist the ARTEMIS task/trace ID, selected device identity, timestamps, tool calls, approvals and final result in SEDANCE's audit/workflow records.
 - Treat a returned task ID as accepted/running, not as proof of success. Poll to a terminal state and inspect the trace before reporting completion.
@@ -59,7 +68,7 @@ Work packages may proceed in parallel with unfinished work in other stages when 
 ### 15.5 — Safety and permission policy
 - The integration is opt-in and disabled by default.
 - Show a clear explanation that ARTEMIS can observe and interact with the selected Android device and may use its own agent reasoning to carry out a multi-step task.
-- Require explicit user confirmation before starting each task that can change device or app state. Make the target device and intended goal visible in the confirmation.
+- Require explicit user confirmation before starting each task that can change device or app state. Make the target device and intended goal visible in the confirmation. The current profile marks dispatch as sensitive/always-confirm, but Gateway enforcement wiring is still required before activation.
 - Provide a visible stop/cancel path and honor stop requests immediately where the server permits.
 - Never pass passwords, PINs, OTPs, recovery codes, payment-card data or other secrets to generic task prompts. Do not automate purchases, financial transfers, account-security changes or other high-impact actions.
 - Ask for clarification rather than guessing when the target app, device or requested setting is ambiguous.
