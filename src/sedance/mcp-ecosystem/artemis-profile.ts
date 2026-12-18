@@ -61,6 +61,9 @@ export function createArtemisMcpServerProfile(
       requestTimeoutMs: 120_000,
       supportsParallelToolCalls: false,
       toolFilter: { include: [...ARTEMIS_MCP_TOOL_NAMES] },
+      // Defense in depth for Codex projections; this does not replace SEDANCE's
+      // own confirmation gate at the Gateway tool invocation boundary.
+      codex: { defaultToolsApprovalMode: "prompt" },
     },
   };
 }
