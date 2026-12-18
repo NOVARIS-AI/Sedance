@@ -15,7 +15,6 @@
 import type {
   ComputerAction,
   ComputerActionExecutor,
-  ComputerActionResult,
   ComputerFrame,
   ComputerRealtimeSource,
   ComputerSafetyPolicy,
@@ -160,9 +159,17 @@ export function createScreenRelayRealtimeSource(
         sequence: parsed.sequence,
         capturedAtMs: parsed.capturedAtMs,
         mimeType: "video/h264",
+        width: parsed.width,
+        height: parsed.height,
         data: parsed.data,
       };
-      for (const listener of [...listeners]) listener(frame);
+      for (const listener of [...listeners]) {
+        try {
+          listener(frame);
+        } catch {
+          // A single observer must not stall the shared stream or its ACK window.
+        }
+      }
       // ACK after synchronous delivery; downstream consumers own any further buffering.
       active.send(frameAck(parsed.generation, parsed.sequence));
     });
