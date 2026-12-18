@@ -64,7 +64,7 @@ export function ScreenRelayLiveView() {
   let activeGeneration = 0;
   let lastSequence = 0;
   let pendingBytes = 0;
-  const pending = new Map<number, { generation: number; sequence: number; bytes: number; arrivedAt: number }>();
+  const pending = new Map<number, { timestamp: number; generation: number; sequence: number; bytes: number; arrivedAt: number }>();
 
   const closeDecoder = () => {
     const current = decoder;
@@ -157,7 +157,8 @@ export function ScreenRelayLiveView() {
           try {
             const codec = codecFromKeyframe(data);
             const Decoder = (window as any).VideoDecoder;
-            decoder = new Decoder({
+            let activeDecoder: any;
+            activeDecoder = new Decoder({
               output: (frame: VideoFrame) => {
                 if (socket !== active || !canvas || decoder !== activeDecoder) {
                   frame.close();
@@ -197,7 +198,7 @@ export function ScreenRelayLiveView() {
                 if (socket === active) disconnect(`H.264 decoding failed: ${error.message}`);
               },
             });
-            const activeDecoder = decoder;
+            decoder = activeDecoder;
             decoder.configure({
               codec,
               codedWidth: width,
