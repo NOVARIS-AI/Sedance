@@ -232,6 +232,13 @@ export async function runComputerUiTask(options: ComputerUiRunOptions): Promise<
         continue;
       }
 
+      if (options.cursor === "visible") {
+        const cursorTarget = plan.intent.kind === "click" ? plan.intent.target
+          : plan.intent.kind === "type" || plan.intent.kind === "scroll" ? plan.intent.target
+          : plan.intent.kind === "drag" ? plan.intent.to
+          : undefined;
+        if (cursorTarget) await options.driver.setAgentCursor?.(true, cursorTarget);
+      }
       const action = toComputerAction(plan, `sedance-ui-${steps + 1}`, snapshot);
       if (!action) throw new Error("Planner returned an unsupported action.");
       options.onProgress?.({ step: steps + 1, message: plan.explanation, snapshotId: snapshot.id, action });
