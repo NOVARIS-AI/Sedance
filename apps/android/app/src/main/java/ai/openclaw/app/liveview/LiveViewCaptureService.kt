@@ -126,6 +126,7 @@ class LiveViewCaptureService : Service() {
           } else {
             cropped
           }
+          LiveViewScreenMarkPainter.paint(output, LiveViewFrameBus.screenMarks(), width, height)
           val bytes = java.io.ByteArrayOutputStream().use { stream ->
             output.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, stream)
             stream.toByteArray()
