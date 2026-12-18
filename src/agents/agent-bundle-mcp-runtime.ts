@@ -57,6 +57,7 @@ import {
   type NativeMcpClientContext,
 } from "./native-mcp-runtime.js";
 import { recordAgentCleanupFailure } from "./run-cleanup-timeout.js";
+import { assertArtemisToolCallPolicy } from "../sedance/mcp-ecosystem/artemis-profile.js";
 
 const BUNDLE_MCP_FAILURE_THRESHOLD = 3;
 const BUNDLE_MCP_FAILURE_COOLDOWN_MS = 60_000;
@@ -800,6 +801,11 @@ function createServerMcpRuntime(
       lastUsedAt = Date.now();
     },
     async callTool(requestedServer, toolName, input, options) {
+      // ARTEMIS is a delegated Android-control agent. Enforce its call-level
+      // policy immediately before any MCP request can be dispatched.
+      if (requestedServer === "artemis") {
+        assertArtemisToolCallPolicy(toolName, isRecord(input) ? input : {});
+      }
       const session = await getActiveSession(requestedServer);
       const validateResult = session.toolMetadata?.validatorForCall(toolName);
       const toolDefinition: Pick<Tool, "name" | "inputSchema"> = {
