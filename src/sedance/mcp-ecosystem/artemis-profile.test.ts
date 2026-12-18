@@ -8,6 +8,7 @@ import {
   createArtemisMcpServerProfile,
   getArtemisToolPolicy,
   getArtemisToolCallPolicy,
+  assertArtemisToolCallPolicy,
   normalizeArtemisMcpTool,
 } from "./artemis-profile.js";
 
@@ -126,4 +127,21 @@ describe("ARTEMIS MCP profile", () => {
     expect(getArtemisToolCallPolicy("mobile_diagnose", { launch_avd: "Pixel_API_35" }))
       .toMatchObject({ permission: "sensitive", effect: "execute", confirmation: "always" });
   });
+  it("fails closed for ARTEMIS actions requiring interactive Gateway approval", () => {
+    expect(() => assertArtemisToolCallPolicy("mobile_get_device_state", {})).not.toThrow();
+    expect(() => assertArtemisToolCallPolicy("mobile_manage_task", { action: "status" })).not.toThrow();
+    expect(() => assertArtemisToolCallPolicy("mobile_run_task", {
+      task_desc: "Open settings",
+      device_serial: "emulator-5554",
+    })).toThrow(/blocked until an interactive Gateway approval/i);
+    expect(() => assertArtemisToolCallPolicy("mobile_manage_task", {
+      action: "stop",
+      trace_id: "trace-1",
+    })).toThrow(/blocked until an interactive Gateway approval/i);
+    expect(() => assertArtemisToolCallPolicy("mobile_diagnose", {
+      attempt_fix: true,
+    })).toThrow(/blocked until an interactive Gateway approval/i);
+    expect(() => assertArtemisToolCallPolicy("unreviewed_tool", {})).toThrow(/Unreviewed ARTEMIS MCP tool/);
+  });
+
 });
