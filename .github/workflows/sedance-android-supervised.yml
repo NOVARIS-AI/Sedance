@@ -1,0 +1,82 @@
+name: SEDANCE Android supervised control checks
+
+on:
+  push:
+    branches:
+      - sedance/14-stage-ecosystem-sprint
+    paths:
+      - "src/agents/tools/android-ui-step-tool.ts"
+      - "src/agents/tools/android-ui-step-tool.test.ts"
+      - "src/agents/tools/mobile-ui-tool.ts"
+      - "src/agents/tools/mobile-ui-tool.test.ts"
+      - "src/agents/openclaw-tools.ts"
+      - "src/agents/core-tool-facts.ts"
+      - "src/agents/sandbox/constants.ts"
+      - ".github/workflows/sedance-android-supervised.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "src/agents/tools/android-ui-step-tool.ts"
+      - "src/agents/tools/android-ui-step-tool.test.ts"
+      - "src/agents/tools/mobile-ui-tool.ts"
+      - "src/agents/tools/mobile-ui-tool.test.ts"
+      - "src/agents/openclaw-tools.ts"
+      - "src/agents/core-tool-facts.ts"
+      - "src/agents/sandbox/constants.ts"
+      - ".github/workflows/sedance-android-supervised.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sedance-android-supervised-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  focused-validation:
+    name: Android supervised action tests, lint and root type-check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+      PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN: "false"
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node and dependencies
+        uses: ./.github/actions/setup-node-env
+        with:
+          node-version: "24.22.1"
+          semantic-checks: "false"
+          install-bun: "false"
+          install-deps: "true"
+          frozen-lockfile: "true"
+          cache-mode: "off"
+
+      - name: Run focused Android tool tests
+        run: >-
+          node scripts/run-vitest.mjs run
+          --config test/vitest/vitest.unit.config.ts
+          src/agents/tools/mobile-ui-tool.test.ts
+          src/agents/tools/android-ui-step-tool.test.ts
+
+      - name: Lint changed Android control files
+        run: >-
+          node scripts/run-oxlint.mjs
+          --openclaw-focused-config
+          src/agents/tools/mobile-ui-tool.ts
+          src/agents/tools/mobile-ui-tool.test.ts
+          src/agents/tools/android-ui-step-tool.ts
+          src/agents/tools/android-ui-step-tool.test.ts
+          src/agents/openclaw-tools.ts
+          src/agents/core-tool-facts.ts
+          src/agents/sandbox/constants.ts
+
+      - name: Type-check root source and test projects
+        run: pnpm tsgo:test:root
