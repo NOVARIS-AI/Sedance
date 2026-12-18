@@ -150,6 +150,13 @@ export function createScreenRelayRealtimeSource(
       if (socket !== active) return;
       const bytes = asBytes(event.data);
       if (!bytes) return;
+      // View-only streams may also carry cursor updates (NSL1 type 6). The current
+      // SEDANCE media contract forwards video frames only, so safely ignore them.
+      if (
+        bytes.byteLength >= NSL1_HEADER_BYTES &&
+        bytes[0] === 0x4e && bytes[1] === 0x53 && bytes[2] === 0x4c &&
+        bytes[3] === 0x31 && bytes[4] === NSL1_VERSION && bytes[5] === 6
+      ) return;
       const parsed = parseScreenRelayFrameMessage(bytes);
       if (!parsed) {
         active.close(1002, "Invalid NSL1 frame");
