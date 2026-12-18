@@ -1,0 +1,170 @@
+import { beforeEach, expect, it, vi } from "vitest";
+import {
+  createCuaDesktopTool,
+  type CuaDesktopMcpClient,
+} from "./cua-desktop-tool.js";
+
+const toolNames = [
+  "list_apps", "list_windows", "get_window_state", "verify_state", "click",
+  "double_click", "right_click", "type_text", "press_key", "hotkey",
+  "set_value", "scroll", "drag", "set_agent_cursor_enabled", "move_cursor",
+];
+
+function fixture() {
+  const calls: Array<{ name: string; arguments: Record<string, unknown> }> = [];
+  const client: CuaDesktopMcpClient = {
+    listTools: vi.fn(async () => ({ tools: toolNames.map((name) => ({ name })) })),
+    callTool: vi.fn(async (input) => {
+      calls.push(input);
+      if (input.name === "get_window_state") {
+        return {
+          content: [
+            { type: "text", text: "CapCut window snapshot" },
+            { type: "image", data: "aGVsbG8=", mimeType: "image/png" },
+          ],
+          structuredContent: {
+            ui_tree_revision: 9,
+            snapshot_id: "s0001",
+            elements: [
+              { element_token: "s0001:1", label: "Export", role: "button" },
+              { element_token: "s0001:2", label: "Timeline", role: "group" },
+              { element_token: "s0001:3", label: "Password", role: "text field" },
+            ],
+          },
+        };
+      }
+      return { content: [{ type: "text", text: "ok" }] };
+    }),
+    close: vi.fn(async () => undefined),
+  };
+  return { client, calls };
+}
+
+beforeEach(() => vi.clearAllMocks());
+
+it("discovers windows and returns screenshot plus accessibility image blocks", async () => {
+  const { client, calls } = fixture();
+  const tool = createCuaDesktopTool({ createClient: async () => client });
+
+  await tool.execute("windows", { tool: "list_windows" });
+  const result = await tool.execute("observe", {
+    tool: "get_window_state",
+    arguments: { pid: 42, window_id: 7 },
+  });
+
+  expect(calls[0]).toMatchObject({ name: "list_windows", arguments: { session: expect.stringMatching(/^sedance-/) } });
+  expect(calls[1]).toMatchObject({
+    name: "get_window_state",
+    arguments: {
+      pid: 42,
+      window_id: 7,
+      include_screenshot: true,
+      tree_format: "elements",
+    },
+  });
+  expect(result.content).toContainEqual({
+    type: "image",
+    data: "aGVsbG8=",
+    mimeType: "image/png",
+  });
+});
+
+it("forces exact-window background delivery and the latest UI tree revision", async () => {
+  const { client, calls } = fixture();
+  const tool = createCuaDesktopTool({ createClient: async () => client });
+  await tool.execute("observe", {
+    tool: "get_window_state",
+    arguments: { pid: 42, window_id: 7 },
+  });
+
+  await tool.execute("click", {
+    tool: "click",
+    arguments: {
+      target: { kind: "window", pid: 42, window_id: 7 },
+      element_token: "s0001:2",
+    },
+  });
+
+  expect(calls.at(-1)).toMatchObject({
+    name: "click",
+    arguments: {
+      target: { kind: "window", pid: 42, window_id: 7 },
+      element_token: "s0001:2",
+      delivery_mode: "background",
+      ui_tree_revision: 9,
+    },
+  });
+});
+
+it("requires explicit user approval before a consequential UI action", async () => {
+  const { client, calls } = fixture();
+  const tool = createCuaDesktopTool({ createClient: async () => client });
+  await tool.execute("observe", {
+    tool: "get_window_state",
+    arguments: { pid: 42, window_id: 7 },
+  });
+
+  const pending = await tool.execute("export", {
+    tool: "click",
+    arguments: {
+      target: { kind: "window", pid: 42, window_id: 7 },
+      element_token: "s0001:1",
+    },
+  });
+
+  expect(pending.content[0]).toMatchObject({
+    type: "text",
+    text: expect.stringContaining('"status":"confirmation_required"'),
+  });
+  expect(calls.at(-1)?.name).toBe("get_window_state");
+
+  await tool.execute("approved-export", {
+    tool: "click",
+    confirmed: true,
+    arguments: {
+      target: { kind: "window", pid: 42, window_id: 7 },
+      element_token: "s0001:1",
+    },
+  });
+  expect(calls.at(-1)).toMatchObject({ name: "click" });
+});
+
+it("refuses password-field typing", async () => {
+  const { client, calls } = fixture();
+  const tool = createCuaDesktopTool({ createClient: async () => client });
+  await tool.execute("observe", {
+    tool: "get_window_state",
+    arguments: { pid: 42, window_id: 7 },
+  });
+
+  const result = await tool.execute("type-secret", {
+    tool: "type_text",
+    arguments: {
+      target: { kind: "window", pid: 42, window_id: 7 },
+      element_token: "s0001:3",
+      text: "not-a-secret",
+    },
+  });
+
+  expect(result.content[0]).toMatchObject({ type: "text", text: expect.stringMatching(/will not enter text/i) });
+  expect(calls.at(-1)?.name).toBe("get_window_state");
+});
+
+it("requires a fresh observation before acting and closes the MCP client at run cleanup", async () => {
+  const { client, calls } = fixture();
+  let cleanup: ((reason: string) => Promise<void>) | undefined;
+  const tool = createCuaDesktopTool({
+    createClient: async () => client,
+    registerRunCleanup: (fn) => { cleanup = fn; },
+  });
+
+  await expect(tool.execute("click", {
+    tool: "click",
+    arguments: { target: { kind: "window", pid: 42, window_id: 7 }, x: 10, y: 20 },
+  })).rejects.toThrow(/Observe this exact window/);
+  expect(calls).toHaveLength(0);
+
+  await tool.execute("windows", { tool: "list_windows" });
+  await cleanup?.("test-complete");
+  expect(client.close).toHaveBeenCalledOnce();
+});
