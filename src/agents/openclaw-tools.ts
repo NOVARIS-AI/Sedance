@@ -67,7 +67,7 @@ import { createAskUserTool } from "./tools/ask-user-tool.js";
 import { createChannelQuestionPromptDelivery } from "./tools/channel-question-prompt-delivery.js";
 import type { AnyAgentTool } from "./tools/common.js";
 import { createComputerTool } from "./tools/computer-tool.js";
-import { createHostedConversationTools } from "./tools/conversation-tools.js";
+import { createCuaDesktopTool } from "./tools/cua-desktop-tool.js";import { createHostedConversationTools } from "./tools/conversation-tools.js";
 import { createCronTool } from "./tools/cron-tool.js";
 import { createDashboardTool } from "./tools/dashboard-tool.js";
 import { createDecisionTool } from "./tools/decision-tool.js";
@@ -494,6 +494,7 @@ function* createOpenClawToolsSteps(
       : [
           nodesTool,
           createMobileUiTool({ idempotencyScope: options?.runId }),
+          createCuaDesktopTool({ registerRunCleanup: options?.registerRunCleanup }),
           options?.modelHasVision === false || options?.computerTransport === null
             ? null
             : createComputerTool({
