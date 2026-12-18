@@ -219,7 +219,8 @@ export function createCuaDesktopTool(options: CuaDesktopToolOptions = {}): AnyAg
           tree_format: "elements",
         };
       } else if (tool === "list_windows" || tool === "list_apps") {
-        callArgs = { ...callArgs, session };
+        // Discovery reads are not action/cursor calls and do not accept a session label.
+        callArgs = { ...callArgs };
       } else if (tool === "verify_state") {
         const window = targetWindow(callArgs);
         const observation = observations.get(`${window.pid}:${window.windowId}`);
