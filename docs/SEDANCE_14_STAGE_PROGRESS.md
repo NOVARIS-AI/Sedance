@@ -56,7 +56,7 @@
 - `docs/SEDANCE_STAGE_13_WORKFLOW_RECOVERY.md` — recovery rules and persistence requirements.
 - `src/sedance/mcp-ecosystem/profile-validation.test.ts` — validates generated connector profiles against the Gateway MCP schema.
 - `docs/SEDANCE_STAGE_14_RELEASE_CANDIDATE_QA.md` — focused test command, live integration gates and security release checklist.
-- `src/sedance/mcp-ecosystem/artemis-profile.ts` and `artemis-profile.test.ts` — adds a disabled-by-default local stdio profile, explicit host configuration, five-tool allowlist and conservative task/diagnostic policy metadata with Gateway schema tests.
+- `src/sedance/mcp-ecosystem/artemis-profile.ts` and `artemis-profile.test.ts` — adds a disabled-by-default local stdio profile, explicit host configuration, five-tool allowlist, conservative task/diagnostic policy metadata and normalization into the shared capability contract with Gateway schema tests.
 - `src/sedance/mcp-ecosystem/catalog.ts` — registers Google ARTEMIS as an Android MCP candidate.
 - `docs/SEDANCE_STAGE_15_ARTEMIS_MCP_INTEGRATION.md` — records the implemented profile slice and the remaining runtime, enforcement, upstream review and device-validation gates.
 
