@@ -55,6 +55,26 @@ describe("runComputerGoal", () => {
     expect(result.status).toBe("failed");
   });
 
+  it("propagates an external abort and does not execute a planned action", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    let executions = 0;
+    const result = await runComputerGoal({
+      goal: "do not continue",
+      signal: controller.signal,
+      perceiver: { observe: async () => screen(["Continue"]) },
+      executor: {
+        execute: async () => {
+          executions++;
+          return { ok: true };
+        },
+      },
+      complete: async () => '{"action":{"kind":"click","ref":"e0"}}',
+    });
+    expect(result.status).toBe("aborted");
+    expect(executions).toBe(0);
+  });
+
   it("runs a safe action to completion", async () => {
     let n = 0;
     const replies = [
