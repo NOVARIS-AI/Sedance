@@ -56,7 +56,7 @@
 ## Verification state
 
 - New source files were written to and read back from the sprint branch.
-- Unit tests have been authored but have **not** been executed in a local checkout. The new Android supervised-step tests are included in that unrun set.
+- The focused Android test/lint/type-check workflow has been added and its first GitHub Actions run is in progress. Do not mark the checks green until the run finishes and each step reports success. Device-level tests remain pending.
 - GitHub Actions returned no workflow runs or commit status checks for the latest documentation commit. This is **not** evidence of a passing build.
 - No external MCP server has been installed, authenticated or live-probed in this sprint segment.
 - No Android device or desktop host was connected for end-to-end validation.
