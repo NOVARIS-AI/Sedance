@@ -26,7 +26,7 @@ function fixture() {
     }),
   };
   const askUserTool = {
-    execute: vi.fn(async () => ({
+    execute: vi.fn(async (_id: string, _args: any) => ({
       details: {
         status: "answered",
         answers: { answers: { android_action: ["Approve this step"] } },
