@@ -270,6 +270,8 @@ function parseMobileUiSnapshot(payload: unknown) {
     snapshotId,
     package: nullableString(record.package, "package"),
     windowTitle: nullableString(record.windowTitle, "windowTitle"),
+    summary: nullableString(record.summary, "summary") ?? "",
+    busy: record.busy === true,
     nodes: record.nodes.map(parseMobileUiNode),
   };
 }
