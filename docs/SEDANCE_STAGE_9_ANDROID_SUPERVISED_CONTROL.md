@@ -12,7 +12,8 @@ The new `android_ui_step` tool performs **one action per invocation**:
 4. Blocks password, passcode, PIN, OTP, verification, recovery-code and payment-card entry fields from this generic text-entry path.
 5. Shows the app, screen, target and exact proposed action to the user through the existing `ask_user` question flow.
 6. Executes only if the user chooses **Approve this step**.
-7. Sends the exact snapshot ID and explicit confirmation to `mobile_ui`, which performs its own confirmation check and post-action re-observation.
+7. Uses a private in-process execution method on the mobile tool; the model-facing `mobile_ui` tool is configured to reject every direct `act` call, even if the model supplies `confirmed: true`.
+8. Sends the exact snapshot ID through that private method; the owning mobile tool performs the action and post-action re-observation.
 
 If the user declines, the prompt expires, the snapshot is invalid, or the target is stale/disabled/incompatible, the action is not dispatched.
 
@@ -43,6 +44,8 @@ Coordinate-only taps and swipes are intentionally not exposed by this first supe
 
 - `src/agents/tools/android-ui-step-tool.ts` — supervised one-action tool.
 - `src/agents/tools/android-ui-step-tool.test.ts` — approval, decline, stale-target and sensitive-field tests.
+- `src/agents/tools/mobile-ui-tool.ts` — supervised sessions block direct model-issued `act` calls; only the private approved-action method can dispatch.
+- `src/agents/tools/mobile-ui-tool.test.ts` — verifies that `confirmed: true` alone cannot bypass the human-approval gate.
 - `src/agents/openclaw-tools.ts` — registers the tool only where the session can deliver and receive an `ask_user` response.
 - Existing `src/agents/tools/mobile-ui-tool.ts` remains the authoritative Android node/snapshot/action implementation.
 
