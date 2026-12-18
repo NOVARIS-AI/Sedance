@@ -90,6 +90,40 @@ export function getArtemisToolPolicy(name: string): {
 
 
 /**
+ * Resolve policy for an individual call, where the action arguments are
+ * available. The static descriptor remains conservative; this function
+ * distinguishes read-only status/observation calls from mutations.
+ */
+export function getArtemisToolCallPolicy(
+  name: string,
+  args: Readonly<Record<string, unknown>> = {},
+): {
+  readonly permission: "read" | "write" | "sensitive";
+  readonly effect: "read" | "write" | "execute" | "unknown";
+  readonly confirmation: "policy" | "always";
+} | undefined {
+  switch (name) {
+    case "mobile_get_device_state":
+    case "mobile_inspect_trace":
+      return { permission: "read", effect: "read", confirmation: "policy" };
+    case "mobile_run_task":
+      return { permission: "sensitive", effect: "execute", confirmation: "always" };
+    case "mobile_manage_task":
+      return args.action === "status"
+        ? { permission: "read", effect: "read", confirmation: "policy" }
+        : { permission: "write", effect: "write", confirmation: "always" };
+    case "mobile_diagnose":
+      return args.attempt_fix === true ||
+        typeof args.launch_avd === "string" ||
+        args.verify_credentials === true
+        ? { permission: "sensitive", effect: "execute", confirmation: "always" }
+        : { permission: "read", effect: "read", confirmation: "policy" };
+    default:
+      return undefined;
+  }
+}
+
+/**
  * Normalize only the five reviewed ARTEMIS tools into SEDANCE's shared
  * capability catalogue. Unknown tools are rejected even if upstream adds
  * them later; updating the allowlist requires a code review.
