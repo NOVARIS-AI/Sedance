@@ -19,8 +19,17 @@ Observe → plan → (approval) → act → re-observe → verify → adapt.
 - **Approval:** `requiresApproval` and `approve` pause sensitive actions; without an approver they are denied.
 - Limits: `maxSteps` (40), `maxStaleRetries` (3), `maxNoProgress` (3), plus `AbortSignal`.
 
+## Modules
+
+- `cua-adapter.ts`: perceiver/executor over `computer.act` (`get_window_state`, click, type, key, scroll, wait); expired refs map to `stale_ref`. Drag and navigate are not mapped yet.
+- `android-adapter.ts`: perceiver/executor over the accessibility snapshot (activate, setText, scroll, global Back/Home/Recents/Notifications). Op names mirror the Kotlin `MobileUiAction` types; bind `invoke` to the real gateway node commands.
+- `safety.ts`: sensitive-action classifier, kill switch (stop, Esc twice within 1s, user takeover) and review pause before approval.
+- `live-frames.ts`: serves pushed live frames when fresh, otherwise falls back to a normal observation.
+- `overlay.ts`: typed overlay messages (text, circle, clear) and a pointer helper; a native overlay window must consume the sink.
+- `voice.ts`: transcript-stream session with barge-in and "stop"; the transcript source (for example Pipecat) is external.
+
 ## Status
 
-- Implemented and unit-tested with scripted fakes (5 cases: verify, stale retry, no-progress stop, approval denial, step limit).
-- Not yet wired to a real driver. Next steps: a `cua-computer` perceiver/executor adapter, an Android adapter, and a model-backed planner.
+- 14 unit tests with fakes pass (run under a vitest stand-in; not yet run in the repo's own vitest setup or type-checked).
+- Not yet done: gateway registration of the loop as a tool, a model-backed planner, a real video-frame source, native overlay windows, hotkey capture for the kill switch, the Pipecat voice server, and tests on real devices.
 - Full control still depends on OS permissions and accessibility interfaces; unsupported apps must fail visibly.

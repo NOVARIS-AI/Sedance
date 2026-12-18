@@ -4,6 +4,7 @@ export type UiElement = {
   label?: string;
   value?: string;
   enabled?: boolean;
+  bounds?: { x: number; y: number; width: number; height: number };
 };
 
 export type Observation = {
@@ -67,6 +68,7 @@ export type RunOptions = {
   perceiver: Perceiver;
   planner: Planner;
   executor: Executor;
+  onPlan?: (step: PlanStep, observation: Observation) => void | Promise<void>;
   requiresApproval?: (action: ComputerAction, observation: Observation) => boolean;
   approve?: ApprovalGate;
   maxSteps?: number;

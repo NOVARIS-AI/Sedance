@@ -27,6 +27,7 @@ export async function runGoal(options: RunOptions): Promise<RunResult> {
     });
     hint = undefined;
     const { action } = planned;
+    await options.onPlan?.(planned, observation);
 
     if (action.kind === "done") {
       return { status: "done", summary: action.summary, history };
