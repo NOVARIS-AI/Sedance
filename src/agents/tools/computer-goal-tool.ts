@@ -79,15 +79,20 @@ export function createComputerGoalTool(options: {
       }
       if (!windowRef) return textResult("No controllable window was returned by the connected host. Check computer permissions and list_windows output.");
 
+      let currentObservationId: string | undefined;
       const adapters = createCuaAdapters({
         windowRef,
         act: async (params) => {
-          if (params.action === "get_window_state") return await callComputer(params);
+          if (params.action === "get_window_state") {
+            const observation = await callComputer(params);
+            currentObservationId = typeof observation.observationId === "string" ? observation.observationId : undefined;
+            return observation;
+          }
           const action = params.action;
-          if (action === "click") return await callComputer({ action: "left_click", windowRef, elementRef: params.elementRef });
-          if (action === "type") return await callComputer({ action: "type", windowRef, text: params.text, ...(params.elementRef ? { elementRef: params.elementRef } : {}) });
+          if (action === "click") return await callComputer({ action: "left_click", windowRef, elementRef: params.elementRef, ...(currentObservationId ? { observationId: currentObservationId } : {}) });
+          if (action === "type") return await callComputer({ action: "type", windowRef, text: params.text, ...(params.elementRef ? { elementRef: params.elementRef } : {}), ...(currentObservationId ? { observationId: currentObservationId } : {}) });
           if (action === "key") return await callComputer({ action: "key", windowRef, text: params.keys });
-          if (action === "scroll") return await callComputer({ action: "scroll", windowRef, scrollDirection: params.scrollDirection, scrollAmount: params.scrollAmount, ...(params.elementRef ? { elementRef: params.elementRef } : {}) });
+          if (action === "scroll") return await callComputer({ action: "scroll", windowRef, scrollDirection: params.scrollDirection, scrollAmount: params.scrollAmount, ...(params.elementRef ? { elementRef: params.elementRef } : {}), ...(currentObservationId ? { observationId: currentObservationId } : {}) });
           throw new Error("Unsupported computer action: " + String(action));
         },
       });
