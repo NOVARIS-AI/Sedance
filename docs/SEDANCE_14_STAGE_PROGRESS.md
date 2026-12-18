@@ -58,6 +58,7 @@
 - `docs/SEDANCE_STAGE_14_RELEASE_CANDIDATE_QA.md` — focused test command, live integration gates and security release checklist.
 - `src/sedance/mcp-ecosystem/artemis-profile.ts` and `artemis-profile.test.ts` — adds a disabled-by-default local stdio profile, explicit host configuration, five-tool allowlist, pinned upstream revision, conservative task/diagnostic policy metadata, call-level policy and shared capability normalization.
 - `src/sedance/mcp-ecosystem/artemis-task-contract.ts` and `.test.ts` — validates explicit device targeting, run/manage task arguments, asynchronous receipts and terminal states; profile also defaults Codex approval to prompt.
+- `.github/workflows/sedance-artemis-mcp.yml` — adds focused ARTEMIS contract tests, lint and root type-check on the sprint branch/PR.
 - `src/sedance/mcp-ecosystem/catalog.ts` — registers Google ARTEMIS as an Android MCP candidate.
 - `docs/SEDANCE_STAGE_15_ARTEMIS_MCP_INTEGRATION.md` — records the implemented profile slice and the remaining runtime, enforcement, upstream review and device-validation gates.
 
