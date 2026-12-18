@@ -59,10 +59,16 @@ describe("runComputerGoal", () => {
     const controller = new AbortController();
     controller.abort();
     let executions = 0;
+    let observations = 0;
     const result = await runComputerGoal({
       goal: "do not continue",
       signal: controller.signal,
-      perceiver: { observe: async () => screen(["Continue"]) },
+      perceiver: {
+        observe: async () => {
+          observations++;
+          return screen(["Continue"]);
+        },
+      },
       executor: {
         execute: async () => {
           executions++;
@@ -73,6 +79,7 @@ describe("runComputerGoal", () => {
     });
     expect(result.status).toBe("aborted");
     expect(executions).toBe(0);
+    expect(observations).toBe(0);
   });
 
   it("runs a safe action to completion", async () => {
