@@ -2,7 +2,7 @@
 <!-- Locale siblings are generated after source merge; native i18n checks own their parity. -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="accessibility_service_label">OpenClaw UI control</string>
-    <string name="accessibility_service_summary">Read and control other app interfaces</string>
+    <string name="accessibility_service_summary">OpenClaw UI control</string>
     <string name="accessibility_service_description">Allows SEDANCE to read visible interface details and control supported elements in the active app during user-requested UI actions. Interface details may be sent to your paired SEDANCE Gateway.</string>
     <string name="accessibility_dev_activity_label">OpenClaw Accessibility Developer</string>
 </resources>
