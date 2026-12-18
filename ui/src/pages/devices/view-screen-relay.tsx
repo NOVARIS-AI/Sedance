@@ -323,7 +323,10 @@ export function ScreenRelayLiveView() {
       return;
     }
     try {
-      const response = await fetch(new URL("/input", validateBaseUrl(baseUrl().trim())), {
+      const inputUrl = validateBaseUrl(baseUrl().trim());
+      inputUrl.pathname = `${inputUrl.pathname.replace(/\\/$/, "")}/input`;
+      inputUrl.search = "";
+      const response = await fetch(inputUrl, {
         method: "POST",
         headers: {
           "content-type": "application/octet-stream",
