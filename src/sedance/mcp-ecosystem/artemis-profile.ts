@@ -131,6 +131,26 @@ export function getArtemisToolCallPolicy(
 }
 
 /**
+ * Enforce the ARTEMIS call policy at the Gateway boundary. Until the
+ * interactive approval bridge is available, calls marked "always" fail
+ * closed; read-only observation and status calls remain available.
+ */
+export function assertArtemisToolCallPolicy(
+  name: string,
+  args: Readonly<Record<string, unknown>> = {},
+): void {
+  const policy = getArtemisToolCallPolicy(name, args);
+  if (!policy) {
+    throw new TypeError(`Unreviewed ARTEMIS MCP tool: ${name}`);
+  }
+  if (policy.confirmation === "always") {
+    throw new Error(
+      `ARTEMIS tool "${name}" is blocked until an interactive Gateway approval is granted; no approval bridge is currently configured.`,
+    );
+  }
+}
+
+/**
  * Normalize only the five reviewed ARTEMIS tools into SEDANCE's shared
  * capability catalogue. Unknown tools are rejected even if upstream adds
  * them later; updating the allowlist requires a code review.
