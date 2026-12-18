@@ -75,6 +75,8 @@ describe("Screen Relay adapter", () => {
       sequence: 9,
       capturedAtMs: 1234,
       mimeType: "video/h264",
+      width: 1920,
+      height: 1080,
     }));
     expect(socket.sent).toHaveLength(1);
     expect(Array.from(socket.sent[0].slice(0, 6))).toEqual([0x4e, 0x53, 0x4c, 0x31, 1, 2]);
