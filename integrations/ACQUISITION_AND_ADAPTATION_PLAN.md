@@ -15,7 +15,7 @@ The current SEDANCE branch is an OpenClaw-derived repository. Its source catalog
 | Capability | Candidate source | Decision | What to adapt or validate |
 |---|---|---|---|
 | Android companion and agent UX | https://github.com/wangzan101/mika | Audit first; do not wholesale merge | Android lifecycle, background execution, voice/task UX, provider abstraction, pairing and permissions. Preserve Mika attribution and Apache-2.0 notices if code is reused. |
-| On-device accessibility actions | https://github.com/joungminsung/OpenPhoneUse | Audit first | Accessibility-node actions, screenshot flow, confirmation boundaries, Android-version support and device-only operation. Preserve MIT notice if code is reused. |
+| On-device accessibility actions | https://github.com/joungminsung/OpenPhoneUse | First component adapted; further code audit remains | The Set-of-Mark layout/drawing component is adapted into consented Live View frames at pinned commit `de9fb5dd645c2c9c1ef338f6e4e2f95019bb44ad`. Further accessibility/action code is reference-only until a measured gap is proven. Preserve the MIT notice. |
 | Android task loop and recovery | https://github.com/unitedbyai/droidclaw | Reference/adapt | Action verification, retries, stuck-loop detection and ADB assumptions. Do not make ADB mandatory for the phone-only path. |
 | Android agent planning | https://github.com/JMAN730/opendroid | Benchmark | Multi-step planning, accessibility integration and failure recovery. |
 | Mobile GUI evaluation | https://github.com/MadeAgents/mobile-use | Benchmark | Repeatable task suite and success metrics; do not ship research harness as the runtime. |
