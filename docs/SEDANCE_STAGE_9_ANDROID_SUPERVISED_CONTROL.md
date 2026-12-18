@@ -30,6 +30,20 @@ Official references:
 
 Before any Play Store release, the Android implementation still needs a policy review, accurate in-app disclosure and consent where applicable, a completed Play Console declaration, and device-level validation. Do not set `isAccessibilityTool=true` unless the app's core purpose genuinely qualifies as disability assistance.
 
+## Accessibility disclosure and consent
+
+The Android AccessibilityService implementation is currently in the Android app's `thirdParty` source set. It is not added by `app/src/main/AndroidManifest.xml`; release engineering must inspect the merged manifest for each distribution variant rather than assume the service is present in every APK.
+
+Before opening Android Accessibility settings, the third-party build now presents a prominent in-app disclosure that explains:
+- what the service can inspect (active-window interface structure, visible labels/text, control roles and available actions);
+- that UI observation data may be sent to the user's paired SEDANCE Gateway when the user requests observation or control;
+- that the service can perform supported actions in other apps, with the SEDANCE supervised flow requiring per-action approval;
+- how to decline or disable the feature.
+
+Only the affirmative **Enable and Open Settings** action records consent and opens Android settings. **Not Now** leaves the feature disabled. Consent is versioned in local preferences; a legacy enabled flag without the current disclosure version is reset to off and requires fresh consent. Revoking consent clears the version and disables the app's accessibility components. The service also checks the persisted consent on connection and disables itself if consent is absent.
+
+This disclosure consent is separate from the per-action approval prompt. Neither grants the model an autonomous multi-step Android action loop.
+
 ## Supported actions
 
 - Semantic activate of an enabled clickable element.
@@ -51,8 +65,9 @@ Coordinate-only taps and swipes are intentionally not exposed by this first supe
 
 ## Remaining validation
 
-- [ ] Run the new focused unit test in a real checkout.
+- [ ] Run focused Node tests, lint and root type-check.
+- [ ] Run `pnpm android:test:third-party` for the third-party Android flavor.
 - [ ] Run type-check and lint.
 - [ ] Validate on a paired Android emulator/device.
 - [ ] Verify approval, decline, timeout, user takeover and disconnect behavior.
-- [ ] Complete Play Console policy and disclosure review before distribution.
+- [ ] Inspect merged manifests for every distribution flavor and complete any applicable Play Console policy declaration/review before distribution.
