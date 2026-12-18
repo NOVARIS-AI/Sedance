@@ -8,6 +8,7 @@ import { captureRuntimeConfig } from "../../../config/runtime-source-projection.
 import type { DiagnosticTraceContext } from "../../../infra/diagnostic-trace-context.js";
 import { isEmbeddedMode } from "../../../infra/embedded-mode.js";
 import { materializeErrorStack } from "../../../infra/error-graph-internal.js";
+import { getModelLlmRuntime } from "../../../llm/model-runtime-binding.js";
 import {
   isCodeModeDiagnosticEnabled,
   logCodeModeDiagnostic,
@@ -441,6 +442,40 @@ export async function prepareEmbeddedAttemptToolBase(params: {
         allowGatewaySubagentBinding: attempt.allowGatewaySubagentBinding,
         operationalRunInstance: attempt.admittedRunContext.operationalRunInstance,
         computerTransport,
+        resolveComputerGoalComplete: async (signal) => {
+          const llmRuntime = getModelLlmRuntime(attempt.model);
+          if (!llmRuntime) {
+            return undefined;
+          }
+          return async ({ messages, maxTokens, temperature, signal: completionSignal }) => {
+            const systemPrompt = messages.find((message) => message.role === "system")?.content;
+            const userContent = messages
+              .filter((message) => message.role === "user")
+              .map((message) => message.content)
+              .join("\n");
+            const response = await llmRuntime.completeSimple(
+              attempt.model,
+              {
+                ...(systemPrompt ? { systemPrompt } : {}),
+                messages: [{ role: "user", content: userContent, timestamp: Date.now() }],
+              },
+              {
+                maxTokens,
+                temperature,
+                signal: completionSignal ?? signal,
+                metadata: { purpose: "sedance-computer-planner" },
+              },
+            );
+            const text = response.content
+              .filter((part) => part.type === "text")
+              .map((part) => part.text)
+              .join("");
+            if (response.stopReason === "error" || response.stopReason === "aborted") {
+              throw new Error(response.errorMessage ?? "Computer planner completion did not finish");
+            }
+            return { text };
+          };
+        },
         pairedNodeComputerUse,
         boundComputerClose: attempt.replyOperation && !attempt.oneShotCliRun ? true : undefined,
         conversationRecall: attempt.conversationRecall,
