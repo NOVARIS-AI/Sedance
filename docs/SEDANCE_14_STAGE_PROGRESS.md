@@ -47,6 +47,8 @@
 - `src/sedance/workflows/workflow-run-controller.ts` and tests — sequential workflow state, approvals, idempotency-aware retries and cancellation.
 - `docs/SEDANCE_STAGE_13_WORKFLOW_RECOVERY.md` — recovery rules and persistence requirements.
 - `src/sedance/mcp-ecosystem/profile-validation.test.ts` — validates generated connector profiles against the Gateway MCP schema.
+- `docs/SEDANCE_STAGE_14_RELEASE_CANDIDATE_QA.md` — focused test command, live integration gates and security release checklist.
+- `src/sedance/mcp-ecosystem/profile-validation.test.ts` — validates generated connector profiles against the Gateway MCP schema.
 
 ## Verification state
 
@@ -64,3 +66,4 @@
 3. Install and live-probe Playwright, GitHub, Cloudflare and Context7 on a controlled Gateway host; Figma remains blocked until provider approval.
 4. Add durable workflow persistence/worker leases and actual WebRTC capture/transport adapters.
 5. Close desktop screenshot-planning and sensitive-action approval gaps, then run end-to-end tests.
+6. Execute the Stage 14 focused tests, type checks, security gates and record the actual results.
