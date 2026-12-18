@@ -31,6 +31,7 @@ function makeClient() {
     scroll: vi.fn(async () => ({ delivered: true })),
     drag: vi.fn(async () => ({ delivered: true })),
     setAgentCursorEnabled: vi.fn(async () => undefined),
+    moveAgentCursor: vi.fn(async () => undefined),
   };
   return client;
 }
@@ -56,6 +57,47 @@ describe("CUA Driver adapter", () => {
     });
     expect(client.setAgentCursorEnabled).toHaveBeenCalledWith({
       pid: 42, windowId: "window-1", enabled: false,
+    });
+  });
+
+  it("moves the independent cursor to an accessibility target without requiring it for actions", async () => {
+    const client = makeClient();
+    client.getWindowState = vi.fn(async () => ({
+      snapshotId: "capture-1",
+      appName: "CapCut",
+      windowTitle: "Editor",
+      capturedAtMs: Date.now(),
+      width: 1000,
+      height: 700,
+      elements: [{
+        token: "capture-1:4",
+        role: "button",
+        label: "Import",
+        enabled: true,
+        actions: ["press"],
+        bounds: { x: 100, y: 40, width: 80, height: 30 },
+      }],
+      screenshot: new Uint8Array([1, 2, 3]),
+      backgroundInput: true,
+    }));
+    const { driver } = createCuaComputerUseAdapter({
+      client,
+      target: { pid: 42, windowId: "window-1" },
+    });
+    await driver.observe(new AbortController().signal);
+    await driver.setAgentCursor?.(true, {
+      kind: "element",
+      token: "capture-1:4",
+      snapshotId: "capture-1",
+    });
+
+    expect(client.moveAgentCursor).toHaveBeenCalledWith({
+      pid: 42,
+      windowId: "window-1",
+      x: 140,
+      y: 55,
+      cursorId: "sedance",
+      scope: "window",
     });
   });
 
