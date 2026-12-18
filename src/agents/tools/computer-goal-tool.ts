@@ -61,13 +61,19 @@ export function createComputerGoalTool(options: {
       const callComputer = async (params: Record<string, unknown>) => {
         signal?.throwIfAborted();
         const result = await options.computerTool.execute(`${toolCallId}:computer:${String(params.action)}`, params, signal);
-        return normalizeObservation(readTextResult(result));
+        const normalized = normalizeObservation(readTextResult(result));
+        if (normalized.ok === false) {
+          const details = normalized.details && typeof normalized.details === "object" ? JSON.stringify(normalized.details) : "computer action was refused";
+          throw new Error(details);
+        }
+        return normalized;
       };
 
       let windowRef = args.windowRef;
       if (!windowRef) {
         const windows = await callComputer({ action: "list_windows" });
-        const candidates = Array.isArray(windows.windows) ? windows.windows : Array.isArray(windows.elements) ? windows.elements : [];
+        const details = windows.details && typeof windows.details === "object" ? windows.details as Record<string, unknown> : {};
+        const candidates = Array.isArray(windows.windows) ? windows.windows : Array.isArray(details.windows) ? details.windows : Array.isArray(windows.elements) ? windows.elements : [];
         const first = candidates.find((item) => item && typeof item === "object" && typeof (item as Record<string, unknown>).windowRef === "string") as Record<string, unknown> | undefined;
         windowRef = first?.windowRef as string | undefined;
       }

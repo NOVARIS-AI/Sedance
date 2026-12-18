@@ -506,12 +506,10 @@ function* createOpenClawToolsSteps(
                 });
                 return [
                   computerTool,
-                  options?.resolveComputerGoalComplete
-                    ? createComputerGoalTool({
-                        computerTool,
-                        resolveComplete: options.resolveComputerGoalComplete,
-                      })
-                    : null,
+                  createComputerGoalTool({
+                    computerTool,
+                    resolveComplete: options?.resolveComputerGoalComplete ?? (async () => undefined),
+                  }),
                 ];
               })()),
           createCronTool({
