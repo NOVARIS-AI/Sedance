@@ -3,6 +3,9 @@ import { createAndroidUiStepTool } from "./android-ui-step-tool.js";
 
 function fixture() {
   const mobileUiTool = {
+    executeWithHumanApproval: vi.fn(async (_id: string, _args: any) => ({
+      details: { outcome: { code: "completed" }, snapshot: { snapshotId: "snapshot-2" } },
+    })),
     execute: vi.fn(async (_id: string, args: any) => {
       if (args.action === "observe") {
         return {
@@ -43,7 +46,8 @@ describe("android_ui_step", () => {
 
     await tool.execute("step-1", { action: { type: "activate", ref: "button-1" } });
 
-    expect(mobileUiTool.execute).toHaveBeenCalledTimes(2);
+    expect(mobileUiTool.execute).toHaveBeenCalledOnce();
+    expect(mobileUiTool.executeWithHumanApproval).toHaveBeenCalledOnce();
     expect(askUserTool.execute).toHaveBeenCalledOnce();
     expect(askUserTool.execute.mock.calls[0][1]).toMatchObject({
       questions: [{
@@ -52,7 +56,7 @@ describe("android_ui_step", () => {
         options: [{ label: "Approve this step" }, { label: "Cancel this step" }],
       }],
     });
-    expect(mobileUiTool.execute.mock.calls[1][1]).toMatchObject({
+    expect(mobileUiTool.executeWithHumanApproval.mock.calls[0][1]).toMatchObject({
       action: "act",
       snapshotId: "snapshot-1",
       mobileAction: { type: "activate", ref: "button-1" },
