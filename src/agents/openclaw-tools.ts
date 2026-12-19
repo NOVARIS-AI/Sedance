@@ -541,6 +541,7 @@ function* createOpenClawToolsSteps(
                   createComputerGoalTool({
                     computerTool,
                     resolveComplete: options?.resolveComputerGoalComplete ?? (async () => undefined),
+                    askUserTool: androidAskUserTool,
                   }),
                 ];
               })()),
