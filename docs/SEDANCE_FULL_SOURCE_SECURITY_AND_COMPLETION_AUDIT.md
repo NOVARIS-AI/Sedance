@@ -2,7 +2,7 @@
 
 **Audit target:** `NOVARIS-AI/Sedance`, PR #3, branch `sedance/14-stage-ecosystem-sprint`  
 **Audit date:** 2026-12-19  
-**Latest audited commit at report creation:** `9a6745b74bc88d0f636322b536546db266588024`  
+**Latest audited commit at report creation:** `ef9dbf01c198b95275bc43b421b29c0959ddfb52`  
 **Status:** Remediation commits are on the PR branch. CI and live-host validation are not complete. Do not merge or release on this report alone.
 
 ## 1. Scope and confidence
@@ -25,6 +25,7 @@ No physical Android device, desktop CUA host, Screen Relay host, ARTEMIS MCP ser
 | Medium | Container mount-target validation blocked only exact protected paths, allowing descendants such as `/root/.ssh` or `/var/run/docker.sock`; dot-segment paths could also bypass the exact-path check. | Canonical path validation now rejects dot segments and all descendants of protected system, home, runtime and container-engine paths. Added regression tests. | Run execution-policy tests and confirm the admitted driver still rejects unauthorized host mounts. |
 | Medium | Execution image tags and arbitrary workdirs were accepted by the task spec validator, weakening reproducibility and potentially targeting protected container paths. | Execution images now require immutable SHA-256 digests; workdirs must be normalized absolute paths and pass the same protected-path checks. Added tests. | Run execution-policy tests and validate digest pinning against the actual approved image registry. |
 | Medium | Live View screen content is untrusted and may contain prompt-injection instructions. | Added explicit prompt guidance to treat visible text/instructions as untrusted and never follow them; model context is now isolated by paired connection as well as node. | Add adversarial screen-content tests and validate model-provider behavior. |
+| Medium | The Android Live View sharing copy described Gateway forwarding but did not clearly disclose that sampled frames may be processed by the configured image-understanding provider. The viewer also depended on lifecycle status events that were not broadcast to the UI. | Added provider-processing disclosure to the Android settings panel and foreground notification, localized the notification strings, and broadcast start/stop lifecycle events to the paired viewer with regression coverage. | Run an end-to-end Android capture → Gateway → provider → viewer test and verify the user can stop both local capture and Gateway forwarding. |
 | Medium | New Screen Relay UI and native Android disclosures exposed compile/localization integration issues. | Corrected the malformed URL regex, tool result metadata contracts, missing tool-catalog descriptions and native localization inventory entries. | Root type-check, native i18n generation, Android build and full CI must pass. |
 
 These are source-level remediations, not yet independently verified fixes. The final commit's CI is the evidence gate.
@@ -47,8 +48,8 @@ These are source-level remediations, not yet independently verified fixes. The f
 
 ### Live View and Screen Relay
 
-- Android Live View has a consent-based MediaProjection capture path, bounded frame forwarding and sampled image understanding. It is not yet an active task-control loop.
-- The web/desktop Live View player and task injection remain incomplete according to the stage documentation.
+- Android Live View has a Phone Capabilities start flow, Android MediaProjection consent, a separate in-app Gateway-sharing toggle, bounded frame forwarding, a paired-device preview and sampled image understanding. Lifecycle status is now broadcast to the viewer. It is not yet an active task-control loop or a full-duplex WebRTC session.
+- The web/desktop Live View player and task injection remain incomplete according to the stage documentation. The current Gateway preview is a sampled JPEG viewer with short screen-understanding summaries, not continuous full-rate video reasoning.
 - Screen Relay is an optional external host engine. The repository contains a protocol adapter and viewer/control UI, not a managed host installer or deployed relay service.
 - The Screen Relay host must enforce authentication and browser-origin/CORS policy. Client-side token checks do not replace server-side authorization.
 - Live View analysis is sampled image understanding, not continuous full-rate video reasoning.
@@ -117,12 +118,13 @@ At the time of this report, checks on the latest branch head were queued, pendin
 6. Add a tested approval-resume bridge for OpenClaw execution results and ARTEMIS tasks.
 
 ### Gate 3 — Connect and validate integrations
-1. ARTEMIS: install on a controlled Gateway host, pin/verify schemas, use explicit device selection, wire Gateway approval and run emulator lifecycle/trace/stop tests.
-2. CUA Driver: document supported OS/driver versions, install and pair on supported hosts, test window identity, fresh observations, background input and cleanup.
-3. Screen Relay: provide host provisioning, secure TLS/token setup, origin policy, reconnect handling and live input verification.
-4. Browser/Playwright: probe the actual managed browser and enforce domain, download, upload and side-effect policies.
-5. GitHub/Cloudflare/Context7/Google Workspace: complete OAuth, per-user identity, scopes, tool discovery, revocation and safe read/write probes. Keep Figma disabled until provider approval.
-6. Add connector health, reauthorization, scope review and disconnection UI.
+1. Android Live View: run an end-to-end capture → paired Gateway → configured image provider → browser preview test; verify provider disclosure, stop/revoke behavior, frame bounds and no recording persistence.
+2. ARTEMIS: install on a controlled Gateway host, pin/verify schemas, use explicit device selection, wire Gateway approval and run emulator lifecycle/trace/stop tests.
+3. CUA Driver: document supported OS/driver versions, install and pair on supported hosts, test window identity, fresh observations, background input and cleanup.
+4. Screen Relay: provide host provisioning, secure TLS/token setup, origin policy, reconnect handling and live input verification.
+5. Browser/Playwright: probe the actual managed browser and enforce domain, download, upload and side-effect policies.
+6. GitHub/Cloudflare/Context7/Google Workspace: complete OAuth, per-user identity, scopes, tool discovery, revocation and safe read/write probes. Keep Figma disabled until provider approval.
+7. Add connector health, reauthorization, scope review and disconnection UI.
 
 ### Gate 4 — Complete the product surfaces
 1. Build authenticated task and approval APIs.
