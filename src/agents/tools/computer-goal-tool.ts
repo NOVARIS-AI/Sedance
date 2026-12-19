@@ -145,7 +145,8 @@ export function createComputerGoalTool(options: {
           const target = elementRef
             ? observedElements.find((element) => (element.elementRef ?? element.ref) === elementRef)
             : undefined;
-          const fieldLabel = [target?.label, target?.contentDescription, target?.viewId?.split(/[/:]/).pop()]
+          const viewId = typeof target?.viewId === "string" ? target.viewId.split(/[/:]/).pop() : undefined;
+          const fieldLabel = [target?.label, target?.contentDescription, viewId]
             .filter((value): value is string => typeof value === "string")
             .join(" ");
           if (params.action === "type" && (!elementRef || !target || !hasMeaningfulFieldLabel(fieldLabel) || SENSITIVE_FIELD.test(fieldLabel))) {
