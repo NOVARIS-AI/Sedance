@@ -97,6 +97,10 @@ class AccessibilitySnapshotterTest {
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_NORMAL,
       ),
     )
+    assertTrue(shouldRedactText(isPassword = false, isEditable = true, inputType = InputType.TYPE_CLASS_NUMBER, fieldContext = "card_number"))
+    assertTrue(shouldRedactText(isPassword = false, isEditable = true, inputType = InputType.TYPE_CLASS_TEXT, fieldContext = "recovery_code"))
+    assertTrue(shouldRedactText(isPassword = false, isEditable = true, inputType = InputType.TYPE_CLASS_TEXT, fieldContext = "bank_account"))
+    assertFalse(shouldRedactText(isPassword = false, isEditable = true, inputType = InputType.TYPE_CLASS_TEXT, fieldContext = "search_query"))
     assertEquals("[redacted]", normalizeNodeText("hunter2", sensitive = true))
 
     val truncated = normalizeNodeText("x".repeat(MAX_TEXT_PER_NODE + 10), sensitive = false)
