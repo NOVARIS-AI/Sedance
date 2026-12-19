@@ -1,6 +1,7 @@
 package ai.openclaw.app.liveview
 
 import android.app.Notification
+import ai.openclaw.app.R
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -188,11 +189,11 @@ class LiveViewCaptureService : Service() {
     )
     return NotificationCompat.Builder(this, CHANNEL_ID)
       .setSmallIcon(android.R.drawable.ic_menu_view)
-      .setContentTitle("SEDANCE Live View is active")
-      .setContentText("Your screen is being shared with SEDANCE. Tap Stop to end sharing.")
+      .setContentTitle(getString(R.string.live_view_notification_title))
+      .setContentText(getString(R.string.live_view_notification_text))
       .setOngoing(true)
       .setCategory(NotificationCompat.CATEGORY_SERVICE)
-      .addAction(android.R.drawable.ic_media_pause, "Stop sharing", stopIntent)
+      .addAction(android.R.drawable.ic_media_pause, getString(R.string.live_view_notification_stop), stopIntent)
       .build()
   }
 
