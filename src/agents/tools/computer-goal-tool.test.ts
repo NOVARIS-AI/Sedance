@@ -88,4 +88,42 @@ describe("computer_goal tool", () => {
     });
     expect(observations).toBeGreaterThanOrEqual(2);
   });
+
+  it("does not execute a sensitive desktop action when the user declines approval", async () => {
+    const calls: Record<string, unknown>[] = [];
+    const computerTool = {
+      execute: async (_id: string, params: unknown) => {
+        const input = params as Record<string, unknown>;
+        calls.push(input);
+        if (input.action === "list_windows") return toolResult({ windows: [{ windowRef: "window-a", title: "Settings" }] });
+        if (input.action === "get_window_state") {
+          return toolResult({
+            observationId: "observation-sensitive",
+            elements: [{ elementRef: "element-delete", role: "button", label: "Delete account" }],
+          });
+        }
+        return toolResult({ ok: true });
+      },
+    };
+    const askUserTool = {
+      execute: async () => ({
+        content: [{ type: "text", text: JSON.stringify({ status: "answered", answers: { answers: { desktop_action: ["Cancel this action"] } } }) }],
+        details: { status: "answered", answers: { answers: { desktop_action: ["Cancel this action"] } } },
+      }),
+    };
+    const tool = createComputerGoalTool({
+      computerTool: computerTool as never,
+      askUserTool: askUserTool as never,
+      resolveComplete: async () => async () => '{"action":{"kind":"click","ref":"element-delete"}}',
+    });
+    const execute = (tool as unknown as {
+      execute: (id: string, args: unknown) => Promise<AgentToolResult<unknown>>;
+    }).execute;
+    const result = await execute("goal-sensitive", { goal: "Delete the account" });
+    const payload = JSON.parse(result.content.find((part) => part.type === "text")?.text ?? "{}");
+
+    expect(payload.status).toBe("failed");
+    expect(calls.some((call) => call.action === "left_click")).toBe(false);
+  });
+
 });
