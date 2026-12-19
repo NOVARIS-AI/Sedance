@@ -31,11 +31,20 @@ export function validateExecutionSpec(spec: ExecutionSpec): void {
   if (typeof spec.command !== "string" || !spec.command.trim() || spec.command.length > 32_000 || spec.command.includes("\0")) {
     throw new Error("Execution command must be non-empty, at most 32000 characters and contain no NUL bytes");
   }
-  if (spec.workdir !== undefined && (!spec.workdir.trim() || spec.workdir.length > 2048 || spec.workdir.includes("\0"))) {
-    throw new Error("Execution workdir is invalid");
+  if (spec.workdir !== undefined) {
+    if (!spec.workdir.trim() || spec.workdir.length > 2048 || spec.workdir.includes("\0")) {
+      throw new Error("Execution workdir is invalid");
+    }
+    const normalizedWorkdir = normalizedAbsolutePath(spec.workdir);
+    if (normalizedWorkdir !== spec.workdir.replace(/\/$/u, "")) {
+      throw new Error("Execution workdir must be a normalized absolute container path");
+    }
   }
-  if (!/^[a-z0-9][a-z0-9._/:@-]{0,250}$/iu.test(spec.image) || (!spec.image.includes(":") && !spec.image.includes("@"))) {
-    throw new Error("Execution image must be a pinned, registry-qualified or local image reference");
+  if (
+    !/^[a-z0-9][a-z0-9._/:@-]{0,250}$/iu.test(spec.image) ||
+    !/@sha256:[a-f0-9]{64}$/iu.test(spec.image)
+  ) {
+    throw new Error("Execution image must be pinned by an immutable sha256 digest");
   }
   const { timeoutMs, memoryMb, cpuShares, pids } = spec.limits;
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1_000 || timeoutMs > 30 * 60_000) {
