@@ -83,9 +83,9 @@ export function createComputerGoalTool(options: {
     execute: async (toolCallId, raw, signal) => {
       const args = raw as { goal?: string; windowRef?: string; maxSteps?: number };
       const goal = args.goal?.trim();
-      if (!goal) { return textResult("A non-empty computer goal is required."); }
+      if (!goal) { return textResult("A non-empty computer goal is required.", { status: "failed", reason: "missing_goal" }); }
       const complete = await options.resolveComplete(signal);
-      if (!complete) { return textResult("The computer-goal planner is unavailable in this runtime. Use the computer tool directly until a model completion provider is configured."); }
+      if (!complete) { return textResult("The computer-goal planner is unavailable in this runtime. Use the computer tool directly until a model completion provider is configured.", { status: "unavailable", reason: "planner_unavailable" }); }
 
       const callComputer = async (params: Record<string, unknown>) => {
         signal?.throwIfAborted();
@@ -105,7 +105,7 @@ export function createComputerGoalTool(options: {
         const candidates = Array.isArray(windows.windows) ? windows.windows : Array.isArray(details.windows) ? details.windows : Array.isArray(windows.elements) ? windows.elements : [];
         const controllable = candidates.filter((item) => item && typeof item === "object" && typeof (item as Record<string, unknown>).windowRef === "string") as Record<string, unknown>[];
         if (controllable.length === 1) {
-          windowRef = controllable[0].windowRef as string;
+          windowRef = controllable[0]?.windowRef as string | undefined;
         } else if (controllable.length > 1) {
           const choices = controllable.map((item) => ({
             windowRef: item.windowRef,
@@ -116,10 +116,10 @@ export function createComputerGoalTool(options: {
             status: "needs_window_selection",
             message: "More than one controllable window is open. Retry with the intended windowRef.",
             windows: choices,
-          }));
+          }), { status: "needs_window_selection", windows: choices });
         }
       }
-      if (!windowRef) { return textResult("No controllable window was returned by the connected host. Check computer permissions and list_windows output."); }
+      if (!windowRef) { return textResult("No controllable window was returned by the connected host. Check computer permissions and list_windows output.", { status: "unavailable", reason: "no_controllable_window" }); }
 
       let currentObservationId: string | undefined;
       let currentObservation: Record<string, unknown> | undefined;
@@ -139,13 +139,13 @@ export function createComputerGoalTool(options: {
           const target = elementRef
             ? observedElements.find((element) => (element.elementRef ?? element.ref) === elementRef)
             : undefined;
-          const targetLabel = [target?.label, target?.text, target?.contentDescription, target?.role]
+          const targetLabel = [target?.label, target?.text, target?.contentDescription, target?.viewId, target?.role]
             .filter((value): value is string => typeof value === "string")
             .join(" ");
           const isSensitiveClick = params.action === "click" && SENSITIVE_TARGET.test(targetLabel);
           const isSensitiveShortcut =
             params.action === "key" && typeof params.keys === "string" && SENSITIVE_SHORTCUT.test(params.keys);
-          if (params.action === "type" && SENSITIVE_FIELD.test(targetLabel)) {
+          if (params.action === "type" && (!elementRef || !target || SENSITIVE_FIELD.test(targetLabel))) {
             throw new Error("Typing into a password, verification, payment or other sensitive field is blocked by the generic desktop goal tool.");
           }
           if (isSensitiveClick || isSensitiveShortcut) {
@@ -186,15 +186,12 @@ export function createComputerGoalTool(options: {
           perceiver: adapters.perceiver,
           executor: adapters.executor,
           complete: bindRuntimeLlm(complete, signal),
-          // runComputerGoal's outer approval gate must allow the adapter to
-          // present the real interactive prompt immediately before dispatch.
-          approve: async () => true,
           maxSteps: args.maxSteps,
           signal,
         });
-        return textResult(JSON.stringify({ status: result.status, summary: result.summary, steps: result.history.length, history: result.history }));
+        return textResult(JSON.stringify({ status: result.status, summary: result.summary, steps: result.history.length, history: result.history }), { status: result.status, summary: result.summary, steps: result.history.length, history: result.history });
       } catch (error) {
-        return textResult("Computer goal stopped: " + (error instanceof Error ? error.message : String(error)));
+        return textResult("Computer goal stopped: " + (error instanceof Error ? error.message : String(error)), { status: "failed", reason: error instanceof Error ? error.message : String(error) });
       }
     },
   };
