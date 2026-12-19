@@ -260,10 +260,13 @@ export function createCuaDesktopTool(options: CuaDesktopToolOptions = {}): AnyAg
         const keyText = [callArgs.key, ...(Array.isArray(callArgs.keys) ? callArgs.keys : [])]
           .filter((value): value is string => typeof value === "string")
           .join(" ");
+        const normalizedKey = keyText.trim().toLowerCase().replace(/\s+/g, "");
+        const safeNavigationKeys = new Set(["tab", "escape", "esc", "arrowup", "arrowdown", "arrowleft", "arrowright", "up", "down", "left", "right"]);
         const consequential = CONSEQUENTIAL_LABEL.test(label) ||
           CONSEQUENTIAL_LABEL.test(keyText) ||
           /^(alt\s*\+\s*f4|cmd\s*\+\s*q|ctrl\s*\+\s*w|cmd\s*\+\s*w)$/i.test(keyText) ||
           (["click", "double_click", "right_click"].includes(tool) && (!elementToken || !label)) ||
+          (["press_key", "hotkey"].includes(tool) && !safeNavigationKeys.has(normalizedKey)) ||
           tool === "drag";
         if (consequential) {
           if (!options.askUserTool) {
