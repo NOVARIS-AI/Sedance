@@ -242,6 +242,7 @@ function parseMobileUiNode(value: unknown) {
     text: nullableString(value.text, "text"),
     contentDescription: nullableString(value.contentDescription, "contentDescription"),
     viewId: nullableString(value.viewId, "viewId"),
+    sensitive: value.sensitive === true,
     bounds: value.bounds as [number, number, number, number],
     flags: {
       clickable: flags.clickable === true,
