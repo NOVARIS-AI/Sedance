@@ -57,9 +57,15 @@ describe("android adapter", () => {
 });
 
 describe("safety", () => {
-  it("flags sensitive clicks", () => {
+  it("flags consequential and unverifiable clicks and keyboard actions", () => {
     expect(isSensitiveAction({ kind: "click", ref: "e1" }, obs("Send message"))).toBe(true);
     expect(isSensitiveAction({ kind: "click", ref: "e1" }, obs("Open"))).toBe(false);
+    expect(isSensitiveAction({ kind: "click", ref: "missing" }, obs("Open"))).toBe(true);
+    expect(isSensitiveAction({ kind: "click", ref: "e1" }, obs(""))).toBe(true);
+    expect(isSensitiveAction({ kind: "key", keys: "Enter" }, obs("Open"))).toBe(true);
+    expect(isSensitiveAction({ kind: "key", keys: "Ctrl + Alt + Delete" }, obs("Open"))).toBe(true);
+    expect(isSensitiveAction({ kind: "key", keys: "ArrowDown" }, obs("Open"))).toBe(false);
+    expect(isSensitiveAction({ kind: "drag", fromRef: "a", toRef: "b" }, obs("Open"))).toBe(true);
   });
 
   it("stops on double escape and user takeover", () => {
