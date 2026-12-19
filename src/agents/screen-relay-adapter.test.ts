@@ -92,6 +92,7 @@ describe("Screen Relay adapter", () => {
 
   it("requires HTTPS for non-loopback hosts and an access token for control", async () => {
     expect(() => createScreenRelayRealtimeSource({ baseUrl: "http://relay.example" })).toThrow(/requires HTTPS/i);
+    expect(() => createScreenRelayRealtimeSource({ baseUrl: "https://relay.example" })).toThrow(/requires an access token/i);
     const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ applied: 3 }), { status: 200 })) as unknown as typeof fetch;
     const executor = createScreenRelayActionExecutor({ baseUrl: "https://relay.example", fetchImpl });
     const result = await executor.execute(
