@@ -1,7 +1,7 @@
 # SEDANCE 15-Stage Sprint — Progress
 
 **Working branch:** `sedance/14-stage-ecosystem-sprint`  
-**Base branch:** `sedance/phase-5-runtime-foundation`  
+**PR base branch:** `main`  
 **Main:** untouched
 
 ## Current stage status
@@ -56,6 +56,7 @@
 - `docs/SEDANCE_STAGE_13_WORKFLOW_RECOVERY.md` — recovery rules and persistence requirements.
 - `src/sedance/mcp-ecosystem/profile-validation.test.ts` — validates generated connector profiles against the Gateway MCP schema.
 - `docs/SEDANCE_STAGE_14_RELEASE_CANDIDATE_QA.md` — focused test command, live integration gates and security release checklist.
+- `docs/SEDANCE_FULL_SOURCE_SECURITY_AND_COMPLETION_AUDIT.md` — SEDANCE source audit, remediations, unfinished integrations and ordered release plan.
 - `src/sedance/mcp-ecosystem/artemis-profile.ts` and `artemis-profile.test.ts` — adds a disabled-by-default local stdio profile, explicit host configuration, five-tool allowlist, pinned upstream revision, conservative task/diagnostic policy metadata, call-level policy, a fail-closed Gateway guard and shared capability normalization.
 - `src/agents/agent-bundle-mcp-runtime.ts` — invokes the ARTEMIS guard at the actual Gateway MCP dispatch boundary. Read-only calls are allowed; task dispatch, task mutations and self-healing diagnostics are blocked until interactive approval is integrated.
 - `src/sedance/mcp-ecosystem/artemis-task-contract.ts` and `.test.ts` — validates explicit device targeting, run/manage task arguments, asynchronous receipts and terminal states; profile also defaults Codex approval to prompt.
@@ -73,8 +74,9 @@
 - Desktop/Android baseline run 50430858142 failed in the computer-goal test because its mocked runtime completion returned a string instead of the documented `{ text }` result shape. The test mocks have now been corrected, the approval option type has been declared, and an explicit-approval success test has been added; a fresh CI result is not yet visible, so no green result is claimed.
 - Device-level tests remain pending.
 - No external ARTEMIS MCP server has been installed, authenticated or live-probed in this sprint segment. Stage 15 has code and task contracts, but is not activated.
+- PR #3 contains source-level remediations for desktop approval, unknown-focus typing, Android sensitive-field redaction, Screen Relay authentication/transport/frame bounds and Live View prompt injection; final CI and security scans are still pending.
 - No Android device or desktop host was connected for end-to-end validation.
-- Main was not modified and no deployment was made.
+- `main` remains unchanged; PR #3 is open against `main`; no deployment was made.
 
 ## Immediate next work
 
