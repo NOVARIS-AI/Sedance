@@ -2,7 +2,7 @@
 
 **Audit target:** `NOVARIS-AI/Sedance`, PR #3, branch `sedance/14-stage-ecosystem-sprint`  
 **Audit date:** 2026-12-19  
-**Latest audited commit at report creation:** `c829e9050465830d250fe7a4824ee39f47adbb01`  
+**Latest audited commit at report creation:** `cf38ecc9be3937e85faaad146e30b7caab3fefff`  
 **Status:** Remediation commits are on the PR branch. CI and live-host validation are not complete. Do not merge or release on this report alone.
 
 ## 1. Scope and confidence
@@ -17,7 +17,7 @@ No physical Android device, desktop CUA host, Screen Relay host, ARTEMIS MCP ser
 
 | Priority | Finding | Remediation on this branch | Remaining verification |
 |---|---|---|---|
-| High | The standalone CUA desktop tool trusted a model-supplied `confirmed: true` flag for consequential actions. A tool argument is not proof of user consent. | Removed the flag from the public schema. Consequential actions now invoke the real `ask_user` approval tool immediately before dispatch; missing or declined approval blocks execution. The Gateway tool factory now supplies the approval tool. | Run CUA tests and verify the actual channel's approval round-trip. |
+| High | The standalone CUA desktop tool and lower-level Android `mobile_ui` tool trusted model-supplied `confirmed: true` flags. A tool argument is not proof of user consent. | Removed the public flags. CUA consequential actions now invoke the real `ask_user` tool immediately before dispatch. Android state-changing actions can execute only through the private human-approved path used by `android_ui_step`; direct calls fail closed. | Run CUA/Android tests and verify both actual approval round-trips. |
 | High | Android accessibility snapshots primarily redacted password-style fields. Payment, bank, card and recovery fields could remain visible when their hints or resource IDs identified them. | Added contextual sensitive-field detection to snapshot redaction and the action executor; expanded underscore/hyphen/space variants and added tests for card, recovery and bank fields. | Run third-party Android unit tests and inspect representative app trees on a test device. |
 | High | Generic desktop typing could target the current keyboard focus without a verified element reference, making it impossible to establish that the field was safe. | Desktop goal typing now requires a fresh, verified, non-sensitive target. Unknown-focus and sensitive fields fail closed. CUA MCP `type_text` and `set_value` now require a verified element token and safe label. | Run desktop/CUA tests and validate supported host drivers. |
 | High | Screen Relay remote control could be configured without an access token, and the adapter accepted plain HTTP for non-loopback hosts. | Control now requires a token; remote hosts require HTTPS, with HTTP restricted to loopback. The viewer may remain read-only without a token. | Run Screen Relay tests and verify host authentication, CORS and allowed-origin enforcement. |
