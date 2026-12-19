@@ -64,6 +64,7 @@ jobs:
           node scripts/run-oxlint.mjs
           --openclaw-focused-config
           src/sedance/mcp-ecosystem/artemis-profile.ts
+          src/agents/agent-bundle-mcp-runtime.ts
           src/sedance/mcp-ecosystem/artemis-profile.test.ts
           src/sedance/mcp-ecosystem/artemis-task-contract.ts
           src/sedance/mcp-ecosystem/artemis-task-contract.test.ts
