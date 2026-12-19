@@ -526,7 +526,7 @@ function* createOpenClawToolsSteps(
           nodesTool,
           ...(mobileUiTool ? [mobileUiTool] : []),
           ...(androidUiStepTool ? [androidUiStepTool] : []),
-          createCuaDesktopTool({ registerRunCleanup: options?.registerRunCleanup }),
+          createCuaDesktopTool({ registerRunCleanup: options?.registerRunCleanup, askUserTool: androidAskUserTool }),
           ...(options?.modelHasVision === false || options?.computerTransport === null
             ? [null]
             : (() => {
