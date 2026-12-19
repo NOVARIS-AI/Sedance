@@ -29,6 +29,8 @@ const NSL1_FRAME = 1;
 const NSL1_ACK = 2;
 const INPUT_RECORD_BYTES = 16;
 const MAX_INPUT_RECORDS = 256;
+const MAX_FRAME_BYTES = 8 * 1024 * 1024;
+const MAX_FRAME_PIXELS = 16_777_216;
 
 type RelaySocket = {
   binaryType: string;
@@ -66,11 +68,21 @@ function normalizedBaseUrl(raw: string): URL {
   if (url.protocol !== "http:" && url.protocol !== "https:") {
     throw new Error("Screen Relay baseUrl must use HTTP or HTTPS");
   }
+  const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname.toLowerCase());
+  if (url.protocol === "http:" && !loopback) {
+    throw new Error("Screen Relay requires HTTPS for non-loopback hosts");
+  }
   if (url.username || url.password || url.search || url.hash) {
     throw new Error("Screen Relay baseUrl must not contain credentials, query, or fragment");
   }
   url.pathname = url.pathname.replace(/\/$/, "");
   return url;
+}
+
+function validateRelayToken(token?: string): void {
+  if (token && !/^[A-Za-z0-9._~-]{1,512}$/.test(token)) {
+    throw new Error("Screen Relay token contains unsupported characters");
+  }
 }
 
 function asBytes(value: unknown): Uint8Array | undefined {
@@ -82,7 +94,8 @@ function asBytes(value: unknown): Uint8Array | undefined {
 }
 
 export function parseScreenRelayFrameMessage(message: Uint8Array): ParsedScreenRelayFrame | null {
-  if (message.byteLength < NSL1_HEADER_BYTES + 12) return null;
+  if (message.byteLength < NSL1_HEADER_BYTES + 12 ||
+      message.byteLength > NSL1_HEADER_BYTES + 12 + MAX_FRAME_BYTES) return null;
   if (
     message[0] !== 0x4e || message[1] !== 0x53 ||
     message[2] !== 0x4c || message[3] !== 0x31 ||
@@ -100,8 +113,12 @@ export function parseScreenRelayFrameMessage(message: Uint8Array): ParsedScreenR
   const width = view.getUint16(NSL1_HEADER_BYTES, false);
   const height = view.getUint16(NSL1_HEADER_BYTES + 2, false);
   const captureTimeUs = view.getBigUint64(NSL1_HEADER_BYTES + 4, false);
+  if (
+    width === 0 || height === 0 || width * height > MAX_FRAME_PIXELS ||
+    captureTimeUs > BigInt(Number.MAX_SAFE_INTEGER) * 1000n
+  ) return null;
   const data = message.slice(NSL1_HEADER_BYTES + 12);
-  if (width === 0 || height === 0 || data.byteLength === 0) return null;
+  if (data.byteLength === 0) return null;
 
   return {
     generation,
@@ -128,6 +145,7 @@ export function createScreenRelayRealtimeSource(
   options: ScreenRelayAdapterOptions,
 ): ComputerRealtimeSource {
   const base = normalizedBaseUrl(options.baseUrl);
+  validateRelayToken(options.token);
   const listeners = new Set<(frame: ComputerFrame) => void>();
   let socket: RelaySocket | undefined;
 
@@ -312,12 +330,16 @@ export function createScreenRelayActionExecutor(
   options: ScreenRelayAdapterOptions,
 ): ComputerActionExecutor {
   const base = normalizedBaseUrl(options.baseUrl);
+  validateRelayToken(options.token);
   const fetchImpl = options.fetchImpl ?? fetch;
 
   return {
     async execute(action: ComputerAction, signal: AbortSignal): Promise<ComputerActionResult> {
       try {
         signal.throwIfAborted();
+        if (!options.token?.trim()) {
+          return { status: "denied", message: "Screen Relay desktop control requires an access token" };
+        }
         const records = recordsForAction(action);
         if (records.length === 0) return { status: "completed", message: "No input was necessary" };
         for (let offset = 0; offset < records.length; offset += MAX_INPUT_RECORDS) {
