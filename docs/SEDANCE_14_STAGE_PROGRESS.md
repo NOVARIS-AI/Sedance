@@ -70,7 +70,7 @@
 - New source files were written to and read back from the sprint branch.
 - The first focused Node CI attempt exposed a test-runner configuration issue: the unit config intentionally excludes `src/agents/**`; the workflow now uses the root Vitest config for those tests.
 - A previous ARTEMIS workflow attempt was cancelled (run 50428116544); no green result is claimed.
-- The new desktop/Android baseline workflow has been added, but its run has not yet been observed; do not mark checks green until all steps pass.
+- Desktop/Android baseline run 50430858142 failed in the computer-goal test because its mocked runtime completion returned a string instead of the documented `{ text }` result shape. The test mocks have now been corrected, the approval option type has been declared, and an explicit-approval success test has been added; a fresh CI result is not yet visible, so no green result is claimed.
 - Device-level tests remain pending.
 - No external ARTEMIS MCP server has been installed, authenticated or live-probed in this sprint segment. Stage 15 has code and task contracts, but is not activated.
 - No Android device or desktop host was connected for end-to-end validation.
@@ -84,6 +84,6 @@ Work proceeds across all 15 stages in parallel where dependencies allow; Stage 1
 2. **Stage 9 / Android validation:** Run supervised-step tests and validate approval, decline, timeout and disconnect behavior on a paired test device/emulator; complete the Play policy/disclosure review. Do not add an autonomous multi-step AI loop over Android Accessibility.
 3. **Stages 7, 10 and 11 / live MCP validation:** Install and live-probe Playwright, GitHub, Cloudflare and Context7 on a controlled Gateway host; Figma remains blocked until provider approval.
 4. **Stages 12 and 13 / runtime completion:** Add durable workflow persistence/worker leases and actual WebRTC capture/transport adapters.
-5. **Stage 8 / desktop completion:** Close screenshot-planning and sensitive-action approval gaps, then run end-to-end tests.
+5. **Stage 8 / desktop completion:** Add screenshot-image reasoning and drag/navigation support where the host advertises them, then run end-to-end tests. Sensitive clicks and destructive shortcuts now have an explicit approval prompt; detected sensitive fields remain blocked.
 6. **Stage 15 / ARTEMIS integration:** The Gateway dispatch boundary enforces a fail-closed guard for calls requiring approval, and typed task/result contracts are present. Next wire the interactive Gateway approval UX to this guard, re-review the pinned upstream revision, validate live MCP schemas on a controlled Gateway host, then test against a dedicated emulator. Keep the profile disabled until those gates pass. Do not clone/fork unless a documented MCP limitation justifies it and that change is separately approved.
 7. **Basic device-control milestone:** Desktop `computer_goal` supports a bounded observe-plan-act-verify loop for click, type, key, scroll and wait; sensitive clicks and destructive shortcuts now use the explicit `ask_user` prompt, and detected sensitive fields are blocked. Android `android_ui_step` supports one user-approved semantic action per turn. The quickstart and CI workflow cover this first milestone. Neither path has been validated on the user's actual desktop/phone yet.
