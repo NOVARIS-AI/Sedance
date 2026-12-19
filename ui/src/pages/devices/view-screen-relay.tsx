@@ -41,6 +41,10 @@ function validateBaseUrl(value: string): URL {
   if (url.protocol !== "https:" && url.protocol !== "http:") {
     throw new Error("Use an HTTP or HTTPS Screen Relay address.");
   }
+  const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname.toLowerCase());
+  if (url.protocol === "http:" && !loopback) {
+    throw new Error("Use HTTPS for Screen Relay hosts outside this device.");
+  }
   if (url.username || url.password || url.search || url.hash) {
     throw new Error("Remove credentials, query parameters and fragments from the address.");
   }
@@ -167,6 +171,10 @@ export function ScreenRelayLiveView() {
       active.addEventListener("message", (event) => {
         if (socket !== active || !(event.data instanceof ArrayBuffer)) return;
         const bytes = new Uint8Array(event.data);
+        if (bytes.byteLength > MAX_PENDING_BYTES + HEADER_BYTES + 12) {
+          disconnect("The desktop stream frame exceeded the maximum accepted size.");
+          return;
+        }
         if (bytes.byteLength < HEADER_BYTES ||
           bytes[0] !== 0x4e || bytes[1] !== 0x53 || bytes[2] !== 0x4c || bytes[3] !== 0x31 ||
           bytes[4] !== 1) {
@@ -194,7 +202,7 @@ export function ScreenRelayLiveView() {
         const captureUs = view.getBigUint64(HEADER_BYTES + 4, false);
         const data = bytes.subarray(HEADER_BYTES + 12);
         const keyframe = (flags & 1) !== 0;
-        if (!width || !height || !data.byteLength || width > 16384 || height > 16384) {
+        if (!width || !height || !data.byteLength || width > 8192 || height > 8192 || width * height > 16_777_216) {
           disconnect("The desktop stream reported invalid frame dimensions.");
           return;
         }
