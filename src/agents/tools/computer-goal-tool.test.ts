@@ -111,10 +111,14 @@ describe("computer_goal tool", () => {
         details: { status: "answered", answers: { answers: { desktop_action: ["Cancel this action"] } } },
       }),
     };
+    const replies = [
+      '{"action":{"kind":"click","ref":"element-delete"}}',
+      '{"action":{"kind":"fail","reason":"User declined the sensitive action."}}',
+    ];
     const tool = createComputerGoalTool({
       computerTool: computerTool as never,
       askUserTool: askUserTool as never,
-      resolveComplete: async () => async () => ({ text: '{"action":{"kind":"click","ref":"element-delete"}}' }),
+      resolveComplete: async () => async () => ({ text: replies.shift() ?? '{"action":{"kind":"fail","reason":"No further action."}}' }),
     });
     const execute = (tool as unknown as {
       execute: (id: string, args: unknown) => Promise<AgentToolResult<unknown>>;
