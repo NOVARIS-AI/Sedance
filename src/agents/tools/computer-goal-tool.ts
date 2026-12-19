@@ -139,38 +139,11 @@ export function createComputerGoalTool(options: {
           const target = elementRef
             ? observedElements.find((element) => (element.elementRef ?? element.ref) === elementRef)
             : undefined;
-          const targetLabel = [target?.label, target?.text, target?.contentDescription, target?.viewId, target?.role]
+          const targetLabel = [target?.label, target?.text, target?.contentDescription, target?.viewId, target?.role, target?.value]
             .filter((value): value is string => typeof value === "string")
             .join(" ");
-          const isSensitiveClick = params.action === "click" && SENSITIVE_TARGET.test(targetLabel);
-          const isSensitiveShortcut =
-            params.action === "key" && typeof params.keys === "string" && SENSITIVE_SHORTCUT.test(params.keys);
           if (params.action === "type" && (!elementRef || !target || SENSITIVE_FIELD.test(targetLabel))) {
-            throw new Error("Typing into a password, verification, payment or other sensitive field is blocked by the generic desktop goal tool.");
-          }
-          if (isSensitiveClick || isSensitiveShortcut) {
-            if (!options.askUserTool) {
-              throw new Error("Sensitive desktop action blocked: an interactive approval prompt is unavailable.");
-            }
-            const approval = await options.askUserTool.execute(
-              `${toolCallId}:approval:${String(params.action)}`,
-              {
-                timeoutSeconds: 300,
-                questions: [{
-                  id: "desktop_action",
-                  header: "Desktop action",
-                  question: `Review this action before it runs.\n\nWindow: ${windowRef}\nTarget: ${targetLabel || "keyboard shortcut"}\nAction: ${JSON.stringify(params)}\n\nApprove only if this is exactly what you intended.`,
-                  options: [
-                    { label: "Approve this desktop action" },
-                    { label: "Cancel this action" },
-                  ],
-                }],
-              },
-              signal,
-            );
-            if (!approvalSelected(approval)) {
-              throw new Error("Sensitive desktop action was not approved. No action was executed.");
-            }
+            throw new Error("Typing requires a verified non-sensitive desktop field. Password, verification, payment, and unknown-focus fields are blocked.");
           }
           const action = params.action;
           if (action === "click") { return await callComputer({ action: "left_click", windowRef, elementRef: params.elementRef, ...(currentObservationId ? { observationId: currentObservationId } : {}) }); }
@@ -186,6 +159,30 @@ export function createComputerGoalTool(options: {
           perceiver: adapters.perceiver,
           executor: adapters.executor,
           complete: bindRuntimeLlm(complete, signal),
+          approve: async (action, observation) => {
+            if (!options.askUserTool) return false;
+            const target = action.kind === "click"
+              ? observation.elements.find((element) => element.ref === action.ref)
+              : undefined;
+            const targetLabel = target?.label ?? "keyboard or desktop action";
+            const approval = await options.askUserTool.execute(
+              \`${toolCallId}:approval:${String(action.kind)}\`,
+              {
+                timeoutSeconds: 300,
+                questions: [{
+                  id: "desktop_action",
+                  header: "Desktop action",
+                  question: \`Review this action before it runs.\\n\\nWindow: ${windowRef}\\nTarget: ${targetLabel}\\nAction: ${JSON.stringify(action)}\\n\\nApprove only if this is exactly what you intended.\`,
+                  options: [
+                    { label: "Approve this desktop action" },
+                    { label: "Cancel this action" },
+                  ],
+                }],
+              },
+              signal,
+            );
+            return approvalSelected(approval);
+          },
           maxSteps: args.maxSteps,
           signal,
         });
