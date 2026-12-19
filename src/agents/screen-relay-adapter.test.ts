@@ -90,6 +90,27 @@ describe("Screen Relay adapter", () => {
     expect(socket.closed).toBe(true);
   });
 
+  it("requires HTTPS for non-loopback hosts and an access token for control", async () => {
+    expect(() => createScreenRelayRealtimeSource({ baseUrl: "http://relay.example" })).toThrow(/requires HTTPS/i);
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ applied: 3 }), { status: 200 })) as unknown as typeof fetch;
+    const executor = createScreenRelayActionExecutor({ baseUrl: "https://relay.example", fetchImpl });
+    const result = await executor.execute(
+      { id: "no-token", kind: "click", payload: { x: 0.5, y: 0.5 } },
+      new AbortController().signal,
+    );
+    expect(result.status).toBe("denied");
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("rejects oversized and implausibly large desktop frames", () => {
+    const oversized = new Uint8Array(20 + 12 + 8 * 1024 * 1024 + 1);
+    expect(parseScreenRelayFrameMessage(oversized)).toBeNull();
+    const hugeDimensions = relayFrame();
+    new DataView(hugeDimensions.buffer).setUint16(20, 8192, false);
+    new DataView(hugeDimensions.buffer).setUint16(22, 8192, false);
+    expect(parseScreenRelayFrameMessage(hugeDimensions)).toBeNull();
+  });
+
   it("encodes only complete 16-byte input records", () => {
     expect(encodeScreenRelayInputRecords([new Uint8Array(16)])).toHaveLength(16);
     expect(() => encodeScreenRelayInputRecords([])).toThrow(/1\.\.256/);
@@ -125,6 +146,7 @@ describe("Screen Relay adapter", () => {
     ) as unknown as typeof fetch;
     const executor = createScreenRelayActionExecutor({
       baseUrl: "http://127.0.0.1:8080",
+      token: "private-token",
       fetchImpl,
     });
 
