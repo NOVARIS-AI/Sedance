@@ -90,11 +90,14 @@ class AccessibilitySnapshotterTest {
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD,
       ),
     )
+    assertTrue(shouldRedactText(isPassword = false, isEditable = true, inputType = InputType.TYPE_CLASS_TEXT))
+    assertTrue(shouldRedactText(isPassword = false, isEditable = true, inputType = InputType.TYPE_CLASS_TEXT, fieldContext = "editText"))
     assertFalse(
       shouldRedactText(
         isPassword = false,
         isEditable = true,
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_NORMAL,
+        fieldContext = "search_query",
       ),
     )
     assertTrue(shouldRedactText(isPassword = false, isEditable = true, inputType = InputType.TYPE_CLASS_NUMBER, fieldContext = "card_number"))
@@ -190,6 +193,7 @@ class AccessibilitySnapshotterTest {
 
     assertEquals("[redacted]", result.nodes.single().text)
     assertEquals("[redacted]", result.nodes.single().contentDescription)
+    assertTrue(result.nodes.single().sensitive)
     assertEquals("example:id/password", result.nodes.single().viewId)
     assertEquals("text_field", result.nodes.single().role)
     assertEquals(Rect(0, 0, 10, 10), result.nodes.single().boundsInScreen)
