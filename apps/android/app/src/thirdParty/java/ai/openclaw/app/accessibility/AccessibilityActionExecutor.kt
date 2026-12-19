@@ -287,7 +287,7 @@ class AccessibilityActionExecutor internal constructor(
     if (!runCatching { node.refresh() }.getOrDefault(false)) {
       return ActionResult(ActionOutcomeCode.TargetNotFound, "Node $ref is no longer available")
     }
-    val fieldContext = listOf(node.hintText?.toString(), node.contentDescription?.toString(), node.viewIdResourceName).filterNotNull().joinToString(" ")
+    val fieldContext = listOf(node.hintText?.toString(), node.contentDescription?.toString(), node.viewIdResourceName?.substringAfterLast('/')).filterNotNull().joinToString(" ")
     if (actionId == AccessibilityNodeInfo.ACTION_SET_TEXT && shouldRedactText(node.isPassword, node.isEditable, node.inputType, fieldContext)) {
       return ActionResult(ActionOutcomeCode.SecureContent, "Text entry into sensitive fields is refused")
     }
