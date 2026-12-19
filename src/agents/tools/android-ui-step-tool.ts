@@ -59,12 +59,12 @@ function record(value: unknown): Record<string, unknown> | undefined {
 
 function detailsOf(result: Awaited<ReturnType<ExecutableTool["execute"]>>): Record<string, unknown> {
   const details = record(result.details);
-  if (details) return details;
+  if (details) { return details; }
   for (const block of result.content ?? []) {
-    if (block.type !== "text" || typeof block.text !== "string") continue;
+    if (block.type !== "text" || typeof block.text !== "string") { continue; }
     try {
       const parsed = record(JSON.parse(block.text));
-      if (parsed) return parsed;
+      if (parsed) { return parsed; }
     } catch {
       // A human-readable tool result is not a structured snapshot.
     }
@@ -75,7 +75,7 @@ function detailsOf(result: Awaited<ReturnType<ExecutableTool["execute"]>>): Reco
 function targetLabel(node: Record<string, unknown>): string {
   for (const key of ["text", "contentDescription", "role", "viewId", "ref"]) {
     const value = node[key];
-    if (typeof value === "string" && value.trim()) return value.trim();
+    if (typeof value === "string" && value.trim()) { return value.trim(); }
   }
   return "unnamed control";
 }
@@ -127,15 +127,15 @@ export function createAndroidUiStepTool(options: {
       const snapshot = detailsOf(observed);
       const snapshotId = typeof snapshot.snapshotId === "string" ? snapshot.snapshotId : undefined;
       const nodes = Array.isArray(snapshot.nodes) ? snapshot.nodes.map(record).filter(Boolean) as Record<string, unknown>[] : [];
-      if (!snapshotId) return textResult("Android did not return a valid fresh snapshot. No action was taken.");
+      if (!snapshotId) { return textResult("Android did not return a valid fresh snapshot. No action was taken."); }
 
       const action = args.action;
       let target: Record<string, unknown> | undefined;
       if ("ref" in action && typeof action.ref === "string") {
         target = nodes.find((node) => node.ref === action.ref);
-        if (!target) return jsonResult({ status: "blocked", reason: "target_not_in_fresh_snapshot", snapshotId });
+        if (!target) { return jsonResult({ status: "blocked", reason: "target_not_in_fresh_snapshot", snapshotId }); }
         const flags = record(target.flags) ?? {};
-        if (flags.enabled !== true) return jsonResult({ status: "blocked", reason: "target_disabled", target: targetLabel(target) });
+        if (flags.enabled !== true) { return jsonResult({ status: "blocked", reason: "target_disabled", target: targetLabel(target) }); }
         if (action.type === "activate" && flags.clickable !== true) {
           return jsonResult({ status: "blocked", reason: "target_not_clickable", target: targetLabel(target) });
         }
