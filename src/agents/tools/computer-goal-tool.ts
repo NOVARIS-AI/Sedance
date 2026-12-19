@@ -186,6 +186,9 @@ export function createComputerGoalTool(options: {
           perceiver: adapters.perceiver,
           executor: adapters.executor,
           complete: bindRuntimeLlm(complete, signal),
+          // runComputerGoal's outer approval gate must allow the adapter to
+          // present the real interactive prompt immediately before dispatch.
+          approve: async () => true,
           maxSteps: args.maxSteps,
           signal,
         });
