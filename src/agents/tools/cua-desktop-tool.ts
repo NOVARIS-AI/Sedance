@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { randomUUID } from "node:crypto";
 import { Type } from "typebox";
 import type { AgentToolResult } from "../runtime/index.js";
 import { type AnyAgentTool, readToolStringParam, ToolInputError } from "./common.js";
@@ -288,7 +289,7 @@ export function createCuaDesktopTool(options: CuaDesktopToolOptions = {}): AnyAg
             };
           }
           const approval = await options.askUserTool.execute(
-            `cua-desktop-approval:${crypto.randomUUID()}`,
+            `cua-desktop-approval:${randomUUID()}`,
             {
               timeoutSeconds: 300,
               questions: [{
