@@ -142,6 +142,10 @@ export function ScreenRelayLiveView() {
     try {
       const base = validateBaseUrl(baseUrl().trim());
       const credential = token().trim();
+      const isLoopback = ["localhost", "127.0.0.1", "[::1]"].includes(validateBaseUrl(baseUrl().trim()).hostname.toLowerCase());
+      if (!isLoopback && !credential) {
+        throw new Error("Remote Screen Relay viewing requires an access token.");
+      }
       if (credential && !/^[A-Za-z0-9._~-]{1,512}$/.test(credential)) {
         throw new Error("The access token contains unsupported characters.");
       }
@@ -417,7 +421,7 @@ export function ScreenRelayLiveView() {
             />
           </label>
           <label class="settings-row">
-            <span>Access token or watch-grant token</span>
+            <span>Access token or watch-grant token (required for remote hosts)</span>
             <input
               class="text-input"
               type="password"
@@ -425,7 +429,7 @@ export function ScreenRelayLiveView() {
               onInput={(event) => setToken(event.currentTarget.value)}
               autocomplete="off"
               spellcheck={false}
-              placeholder="Kept in memory only"
+              placeholder="Required remotely; kept in memory only"
               disabled={connected()}
             />
           </label>
