@@ -29,7 +29,7 @@ describe("computer_goal tool", () => {
     };
     const tool = createComputerGoalTool({
       computerTool: computerTool as never,
-      resolveComplete: async () => async () => '{"action":{"kind":"done","summary":"done"}}',
+      resolveComplete: async () => async () => ({ text: '{"action":{"kind":"done","summary":"done"}}' }),
     });
     const execute = (tool as unknown as {
       execute: (id: string, args: unknown) => Promise<AgentToolResult<unknown>>;
@@ -70,7 +70,7 @@ describe("computer_goal tool", () => {
     ];
     const tool = createComputerGoalTool({
       computerTool: computerTool as never,
-      resolveComplete: async () => async () => replies.shift() ?? "",
+      resolveComplete: async () => async () => ({ text: replies.shift() ?? "" }),
     });
     const execute = (tool as unknown as {
       execute: (id: string, args: unknown) => Promise<AgentToolResult<unknown>>;
@@ -114,7 +114,7 @@ describe("computer_goal tool", () => {
     const tool = createComputerGoalTool({
       computerTool: computerTool as never,
       askUserTool: askUserTool as never,
-      resolveComplete: async () => async () => '{"action":{"kind":"click","ref":"element-delete"}}',
+      resolveComplete: async () => async () => ({ text: '{"action":{"kind":"click","ref":"element-delete"}}' }),
     });
     const execute = (tool as unknown as {
       execute: (id: string, args: unknown) => Promise<AgentToolResult<unknown>>;
