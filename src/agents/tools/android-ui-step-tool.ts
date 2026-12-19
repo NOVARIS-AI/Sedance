@@ -148,6 +148,9 @@ export function createAndroidUiStepTool(options: {
         const context = [target.text, target.contentDescription, target.viewId, target.role]
           .filter((value): value is string => typeof value === "string")
           .join(" ");
+        if (action.type === "set_text" && target.sensitive === true) {
+          return textResult("Refused: this Android field is sensitive or lacks a verifiable field label. No text was entered.");
+        }
         if (action.type === "set_text" && SENSITIVE_FIELD.test(context)) {
           return jsonResult({
             status: "blocked",
