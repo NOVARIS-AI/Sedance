@@ -159,7 +159,9 @@ export function normalizeArtemisMcpTool(
   tool: McpToolDefinitionLike,
 ): SedanceCapabilityDescriptor | undefined {
   const policy = getArtemisToolPolicy(tool.name);
-  if (!policy) return undefined;
+  if (!policy) {
+    return undefined;
+  }
   const descriptor = normalizeMcpToolDescriptor("artemis", tool);
   return {
     ...descriptor,
