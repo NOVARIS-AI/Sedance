@@ -1221,3 +1221,26 @@ describe("chat subscribe/unsubscribe events", () => {
     expect(nodeSubscribe).not.toHaveBeenCalled();
   });
 });
+
+describe("Live View status events", () => {
+  it("broadcasts start and stop to the paired device viewer", async () => {
+    const broadcast = vi.fn();
+    const { emit } = nodeFixture("node-live", { broadcast });
+    const connection = { connId: "conn-live" };
+    await emit("node.liveview.status", { state: "started", transport: "jpeg-base64" }, connection);
+    await emit("node.liveview.status", { state: "stopped" }, connection);
+    expect(broadcast).toHaveBeenNthCalledWith(
+      1,
+      "node.liveview.status",
+      { nodeId: "node-live", state: "started" },
+      { dropIfSlow: true, sessionKeys: ["node-node-live"] },
+    );
+    expect(broadcast).toHaveBeenNthCalledWith(
+      2,
+      "node.liveview.status",
+      { nodeId: "node-live", state: "stopped" },
+      { dropIfSlow: true, sessionKeys: ["node-node-live"] },
+    );
+  });
+});
+
