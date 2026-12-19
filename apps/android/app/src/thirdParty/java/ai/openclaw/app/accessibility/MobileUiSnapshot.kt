@@ -24,4 +24,5 @@ data class MobileUiNode(
   val enabled: Boolean,
   val focused: Boolean,
   val actions: List<String>,
+  val sensitive: Boolean = false,
 )
