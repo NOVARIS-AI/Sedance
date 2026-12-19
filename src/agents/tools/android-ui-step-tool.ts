@@ -116,7 +116,7 @@ export function createAndroidUiStepTool(options: {
       signal?.throwIfAborted();
       const args = raw as { node?: string; action: Action };
       if (!args?.action || typeof args.action !== "object") {
-        return textResult("A single Android action is required.");
+        return textResult("A single Android action is required.", { status: "failed", reason: "missing_action" });
       }
 
       const observed = await options.mobileUiTool.execute(
@@ -127,7 +127,7 @@ export function createAndroidUiStepTool(options: {
       const snapshot = detailsOf(observed);
       const snapshotId = typeof snapshot.snapshotId === "string" ? snapshot.snapshotId : undefined;
       const nodes = Array.isArray(snapshot.nodes) ? snapshot.nodes.map(record).filter(Boolean) as Record<string, unknown>[] : [];
-      if (!snapshotId) { return textResult("Android did not return a valid fresh snapshot. No action was taken."); }
+      if (!snapshotId) { return textResult("Android did not return a valid fresh snapshot. No action was taken.", { status: "blocked", reason: "invalid_snapshot" }); }
 
       const action = args.action;
       let target: Record<string, unknown> | undefined;
@@ -194,7 +194,7 @@ export function createAndroidUiStepTool(options: {
         { type: "wait", ms: action.ms ?? 0 };
 
       if (!options.mobileUiTool.executeWithHumanApproval) {
-        return textResult("Android human-approval execution is not enabled. No action was taken.");
+        return textResult("Android human-approval execution is not enabled. No action was taken.", { status: "blocked", reason: "approval_execution_unavailable" });
       }
       const executed = await options.mobileUiTool.executeWithHumanApproval(
         `${toolCallId}:act`,
