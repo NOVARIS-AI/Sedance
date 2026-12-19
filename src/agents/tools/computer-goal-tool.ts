@@ -158,7 +158,7 @@ export function createComputerGoalTool(options: {
                 questions: [{
                   id: "desktop_action",
                   header: "Desktop action",
-                  question: `Review this action before it runs.\\n\\nWindow: ${windowRef}\\nTarget: ${targetLabel || "keyboard shortcut"}\\nAction: ${JSON.stringify(params)}\\n\\nApprove only if this is exactly what you intended.`,
+                  question: `Review this action before it runs.\n\nWindow: ${windowRef}\nTarget: ${targetLabel || "keyboard shortcut"}\nAction: ${JSON.stringify(params)}\n\nApprove only if this is exactly what you intended.`,
                   options: [
                     { label: "Approve this desktop action" },
                     { label: "Cancel this action" },
