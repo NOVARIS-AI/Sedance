@@ -1568,6 +1568,11 @@ private fun PhoneCapabilitiesScreen(
         style = ClawTheme.type.caption,
         color = ClawTheme.colors.textMuted,
       )
+      Text(
+        text = nativeString("Live screen frames go to your paired Gateway only after you approve Gateway sharing. When screen understanding is enabled, sampled frames may also be processed by your configured image-understanding provider. The capture service does not save recordings."),
+        style = ClawTheme.type.caption,
+        color = ClawTheme.colors.textMuted,
+      )
       if (liveViewActive) {
         Text(text = nativeString("Screen sharing is active."), style = ClawTheme.type.body, color = ClawTheme.colors.text)
         Text(
