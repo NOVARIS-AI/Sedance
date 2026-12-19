@@ -11,6 +11,25 @@ type ComputerTool = AnyAgentTool & {
   execute: (toolCallId: string, params: unknown, signal?: AbortSignal) => Promise<AgentToolResult<unknown>>;
 };
 type CompleteResolver = (signal?: AbortSignal) => Promise<RuntimeComplete | undefined>;
+type AskUserTool = ComputerTool;
+
+const SENSITIVE_TARGET = /\b(send|delete|remove|erase|pay|purchase|buy|order|transfer|submit|confirm|uninstall|sign out|log out|post|publish)\b/i;
+const SENSITIVE_SHORTCUT = /\b(ctrl|control|cmd|command|alt)\s*\+\s*(delete|backspace|w|q)\b/i;
+const SENSITIVE_FIELD = /password|passcode|pin|one[- ]time|otp|verification|security code|recovery code|cvv|card number|bank account/i;
+
+function approvalSelected(result: AgentToolResult<unknown>): boolean {
+  const details = result.details && typeof result.details === "object" ? result.details as Record<string, unknown> : {};
+  let value: Record<string, unknown> = details;
+  if (Object.keys(value).length === 0) {
+    for (const block of result.content) {
+      if (block.type !== "text") continue;
+      try { const parsed: unknown = JSON.parse(block.text); if (parsed && typeof parsed === "object") value = parsed as Record<string, unknown>; } catch { /* not structured */ }
+    }
+  }
+  const answers = value.answers && typeof value.answers === "object" ? value.answers as Record<string, unknown> : {};
+  const answerMap = answers.answers && typeof answers.answers === "object" ? answers.answers as Record<string, unknown> : {};
+  return value.status === "answered" && Array.isArray(answerMap.desktop_action) && answerMap.desktop_action[0] === "Approve this desktop action";
+}
 
 function readTextResult(result: AgentToolResult<unknown>): Record<string, unknown> {
   // computer-tool projects the raw ComputerActResult into details.result and may
