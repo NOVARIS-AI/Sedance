@@ -254,7 +254,7 @@ it("scopes act idempotency keys to the assistant response while preserving repla
     const tool = createMobileUiTool({ idempotencyScope: "run-1", requireHumanApproval: true });
     const observed = await tool.execute("observe", { action: "observe" });
     const snapshotId = (observed.details as { snapshotId: string }).snapshotId;
-    const input = { ...activation, snapshotId, confirmed: true };
+    const input = { ...activation, snapshotId };
     const toolCall = {
       type: "toolCall" as const,
       id: "mobile_0",
