@@ -15,14 +15,14 @@
 | 05. Capability normalization | Initial implementation complete | `capability-contract.ts` plus unit tests |
 | 06. Permission integration | Enforcement map documented | `docs/SEDANCE_STAGE_6_PERMISSION_INTEGRATION.md`; runtime integration and tests remain |
 | 07. Browser vertical slice | Initial implementation complete; live probe pending | Existing managed browser reused; opt-in Playwright MCP profile and tests added; see `docs/SEDANCE_STAGE_7_BROWSER_VERTICAL_SLICE.md` |
-| 08. Desktop vertical slice | Implementation integrated; host validation pending | Ported goal loop onto newer base, registered `computer_goal`, wired active LLM runtime, added cancellation and window/fresh-ref tests; see `docs/SEDANCE_STAGE_8_DESKTOP_VERTICAL_SLICE.md` |
-| 09. Mobile vertical slice | Supervised single-action implementation complete; device/policy validation pending | `android_ui_step` reuses `mobile_ui`, allows one action per turn, requires a real `ask_user` approval, checks fresh semantic targets and blocks generic sensitive-field entry; supervised sessions reject direct model-issued `mobile_ui` acts even when `confirmed: true`, exposing only a private post-approval dispatch path; autonomous Android goal loops are intentionally excluded under Google Play Accessibility policy; see `docs/SEDANCE_STAGE_9_ANDROID_SUPERVISED_CONTROL.md` |
+| 08. Desktop vertical slice | Basic goal loop integrated; host validation pending | Ported goal loop onto newer base, registered `computer_goal`, wired active LLM runtime, added cancellation and window/fresh-ref tests; see `docs/SEDANCE_STAGE_8_DESKTOP_VERTICAL_SLICE.md` |
+| 09. Mobile vertical slice | Supervised single-action baseline integrated; device/policy validation pending | `android_ui_step` reuses `mobile_ui`, allows one action per turn, requires a real `ask_user` approval, checks fresh semantic targets and blocks generic sensitive-field entry; supervised sessions reject direct model-issued `mobile_ui` acts even when `confirmed: true`, exposing only a private post-approval dispatch path; autonomous Android goal loops are intentionally excluded under Google Play Accessibility policy; see `docs/SEDANCE_STAGE_9_ANDROID_SUPERVISED_CONTROL.md` |
 | 10. Developer and cloud integrations | Initial profiles implemented; live auth pending | GitHub official MCP read-only Docker profile and Cloudflare API remote OAuth profile; see Stage 10 docs |
 | 11. Productivity, design and research | Initial profiles/catalogue implemented; provider gates pending | Context7 OAuth, Figma disabled provider-gated profile, Google Workspace endpoint catalogue; see Stage 11 docs |
 | 12. SEDANCE Live foundations | State-machine foundation implemented; media transport pending | Consent, pause/resume, interruption and stop controller with tests; WebRTC host adapters remain |
 | 13. Workflow, verification and recovery | In-memory workflow controller implemented; persistence pending | Approval, idempotency-aware retries, cancellation and event log; see Stage 13 docs |
 | 14. Release-candidate QA | Initial schema gate authored; full QA pending | MCP profile schema-validation tests added; test execution, type checks and device/provider validation remain |
-| 15. ARTEMIS Android execution MCP | **Initial code slice committed; activation and live validation pending** | Disabled-by-default local stdio profile, explicit host path, five-tool allowlist, conservative tool policy metadata, catalogue entry and focused tests; Gateway enforcement, typed task lifecycle, upstream pin/schema probe and emulator validation remain; see `docs/SEDANCE_STAGE_15_ARTEMIS_MCP_INTEGRATION.md` |
+| 15. ARTEMIS Android execution MCP | **Opt-in integration slice committed; activation blocked pending approval bridge and live validation** | Disabled-by-default local stdio profile, explicit host path/device targeting, five-tool allowlist, Gateway fail-closed dispatch guard, typed task contracts and focused tests; live MCP schema/host/emulator validation remains; see `docs/SEDANCE_STAGE_15_ARTEMIS_MCP_INTEGRATION.md` |
 
 ## Commits in this implementation segment
 
@@ -61,15 +61,18 @@
 - `src/sedance/mcp-ecosystem/artemis-task-contract.ts` and `.test.ts` — validates explicit device targeting, run/manage task arguments, asynchronous receipts and terminal states; profile also defaults Codex approval to prompt.
 - `.github/workflows/sedance-artemis-mcp.yml` — adds focused ARTEMIS contract tests, lint and root type-check on the sprint branch/PR.
 - `src/sedance/mcp-ecosystem/catalog.ts` — registers Google ARTEMIS as an Android MCP candidate.
-- `docs/SEDANCE_STAGE_15_ARTEMIS_MCP_INTEGRATION.md` — records the implemented profile slice and the remaining runtime, enforcement, upstream review and device-validation gates.
+- `docs/SEDANCE_STAGE_15_ARTEMIS_MCP_INTEGRATION.md` — records the implemented profile/task-contract slice and the remaining approval UX, upstream review and device-validation gates.
+- `docs/SEDANCE_BASIC_DEVICE_CONTROL_QUICKSTART.md` — documents the honest first milestone for basic desktop and supervised Android tasks, supported actions, host requirements and release gates.
+- `.github/workflows/sedance-device-control-baseline.yml` — adds focused desktop goal-loop and supervised Android tests, lint and root type-check.
 
 ## Verification state
 
 - New source files were written to and read back from the sprint branch.
 - The first focused Node CI attempt exposed a test-runner configuration issue: the unit config intentionally excludes `src/agents/**`; the workflow now uses the root Vitest config for those tests.
-- Latest previously recorded GitHub Actions run: https://github.com/NOVARIS-AI/Sedance/actions/runs/50329774942 — it was in progress at the last poll; do not mark checks green until every step succeeds.
+- A previous ARTEMIS workflow attempt was cancelled (run 50428116544); no green result is claimed.
+- The new desktop/Android baseline workflow has been added, but its run has not yet been observed; do not mark checks green until all steps pass.
 - Device-level tests remain pending.
-- No external MCP server has been installed, authenticated or live-probed in this sprint segment. Stage 15 is a plan only.
+- No external ARTEMIS MCP server has been installed, authenticated or live-probed in this sprint segment. Stage 15 has code and task contracts, but is not activated.
 - No Android device or desktop host was connected for end-to-end validation.
 - Main was not modified and no deployment was made.
 
@@ -82,4 +85,5 @@ Work proceeds across all 15 stages in parallel where dependencies allow; Stage 1
 3. **Stages 7, 10 and 11 / live MCP validation:** Install and live-probe Playwright, GitHub, Cloudflare and Context7 on a controlled Gateway host; Figma remains blocked until provider approval.
 4. **Stages 12 and 13 / runtime completion:** Add durable workflow persistence/worker leases and actual WebRTC capture/transport adapters.
 5. **Stage 8 / desktop completion:** Close screenshot-planning and sensitive-action approval gaps, then run end-to-end tests.
-6. **Stage 15 / ARTEMIS integration:** The Gateway dispatch boundary now enforces a fail-closed guard for calls requiring approval. Next wire the interactive Gateway approval UX to this guard, add typed task/result lifecycle handling, re-review the pinned upstream revision, validate live MCP schemas on a controlled Gateway host, then test against a dedicated emulator. Keep the profile disabled until those gates pass. Do not clone/fork unless a documented MCP limitation justifies it and that change is separately approved.
+6. **Stage 15 / ARTEMIS integration:** The Gateway dispatch boundary enforces a fail-closed guard for calls requiring approval, and typed task/result contracts are present. Next wire the interactive Gateway approval UX to this guard, re-review the pinned upstream revision, validate live MCP schemas on a controlled Gateway host, then test against a dedicated emulator. Keep the profile disabled until those gates pass. Do not clone/fork unless a documented MCP limitation justifies it and that change is separately approved.
+7. **Basic device-control milestone:** Desktop `computer_goal` supports a bounded observe-plan-act-verify loop for click, type, key, scroll and wait. Android `android_ui_step` supports one user-approved semantic action per turn. The new quickstart and CI workflow cover this first milestone. Neither path has been validated on the user's actual desktop/phone yet.
