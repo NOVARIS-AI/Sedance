@@ -121,13 +121,55 @@ export function createComputerGoalTool(options: {
       if (!windowRef) return textResult("No controllable window was returned by the connected host. Check computer permissions and list_windows output.");
 
       let currentObservationId: string | undefined;
+      let currentObservation: Record<string, unknown> | undefined;
       const adapters = createCuaAdapters({
         windowRef,
         act: async (params) => {
           if (params.action === "get_window_state") {
             const observation = await callComputer(params);
+            currentObservation = observation;
             currentObservationId = typeof observation.observationId === "string" ? observation.observationId : undefined;
             return observation;
+          }
+          const elementRef = typeof params.elementRef === "string" ? params.elementRef : undefined;
+          const observedElements = Array.isArray(currentObservation?.elements)
+            ? currentObservation.elements as Record<string, unknown>[]
+            : [];
+          const target = elementRef
+            ? observedElements.find((element) => (element.elementRef ?? element.ref) === elementRef)
+            : undefined;
+          const targetLabel = [target?.label, target?.text, target?.contentDescription, target?.role]
+            .filter((value): value is string => typeof value === "string")
+            .join(" ");
+          const isSensitiveClick = params.action === "click" && SENSITIVE_TARGET.test(targetLabel);
+          const isSensitiveShortcut =
+            params.action === "key" && typeof params.keys === "string" && SENSITIVE_SHORTCUT.test(params.keys);
+          if (params.action === "type" && SENSITIVE_FIELD.test(targetLabel)) {
+            throw new Error("Typing into a password, verification, payment or other sensitive field is blocked by the generic desktop goal tool.");
+          }
+          if (isSensitiveClick || isSensitiveShortcut) {
+            if (!options.askUserTool) {
+              throw new Error("Sensitive desktop action blocked: an interactive approval prompt is unavailable.");
+            }
+            const approval = await options.askUserTool.execute(
+              `${toolCallId}:approval:${String(params.action)}`,
+              {
+                timeoutSeconds: 300,
+                questions: [{
+                  id: "desktop_action",
+                  header: "Desktop action",
+                  question: `Review this action before it runs.\\n\\nWindow: ${windowRef}\\nTarget: ${targetLabel || "keyboard shortcut"}\\nAction: ${JSON.stringify(params)}\\n\\nApprove only if this is exactly what you intended.`,
+                  options: [
+                    { label: "Approve this desktop action" },
+                    { label: "Cancel this action" },
+                  ],
+                }],
+              },
+              signal,
+            );
+            if (!approvalSelected(approval)) {
+              throw new Error("Sensitive desktop action was not approved. No action was executed.");
+            }
           }
           const action = params.action;
           if (action === "click") return await callComputer({ action: "left_click", windowRef, elementRef: params.elementRef, ...(currentObservationId ? { observationId: currentObservationId } : {}) });
