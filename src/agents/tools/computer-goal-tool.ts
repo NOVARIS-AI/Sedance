@@ -145,11 +145,11 @@ export function createComputerGoalTool(options: {
           const target = elementRef
             ? observedElements.find((element) => (element.elementRef ?? element.ref) === elementRef)
             : undefined;
-          const targetLabel = [target?.label, target?.text, target?.contentDescription, target?.viewId, target?.role, target?.value]
+          const fieldLabel = [target?.label, target?.contentDescription, target?.viewId?.split(/[/:]/).pop()]
             .filter((value): value is string => typeof value === "string")
             .join(" ");
-          if (params.action === "type" && (!elementRef || !target || SENSITIVE_FIELD.test(targetLabel))) {
-            throw new Error("Typing requires a verified non-sensitive desktop field. Password, verification, payment, and unknown-focus fields are blocked.");
+          if (params.action === "type" && (!elementRef || !target || !hasMeaningfulFieldLabel(fieldLabel) || SENSITIVE_FIELD.test(fieldLabel))) {
+            throw new Error("Typing requires a verified, meaningfully labeled, non-sensitive desktop field. Password, verification, payment, generic and unknown-focus fields are blocked.");
           }
           const action = params.action;
           if (action === "click") { return await callComputer({ action: "left_click", windowRef, elementRef: params.elementRef, ...(currentObservationId ? { observationId: currentObservationId } : {}) }); }
