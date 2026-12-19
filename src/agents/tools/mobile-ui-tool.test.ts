@@ -93,6 +93,13 @@ async function observedTool(params: Parameters<typeof installGatewayBehavior>[0]
   return tool;
 }
 
+async function observedApprovedTool(params: Parameters<typeof installGatewayBehavior>[0] = {}) {
+  installGatewayBehavior(params);
+  const tool = createMobileUiTool({ requireHumanApproval: true });
+  await tool.execute("observe-1", { action: "observe" });
+  return tool;
+}
+
 const activation = {
   action: "act",
   snapshotId: "snapshot-1",
@@ -207,9 +214,9 @@ it("gives long actions headroom in both gateway and node timeouts", async () => 
 
 it("surfaces target_stale and requires use of the fresh snapshot", async () => {
   const code = "target_stale";
-  const tool = await observedTool({ outcome: { code, message: "Observe again" } });
+  const tool = await observedApprovedTool({ outcome: { code, message: "Observe again" } });
 
-  const result = await tool.execute("act-1", { ...activation, confirmed: true });
+  const result = await tool.executeWithHumanApproval!("act-1", activation);
 
   expect(result.details).toMatchObject({
     outcome: { code, message: "Observe again" },
@@ -220,11 +227,11 @@ it("surfaces target_stale and requires use of the fresh snapshot", async () => {
 });
 
 it("preserves a completed act outcome when postcondition observation fails", async () => {
-  const tool = await observedTool({
+  const tool = await observedApprovedTool({
     freshSnapshot: new Error("accessibility service disconnected"),
   });
 
-  const result = await tool.execute("act-1", { ...activation, confirmed: true });
+  const result = await tool.executeWithHumanApproval!("act-1", activation);
 
   expect(result.details).toEqual({
     outcome: { code: "completed", message: null },
@@ -234,7 +241,7 @@ it("preserves a completed act outcome when postcondition observation fails", asy
       message: "accessibility service disconnected",
     },
   });
-  await expect(tool.execute("act-2", { ...activation, confirmed: true })).rejects.toThrow(
+  await expect(tool.executeWithHumanApproval!("act-2", activation)).rejects.toThrow(
     /observe again before acting/,
   );
   expect(invokeBodies(ACT)).toHaveLength(1);
@@ -244,7 +251,7 @@ it("scopes act idempotency keys to the assistant response while preserving repla
   installGatewayBehavior({ freshSnapshot: snapshotPayload() });
 
   for (const responseId of ["response-1", "response-2", "response-1"]) {
-    const tool = createMobileUiTool({ idempotencyScope: "run-1" });
+    const tool = createMobileUiTool({ idempotencyScope: "run-1", requireHumanApproval: true });
     const observed = await tool.execute("observe", { action: "observe" });
     const snapshotId = (observed.details as { snapshotId: string }).snapshotId;
     const input = { ...activation, snapshotId, confirmed: true };
@@ -263,7 +270,7 @@ it("scopes act idempotency keys to the assistant response while preserving repla
         }),
         toolCall,
       },
-      () => tool.execute(toolCall.id, input),
+      () => tool.executeWithHumanApproval!(toolCall.id, input),
     );
   }
 
@@ -335,8 +342,12 @@ it.each([
     } else {
       expect(result.details).toMatchObject(expected);
     }
+    const spoofed = await tool.execute("spoofed-confirmation", { ...args, confirmed: true });
+    expect(spoofed.details).toMatchObject({ code: "confirmation_required" });
     expect(invokeBodies(ACT)).toHaveLength(0);
-    await expect(tool.execute("confirmed", { ...args, confirmed: true })).resolves.toMatchObject({
+
+    const approved = await observedApprovedTool();
+    await expect(approved.executeWithHumanApproval!("approved-act", args)).resolves.toMatchObject({
       details: { outcome: { code: "completed" } },
     });
     expect(invokeBodies(ACT)).toHaveLength(1);
@@ -361,7 +372,7 @@ it("blocks direct act calls when human approval is required, even if confirmed i
   const approved = tool as typeof tool & {
     executeWithHumanApproval?: (id: string, args: unknown) => Promise<unknown>;
   };
-  await approved.executeWithHumanApproval!("approved-act", { ...activation, confirmed: true });
+  await approved.executeWithHumanApproval!("approved-act", activation);
   expect(invokeBodies(ACT)).toHaveLength(1);
 });
 
@@ -394,7 +405,7 @@ it.each([
 });
 
 
-it("requires explicit confirmation before a long press and dispatches it after confirmation", async () => {
+it("requires the private approved path before a long press", async () => {
   const tool = await observedTool();
   const input = {
     action: "act",
@@ -408,11 +419,15 @@ it("requires explicit confirmation before a long press and dispatches it after c
       target: "Next",
     },
   });
+  await expect(tool.execute("long-press-spoofed", { ...input, confirmed: true })).resolves.toMatchObject({
+    details: { code: "confirmation_required" },
+  });
   expect(invokeBodies(ACT)).toHaveLength(0);
 
-  await expect(
-    tool.execute("long-press-confirmed", { ...input, confirmed: true }),
-  ).resolves.toMatchObject({ details: { outcome: { code: "completed" } } });
+  const approved = await observedApprovedTool();
+  await expect(approved.executeWithHumanApproval!("long-press-approved", input)).resolves.toMatchObject({
+    details: { outcome: { code: "completed" } },
+  });
   expect(invokeBodies(ACT)).toHaveLength(1);
   expect(invokeBodies(ACT)[0]).toMatchObject({
     params: { action: { type: "long_press", ref: "n1" } },
