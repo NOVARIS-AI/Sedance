@@ -13,8 +13,6 @@ type ComputerTool = AnyAgentTool & {
 type CompleteResolver = (signal?: AbortSignal) => Promise<RuntimeComplete | undefined>;
 type AskUserTool = ComputerTool;
 
-const SENSITIVE_TARGET = /\b(send|delete|remove|erase|pay|purchase|buy|order|transfer|submit|confirm|uninstall|sign out|log out|post|publish)\b/i;
-const SENSITIVE_SHORTCUT = /\b(ctrl|control|cmd|command|alt)\s*\+\s*(delete|backspace|w|q)\b/i;
 const SENSITIVE_FIELD = /password|passcode|pin|one[- ]time|otp|verification|security code|recovery code|cvv|card number|bank account/i;
 
 function approvalSelected(result: AgentToolResult<unknown>): boolean {
@@ -166,13 +164,13 @@ export function createComputerGoalTool(options: {
               : undefined;
             const targetLabel = target?.label ?? "keyboard or desktop action";
             const approval = await options.askUserTool.execute(
-              \`${toolCallId}:approval:${String(action.kind)}\`,
+              `${toolCallId}:approval:${String(action.kind)}`,
               {
                 timeoutSeconds: 300,
                 questions: [{
                   id: "desktop_action",
                   header: "Desktop action",
-                  question: \`Review this action before it runs.\\n\\nWindow: ${windowRef}\\nTarget: ${targetLabel}\\nAction: ${JSON.stringify(action)}\\n\\nApprove only if this is exactly what you intended.\`,
+                  question: `Review this action before it runs.\n\nWindow: ${windowRef}\nTarget: ${targetLabel}\nAction: ${JSON.stringify(action)}\n\nApprove only if this is exactly what you intended.`,
                   options: [
                     { label: "Approve this desktop action" },
                     { label: "Cancel this action" },
