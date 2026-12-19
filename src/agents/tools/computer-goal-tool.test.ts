@@ -136,7 +136,7 @@ describe("computer_goal tool", () => {
       execute: async (_id: string, params: unknown) => {
         const input = params as Record<string, unknown>;
         calls.push(input);
-        if (input.action === "list_windows") return toolResult({ windows: [{ windowRef: "window-a", title: "Settings" }] });
+        if (input.action === "list_windows") { return toolResult({ windows: [{ windowRef: "window-a", title: "Settings" }] }); }
         if (input.action === "get_window_state") {
           return toolResult({
             observationId: "observation-sensitive",
