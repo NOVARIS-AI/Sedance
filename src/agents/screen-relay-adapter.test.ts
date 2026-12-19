@@ -140,6 +140,24 @@ describe("Screen Relay adapter", () => {
     expect((request?.body as Uint8Array).byteLength).toBe(48);
   });
 
+  it("preserves a configured path prefix for the input endpoint", async () => {
+    let requestedUrl = "";
+    const fetchImpl = vi.fn(async (url: URL) => {
+      requestedUrl = url.toString();
+      return new Response(JSON.stringify({ applied: 3 }), { status: 200 });
+    }) as unknown as typeof fetch;
+    const executor = createScreenRelayActionExecutor({
+      baseUrl: "https://relay.example/desktop",
+      token: "private-token",
+      fetchImpl,
+    });
+    await executor.execute(
+      { id: "path-click", kind: "click", payload: { x: 0.2, y: 0.4 } },
+      new AbortController().signal,
+    );
+    expect(requestedUrl).toBe("https://relay.example/desktop/input");
+  });
+
   it("does not retry partially applied input", async () => {
     const fetchImpl = vi.fn(async () =>
       new Response(JSON.stringify({ applied: 1 }), { status: 200 }),
