@@ -101,28 +101,31 @@ describe("android_ui_step", () => {
     expect(mobileUiTool.execute).toHaveBeenCalledOnce();
   });
 
-  it("does not expose sensitive text-entry fields to the approval prompt", async () => {
-    const { mobileUiTool, askUserTool } = fixture();
-    mobileUiTool.execute.mockImplementationOnce(async () => ({
-      details: {
-        snapshotId: "snapshot-1",
-        package: "example.app",
-        windowTitle: "Sign in",
-        nodes: [{
-          ref: "password",
-          role: "edit_text",
-          text: "Password",
-          viewId: "example:id/password",
-          flags: { enabled: true, clickable: false, editable: true, scrollable: false },
-          actions: ["set_text"],
-        }],
-      },
-    }) as any);
-    const tool = createAndroidUiStepTool({ mobileUiTool: mobileUiTool as any, askUserTool: askUserTool as any });
+  it.each(["password", "card_number", "bank_account", "recovery_code", "cvv"])(
+    "blocks sensitive text-entry target %s before approval",
+    async (sensitiveField) => {
+      const { mobileUiTool, askUserTool } = fixture();
+      mobileUiTool.execute.mockImplementationOnce(async () => ({
+        details: {
+          snapshotId: "snapshot-1",
+          package: "example.app",
+          windowTitle: "Payment",
+          nodes: [{
+            ref: "sensitive",
+            role: "edit_text",
+            text: sensitiveField,
+            viewId: `example:id/${sensitiveField}`,
+            flags: { enabled: true, clickable: false, editable: true, scrollable: false },
+            actions: ["set_text"],
+          }],
+        },
+      }) as any);
+      const tool = createAndroidUiStepTool({ mobileUiTool: mobileUiTool as any, askUserTool: askUserTool as any });
 
-    await tool.execute("step-4", { action: { type: "set_text", ref: "password", text: "not-shown" } });
+      await tool.execute("step-sensitive", { action: { type: "set_text", ref: "sensitive", text: "not-shown" } });
 
-    expect(askUserTool.execute).not.toHaveBeenCalled();
-    expect(mobileUiTool.execute).toHaveBeenCalledOnce();
-  });
+      expect(askUserTool.execute).not.toHaveBeenCalled();
+      expect(mobileUiTool.execute).toHaveBeenCalledOnce();
+    },
+  );
 });
