@@ -22,8 +22,8 @@ function approvalSelected(result: AgentToolResult<unknown>): boolean {
   let value: Record<string, unknown> = details;
   if (Object.keys(value).length === 0) {
     for (const block of result.content) {
-      if (block.type !== "text") continue;
-      try { const parsed: unknown = JSON.parse(block.text); if (parsed && typeof parsed === "object") value = parsed as Record<string, unknown>; } catch { /* not structured */ }
+      if (block.type !== "text") { continue; }
+      try { const parsed: unknown = JSON.parse(block.text); if (parsed && typeof parsed === "object") { value = parsed as Record<string, unknown>; } } catch { /* not structured */ }
     }
   }
   const answers = value.answers && typeof value.answers === "object" ? value.answers as Record<string, unknown> : {};
@@ -83,9 +83,9 @@ export function createComputerGoalTool(options: {
     execute: async (toolCallId, raw, signal) => {
       const args = raw as { goal?: string; windowRef?: string; maxSteps?: number };
       const goal = args.goal?.trim();
-      if (!goal) return textResult("A non-empty computer goal is required.");
+      if (!goal) { return textResult("A non-empty computer goal is required."); }
       const complete = await options.resolveComplete(signal);
-      if (!complete) return textResult("The computer-goal planner is unavailable in this runtime. Use the computer tool directly until a model completion provider is configured.");
+      if (!complete) { return textResult("The computer-goal planner is unavailable in this runtime. Use the computer tool directly until a model completion provider is configured."); }
 
       const callComputer = async (params: Record<string, unknown>) => {
         signal?.throwIfAborted();
@@ -173,10 +173,10 @@ export function createComputerGoalTool(options: {
             }
           }
           const action = params.action;
-          if (action === "click") return await callComputer({ action: "left_click", windowRef, elementRef: params.elementRef, ...(currentObservationId ? { observationId: currentObservationId } : {}) });
-          if (action === "type") return await callComputer({ action: "type", windowRef, text: params.text, ...(params.elementRef ? { elementRef: params.elementRef } : {}), ...(currentObservationId ? { observationId: currentObservationId } : {}) });
-          if (action === "key") return await callComputer({ action: "key", windowRef, keys: params.keys });
-          if (action === "scroll") return await callComputer({ action: "scroll", windowRef, scrollDirection: params.scrollDirection, scrollAmount: params.scrollAmount, ...(params.elementRef ? { elementRef: params.elementRef } : {}), ...(currentObservationId ? { observationId: currentObservationId } : {}) });
+          if (action === "click") { return await callComputer({ action: "left_click", windowRef, elementRef: params.elementRef, ...(currentObservationId ? { observationId: currentObservationId } : {}) }); }
+          if (action === "type") { return await callComputer({ action: "type", windowRef, text: params.text, ...(params.elementRef ? { elementRef: params.elementRef } : {}), ...(currentObservationId ? { observationId: currentObservationId } : {}) }); }
+          if (action === "key") { return await callComputer({ action: "key", windowRef, keys: params.keys }); }
+          if (action === "scroll") { return await callComputer({ action: "scroll", windowRef, scrollDirection: params.scrollDirection, scrollAmount: params.scrollAmount, ...(params.elementRef ? { elementRef: params.elementRef } : {}), ...(currentObservationId ? { observationId: currentObservationId } : {}) }); }
           throw new Error("Unsupported computer action: " + String(action));
         },
       });
