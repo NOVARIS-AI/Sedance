@@ -25,7 +25,11 @@ function normalizedAbsolutePath(value: string): string {
 }
 
 export function validateExecutionSpec(spec: ExecutionSpec): void {
-  if (!spec.runId.trim() || !spec.ownerId.trim() || !spec.agentId.trim()) {
+  if (!spec || typeof spec !== "object") throw new Error("Execution spec must be an object");
+  if (
+    typeof spec.runId !== "string" || typeof spec.ownerId !== "string" || typeof spec.agentId !== "string" ||
+    !spec.runId.trim() || !spec.ownerId.trim() || !spec.agentId.trim()
+  ) {
     throw new Error("Execution identity fields are required");
   }
   if (typeof spec.command !== "string" || !spec.command.trim() || spec.command.length > 32_000 || spec.command.includes("\0")) {
@@ -46,6 +50,7 @@ export function validateExecutionSpec(spec: ExecutionSpec): void {
   ) {
     throw new Error("Execution image must be pinned by an immutable sha256 digest");
   }
+  if (!spec.limits || typeof spec.limits !== "object") throw new Error("Execution limits are required");
   const { timeoutMs, memoryMb, cpuShares, pids } = spec.limits;
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1_000 || timeoutMs > 30 * 60_000) {
     throw new Error("Execution timeout must be between 1 second and 30 minutes");
@@ -60,33 +65,59 @@ export function validateExecutionSpec(spec: ExecutionSpec): void {
     throw new Error("Execution PID limit is outside the permitted range");
   }
 
+  if (!Array.isArray(spec.mounts)) throw new Error("Execution mounts must be an array");
   const targets = new Set<string>();
   for (const mount of spec.mounts) {
+    if (!mount || typeof mount !== "object" || typeof mount.sourceRef !== "string" || typeof mount.target !== "string" || typeof mount.readOnly !== "boolean") {
+      throw new Error("Execution mount is invalid");
+    }
     if (!/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,200}$/u.test(mount.sourceRef)) throw new Error("Mount sourceRef must be an opaque identifier");
     const target = normalizedAbsolutePath(mount.target);
     if (targets.has(target)) throw new Error(`Duplicate mount target: ${target}`);
     targets.add(target);
   }
 
+  if (!spec.environment || typeof spec.environment !== "object" || Array.isArray(spec.environment)) {
+    throw new Error("Execution environment must be a key-value object");
+  }
   for (const [name, value] of Object.entries(spec.environment)) {
+    if (typeof value !== "string") throw new Error(`Environment variable must be a string: ${name}`);
     if (!/^[A-Z_][A-Z0-9_]*$/u.test(name) || SECRET_NAME.test(name)) {
       throw new Error(`Environment variable is not permitted: ${name}`);
     }
     if (value.includes("\0")) throw new Error(`Environment variable contains a null byte: ${name}`);
   }
 
+  if (!Array.isArray(spec.credentialRefs)) throw new Error("Credential references must be an array");
   for (const ref of spec.credentialRefs) {
+    if (typeof ref !== "string") throw new Error("Credential references must be opaque strings");
     if (!/^(provider|vault|secretref|credential):[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,190}$/u.test(ref)) {
       throw new Error("Credential references must be opaque identifiers, not secret values");
     }
   }
 
-  if (spec.network.mode === "allowlist") {
-    if (spec.network.hosts.length === 0) throw new Error("Network allowlist cannot be empty");
-    for (const host of spec.network.hosts) {
-      if (!/^(?=.{1,253}$)[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/iu.test(host) || host.includes("..")) {
-        throw new Error(`Invalid network allowlist host: ${host}`);
-      }
+  if (!spec.network || typeof spec.network !== "object" || !Array.isArray(spec.network.hosts)) {
+    throw new Error("Execution network policy is invalid");
+  }
+  if (spec.network.mode === "none") {
+    if (spec.network.hosts.length > 0) throw new Error("Network mode none cannot include allowlist hosts");
+    return;
+  }
+  if (spec.network.mode !== "allowlist") throw new Error("Execution network mode must be none or allowlist");
+  if (spec.network.hosts.length === 0) throw new Error("Network allowlist cannot be empty");
+  for (const host of spec.network.hosts) {
+    if (typeof host !== "string" || !/^(?=.{1,253}$)[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/iu.test(host) || host.includes("..")) {
+      throw new Error(`Invalid network allowlist host: ${String(host)}`);
+    }
+    const normalizedHost = host.toLowerCase();
+    const isIpv4Literal = /^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}$/u.test(normalizedHost);
+    const isLocalHost = normalizedHost === "localhost" ||
+      normalizedHost.endsWith(".localhost") ||
+      normalizedHost.endsWith(".local") ||
+      normalizedHost.endsWith(".internal") ||
+      normalizedHost === "metadata.google.internal";
+    if (isIpv4Literal || isLocalHost) {
+      throw new Error(`Network allowlist host is local or an IP literal: ${host}`);
     }
   }
 }
