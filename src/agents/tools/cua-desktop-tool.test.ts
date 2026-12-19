@@ -194,6 +194,25 @@ it("does not dispatch a consequential action after the user declines", async () 
   expect(calls.at(-1)?.name).toBe("get_window_state");
 });
 
+it("blocks desktop typing when the element has only a generic textbox role", async () => {
+  const { client, calls } = fixture();
+  const tool = createCuaDesktopTool({ createClient: async () => client });
+  await tool.execute("observe", {
+    tool: "get_window_state",
+    arguments: { pid: 42, window_id: 7 },
+  });
+  const result = await tool.execute("type-generic", {
+    tool: "type_text",
+    arguments: {
+      target: { kind: "window", pid: 42, window_id: 7 },
+      element_token: "s0001:1",
+      text: "private value",
+    },
+  });
+  expect(result.details).toMatchObject({ status: "blocked", reason: "sensitive_field" });
+  expect(calls.at(-1)?.name).toBe("get_window_state");
+});
+
 it("refuses password and unverified text-field typing", async () => {
   const { client, calls } = fixture();
   const tool = createCuaDesktopTool({ createClient: async () => client });
