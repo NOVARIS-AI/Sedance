@@ -121,9 +121,20 @@ function elementLabelForToken(observation: WindowObservation | undefined, token:
   const match = elements.find((item) => isRecord(item) &&
     (item.element_token === token || item.elementToken === token || item.token === token));
   if (!isRecord(match)) return "";
-  return [match.label, match.name, match.role, match.value, match.description]
+  return [match.label, match.name, match.description]
     .filter((value): value is string => typeof value === "string")
     .join(" ");
+}
+
+function hasMeaningfulFieldLabel(label: string): boolean {
+  const generic = new Set([
+    "edit", "edittext", "text", "textbox", "input", "field", "editable",
+    "element", "control", "unknown", "value", "redacted", "enter", "type", "here",
+  ]);
+  const tokens = label.toLowerCase().split(/[^a-z0-9]+/).filter((token) =>
+    token.length > 1 && token.some((character) => /[a-z]/.test(character)) && !generic.has(token),
+  );
+  return tokens.length > 0;
 }
 
 function targetWindow(args: Record<string, unknown>): { pid: number; windowId: number } {
@@ -264,9 +275,9 @@ export function createCuaDesktopTool(options: CuaDesktopToolOptions = {}): AnyAg
         if (!observation) throw new ToolInputError("Observe this exact window with get_window_state before acting.");
         const elementToken = typeof callArgs.element_token === "string" ? callArgs.element_token : undefined;
         const label = elementToken ? elementLabelForToken(observation, elementToken) : "";
-        if ((tool === "type_text" || tool === "set_value") && (!elementToken || !label || SECRET_FIELD.test(label))) {
+        if ((tool === "type_text" || tool === "set_value") && (!elementToken || !hasMeaningfulFieldLabel(label) || SECRET_FIELD.test(label))) {
           return {
-            content: [{ type: "text", text: "Refused: SEDANCE requires a verified non-sensitive field before entering desktop text. Password, verification, payment, recovery, and unknown-focus fields are blocked." }],
+            content: [{ type: "text", text: "Refused: SEDANCE requires a verified, meaningfully labeled, non-sensitive field before entering desktop text. Password, verification, payment, recovery, generic and unknown-focus fields are blocked." }],
             details: { status: "blocked", reason: !elementToken || !label ? "unverified_text_target" : "sensitive_field" },
           };
         }
