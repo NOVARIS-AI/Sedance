@@ -66,13 +66,25 @@ function approvalSelected(result: AgentToolResult<unknown>): boolean {
   const details = result.details && typeof result.details === "object"
     ? result.details as Record<string, unknown>
     : {};
-  const answers = details.answers && typeof details.answers === "object"
-    ? details.answers as Record<string, unknown>
+  let value: Record<string, unknown> = details;
+  if (Object.keys(value).length === 0) {
+    for (const block of result.content) {
+      if (block.type !== "text") continue;
+      try {
+        const parsed: unknown = JSON.parse(block.text);
+        if (parsed && typeof parsed === "object") value = parsed as Record<string, unknown>;
+      } catch {
+        // Non-structured prompt responses are not approvals.
+      }
+    }
+  }
+  const answers = value.answers && typeof value.answers === "object"
+    ? value.answers as Record<string, unknown>
     : {};
   const answerMap = answers.answers && typeof answers.answers === "object"
     ? answers.answers as Record<string, unknown>
     : {};
-  return details.status === "answered" &&
+  return value.status === "answered" &&
     Array.isArray(answerMap.desktop_action) &&
     answerMap.desktop_action[0] === "Approve this desktop action";
 }
