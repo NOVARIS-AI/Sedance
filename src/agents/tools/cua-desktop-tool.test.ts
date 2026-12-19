@@ -140,6 +140,33 @@ it("requires a real interactive approval before a consequential UI action", asyn
   expect(approved.calls.at(-1)?.name).toBe("click");
 });
 
+it("requires approval for state-changing keyboard shortcuts", async () => {
+  const { client, calls } = fixture();
+  const askUserTool = {
+    execute: vi.fn(async () => ({
+      content: [{ type: "text" as const, text: "answered" }],
+      details: {
+        status: "answered",
+        answers: { answers: { desktop_action: ["Approve this desktop action"] } },
+      },
+    })),
+  } as unknown as import("./common.js").AnyAgentTool;
+  const tool = createCuaDesktopTool({ createClient: async () => client, askUserTool });
+  await tool.execute("observe", {
+    tool: "get_window_state",
+    arguments: { pid: 42, window_id: 7 },
+  });
+  await tool.execute("save", {
+    tool: "press_key",
+    arguments: {
+      target: { kind: "window", pid: 42, window_id: 7 },
+      key: "CTRL+S",
+    },
+  });
+  expect(askUserTool.execute).toHaveBeenCalledOnce();
+  expect(calls.at(-1)?.name).toBe("press_key");
+});
+
 it("does not dispatch a consequential action after the user declines", async () => {
   const { client, calls } = fixture();
   const askUserTool = {
