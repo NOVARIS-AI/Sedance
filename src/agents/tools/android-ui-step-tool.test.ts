@@ -60,8 +60,8 @@ describe("android_ui_step", () => {
       action: "act",
       snapshotId: "snapshot-1",
       mobileAction: { type: "activate", ref: "button-1" },
-      confirmed: true,
     });
+    expect(mobileUiTool.executeWithHumanApproval.mock.calls[0][1]).not.toHaveProperty("confirmed");
   });
 
   it("allows only one Android action in a tool turn", async () => {
