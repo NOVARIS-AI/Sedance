@@ -238,8 +238,11 @@ export function createCuaDesktopTool(options: CuaDesktopToolOptions = {}): AnyAg
         if (!observation) throw new ToolInputError("Observe this exact window with get_window_state before acting.");
         const elementToken = typeof callArgs.element_token === "string" ? callArgs.element_token : undefined;
         const label = elementToken ? elementLabelForToken(observation, elementToken) : "";
-        if (SECRET_FIELD.test(label) && tool === "type_text") {
-          return { content: [{ type: "text", text: "Refused: SEDANCE will not enter text into password, passcode, one-time-code, or recovery-code fields." }], details: { status: "blocked", reason: "sensitive_field" } };
+        if ((tool === "type_text" || tool === "set_value") && (!elementToken || !label || SECRET_FIELD.test(label))) {
+          return {
+            content: [{ type: "text", text: "Refused: SEDANCE requires a verified non-sensitive field before entering desktop text. Password, verification, payment, recovery, and unknown-focus fields are blocked." }],
+            details: { status: "blocked", reason: !elementToken || !label ? "unverified_text_target" : "sensitive_field" },
+          };
         }
         const keyText = [callArgs.key, ...(Array.isArray(callArgs.keys) ? callArgs.keys : [])]
           .filter((value): value is string => typeof value === "string")
