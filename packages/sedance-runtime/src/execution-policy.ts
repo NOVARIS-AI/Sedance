@@ -1,14 +1,26 @@
 import type { ExecutionSpec } from "./contracts.js";
 
 const SECRET_NAME = /(api[_-]?key|token|secret|password|credential|private[_-]?key)/iu;
-const BLOCKED_TARGETS = new Set(["/", "/etc", "/proc", "/sys", "/dev", "/root", "/home"]);
+const BLOCKED_TARGET_PREFIXES = ["/etc", "/proc", "/sys", "/dev", "/root", "/home", "/run", "/var/run", "/var/lib/docker", "/var/lib/containerd", "/var/lib/kubelet"];
 
 function normalizedAbsolutePath(value: string): string {
-  if (!value.startsWith("/") || value.includes("\\") || value.split("/").includes("..")) {
+  const segments = value.split("/");
+  if (
+    !value.startsWith("/") ||
+    value.includes("\\") ||
+    segments.some((segment) => segment === "." || segment === "..")
+  ) {
     throw new Error("Mount targets must be normalized absolute container paths");
   }
-  const normalized = value.replace(/\/{2,}/gu, "/").replace(/\/$/u, "") || "/";
-  if (BLOCKED_TARGETS.has(normalized)) throw new Error(`Mount target is not allowed: ${normalized}`);
+  const normalized = value.replace(/\\/{2,}/gu, "/").replace(/\\/$/u, "") || "/";
+  if (
+    normalized === "/" ||
+    BLOCKED_TARGET_PREFIXES.some((blocked) =>
+      normalized === blocked || normalized.startsWith(`${blocked}/`),
+    )
+  ) {
+    throw new Error(`Mount target is not allowed: ${normalized}`);
+  }
   return normalized;
 }
 
