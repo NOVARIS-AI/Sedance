@@ -18,14 +18,16 @@ export type OpenClawExecToolDriverOptions = {
 const MAX_EXECUTION_OUTPUT_CHARS = 16_000;
 
 function sanitizeExecutionOutput(output: string): string {
-  const redacted = output
-    .replace(/-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\\s\\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----/gu, "[REDACTED PRIVATE KEY]")
-    .replace(/\\bBearer\\s+[A-Za-z0-9._~+/-]+=*/giu, "Bearer [REDACTED]")
-    .replace(/\\b(api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|password|secret|authorization)\\b\\s*[:=]\\s*["']?([^\\s,"']+)/giu, "$1=[REDACTED]")
-    .replace(/\\b(?:sk-[A-Za-z0-9_-]{12,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16})\\b/gu, "[REDACTED TOKEN]")
-    .replace(/\\beyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\b/gu, "[REDACTED JWT]");
-  return redacted.length > MAX_EXECUTION_OUTPUT_CHARS
-    ? `${redacted.slice(0, MAX_EXECUTION_OUTPUT_CHARS)}\\n[output truncated]`
+  const source = output.slice(0, MAX_EXECUTION_OUTPUT_CHARS * 4);
+  const redacted = source
+    .replace(/-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|$)/gu, "[REDACTED PRIVATE KEY]")
+    .replace(/\bBearer\s+[A-Za-z0-9._~+/-]+=*/giu, "Bearer [REDACTED]")
+    .replace(/\b(api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|password|secret|authorization)\b\s*[:=]\s*["']?([^\s,"']+)/giu, "$1=[REDACTED]")
+    .replace(/\b(?:sk-[A-Za-z0-9_-]{12,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16})\b/gu, "[REDACTED TOKEN]")
+    .replace(/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/gu, "[REDACTED JWT]");
+  const truncated = output.length > source.length || redacted.length > MAX_EXECUTION_OUTPUT_CHARS;
+  return truncated
+    ? redacted.slice(0, MAX_EXECUTION_OUTPUT_CHARS) + "\n[output truncated]"
     : redacted;
 }
 
