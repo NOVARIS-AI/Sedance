@@ -122,9 +122,7 @@ function resultContent(result: CuaMcpResult): AgentToolResult<unknown> {
   const content = Array.isArray(result.content) ? result.content : [];
   return {
     content: content as AgentToolResult<unknown>["content"],
-    ...(result.structuredContent !== undefined
-      ? { details: { structuredContent: result.structuredContent } }
-      : {}),
+    details: { structuredContent: result.structuredContent ?? null },
   };
 }
 
@@ -200,6 +198,7 @@ export function createCuaDesktopTool(options: CuaDesktopToolOptions = {}): AnyAg
       if (!availableTools.has(tool)) {
         return {
           content: [{ type: "text", text: `This CUA Driver installation does not expose ${tool}.` }],
+          details: { status: "unavailable", tool },
         };
       }
 
@@ -240,7 +239,7 @@ export function createCuaDesktopTool(options: CuaDesktopToolOptions = {}): AnyAg
         const elementToken = typeof callArgs.element_token === "string" ? callArgs.element_token : undefined;
         const label = elementToken ? elementLabelForToken(observation, elementToken) : "";
         if (SECRET_FIELD.test(label) && tool === "type_text") {
-          return { content: [{ type: "text", text: "Refused: SEDANCE will not enter text into password, passcode, one-time-code, or recovery-code fields." }] };
+          return { content: [{ type: "text", text: "Refused: SEDANCE will not enter text into password, passcode, one-time-code, or recovery-code fields." }], details: { status: "blocked", reason: "sensitive_field" } };
         }
         const keyText = [callArgs.key, ...(Array.isArray(callArgs.keys) ? callArgs.keys : [])]
           .filter((value): value is string => typeof value === "string")
@@ -260,6 +259,7 @@ export function createCuaDesktopTool(options: CuaDesktopToolOptions = {}): AnyAg
                 instruction: "Ask the user for explicit approval. Retry with confirmed=true only after the user says yes.",
               }),
             }],
+            details: { status: "confirmation_required", tool },
           };
         }
         callArgs = {
