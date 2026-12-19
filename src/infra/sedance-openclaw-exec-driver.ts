@@ -1,6 +1,7 @@
 import type { ExecutionDriver, ExecutionEvent, ExecutionHandle, ExecutionSpec } from "../../packages/sedance-runtime/src/contracts.js";
 import type { AnyAgentTool } from "../agents/tools/common.js";
 import type { ExecToolDetails } from "../agents/bash-tools.exec-result.types.js";
+import { validateExecutionSpec } from "../../packages/sedance-runtime/src/execution-policy.js";
 
 type ExecTool = AnyAgentTool<ExecToolDetails>;
 
@@ -13,6 +14,20 @@ export type OpenClawExecToolDriverOptions = {
    */
   assertSpecAdmitted: (spec: ExecutionSpec) => void | Promise<void>;
 };
+
+const MAX_EXECUTION_OUTPUT_CHARS = 16_000;
+
+function sanitizeExecutionOutput(output: string): string {
+  const redacted = output
+    .replace(/-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\\s\\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----/gu, "[REDACTED PRIVATE KEY]")
+    .replace(/\\bBearer\\s+[A-Za-z0-9._~+/-]+=*/giu, "Bearer [REDACTED]")
+    .replace(/\\b(api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|password|secret|authorization)\\b\\s*[:=]\\s*["']?([^\\s,"']+)/giu, "$1=[REDACTED]")
+    .replace(/\\b(?:sk-[A-Za-z0-9_-]{12,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16})\\b/gu, "[REDACTED TOKEN]")
+    .replace(/\\beyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\b/gu, "[REDACTED JWT]");
+  return redacted.length > MAX_EXECUTION_OUTPUT_CHARS
+    ? `${redacted.slice(0, MAX_EXECUTION_OUTPUT_CHARS)}\\n[output truncated]`
+    : redacted;
+}
 
 /** Small async event queue; event consumers cannot block process settlement. */
 class ExecutionEventQueue implements AsyncIterable<ExecutionEvent> {
@@ -54,10 +69,11 @@ export class OpenClawExecToolDriver implements ExecutionDriver {
   constructor(private readonly options: OpenClawExecToolDriverOptions) {}
 
   async start(spec: ExecutionSpec, signal?: AbortSignal): Promise<ExecutionHandle> {
-    await this.options.assertSpecAdmitted(spec);
+    validateExecutionSpec(spec);
     if (spec.credentialRefs.length > 0) {
       throw new Error("Credential references must be resolved by the admitted OpenClaw session before execution");
     }
+    await this.options.assertSpecAdmitted(spec);
     signal?.throwIfAborted();
 
     const handleId = `${spec.runId}:exec`;
@@ -92,8 +108,8 @@ export class OpenClawExecToolDriver implements ExecutionDriver {
         if (details.status === "running") {
           throw new Error("OpenClaw exec returned before the foreground process settled");
         }
-        if (details.aggregated) {
-          events.push({ type: "stdout", at: Date.now(), chunk: details.aggregated });
+        if (typeof details.aggregated === "string" && details.aggregated.length > 0) {
+          events.push({ type: "stdout", at: Date.now(), chunk: sanitizeExecutionOutput(details.aggregated) });
         }
         const reportedExitCode = details.exitCode ?? 1;
         const exitCode = details.status === "failed" && reportedExitCode === 0 ? 1 : reportedExitCode;
