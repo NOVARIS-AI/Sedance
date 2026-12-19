@@ -15,6 +15,13 @@ type CompleteResolver = (signal?: AbortSignal) => Promise<RuntimeComplete | unde
 type AskUserTool = ComputerTool;
 
 const SENSITIVE_FIELD = /\b(password|passcode|pin|one[_ -]?time|otp|verification|security[_ -]?code|recovery[_ -]?code|cvv|cvc|card[_ -]?number|credit[_ -]?card|debit[_ -]?card|bank[_ -]?account|account[_ -]?number|routing[_ -]?number|iban|social[_ -]?security|ssn)\b/i;
+const GENERIC_FIELD_LABEL = /^(edit|edittext|text|textbox|input|field|editable|element|control|unknown|value|redacted|enter|type|here)$/i;
+function hasMeaningfulFieldLabel(label: string): boolean {
+  const tokens = label.toLowerCase().split(/[^a-z0-9]+/).filter((token) =>
+    token.length > 1 && token.some((character) => /[a-z]/.test(character)) && !GENERIC_FIELD_LABEL.test(token),
+  );
+  return tokens.length > 0;
+}
 
 function approvalSelected(result: AgentToolResult<unknown>): boolean {
   const details = result.details && typeof result.details === "object" ? result.details as Record<string, unknown> : {};
