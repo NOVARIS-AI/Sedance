@@ -46,7 +46,7 @@ This is an initial code slice only. It does not install ARTEMIS, modify active G
 - Pinned the reviewed upstream source revision to `351ca8422f7b5b54e80a9c1ce03a222e02415b6b` for reproducible host setup. Re-review before updating this pin.
 - Set the profile's Codex MCP approval mode to `prompt` as defense in depth. This only affects Codex projections and is not a substitute for SEDANCE-wide Gateway approval enforcement.
 
-These builders and policy helpers are unit-testable contracts. The Codex prompt setting is client-specific defense in depth. The helpers are not yet wired into the Gateway's outbound MCP invocation boundary, so they must not be represented as SEDANCE-wide live enforcement or used to enable the server until that hook is implemented and tested.
+These builders and policy helpers are unit-testable contracts. The Codex prompt setting is client-specific defense in depth. The Gateway MCP runtime now invokes the ARTEMIS call-level guard immediately before outbound dispatch. This is SEDANCE-wide blocking enforcement for the reviewed tool names, but it is not an interactive approval bridge: calls requiring confirmation are rejected until that bridge is connected and tested.
 
 ## Stage work packages
 
