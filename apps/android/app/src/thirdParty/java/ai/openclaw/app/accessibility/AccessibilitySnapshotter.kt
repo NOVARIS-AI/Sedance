@@ -146,6 +146,10 @@ private val GENERIC_FIELD_CONTEXT = setOf(
   "control",
   "unknown",
   "redacted",
+  "enter",
+  "type",
+  "here",
+  "please",
 )
 
 private fun hasMeaningfulFieldContext(fieldContext: String?): Boolean {
