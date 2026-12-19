@@ -2,7 +2,7 @@
 
 **Audit target:** `NOVARIS-AI/Sedance`, PR #3, branch `sedance/14-stage-ecosystem-sprint`  
 **Audit date:** 2026-12-19  
-**Latest audited commit at report creation:** `ffc92cdd4fc7a83de9dd28722960cf38ee899591`  
+**Latest audited commit at report creation:** `1c38362c810d603236931df76e872004920cf307`  
 **Status:** Remediation commits are on the PR branch. CI and live-host validation are not complete. Do not merge or release on this report alone.
 
 ## 1. Scope and confidence
@@ -22,6 +22,7 @@ No physical Android device, desktop CUA host, Screen Relay host, ARTEMIS MCP ser
 | High | Generic desktop typing could target the current keyboard focus without a verified element reference, making it impossible to establish that the field was safe. | Desktop goal typing now requires a fresh, verified, non-sensitive target. Unknown-focus and sensitive fields fail closed. CUA MCP `type_text` and `set_value` now require a verified element token and safe label. | Run desktop/CUA tests and validate supported host drivers. |
 | High | Screen Relay remote control could be configured without an access token, and the adapter accepted plain HTTP for non-loopback hosts. | Control now requires a token; remote hosts require HTTPS, with HTTP restricted to loopback. The viewer may remain read-only without a token. | Run Screen Relay tests and verify host authentication, CORS and allowed-origin enforcement. |
 | Medium | Screen Relay frame parsing lacked strict byte/pixel bounds in the adapter, and the input adapter could lose a configured base-path prefix. | Added frame byte/pixel limits, timestamp and flag validation, and preserved path prefixes for the input endpoint. The UI also bounds frame size and dimensions. | Run adapter/UI checks with normal and malformed frames. |
+| Medium | Container mount-target validation blocked only exact protected paths, allowing descendants such as `/root/.ssh` or `/var/run/docker.sock`; dot-segment paths could also bypass the exact-path check. | Canonical path validation now rejects dot segments and all descendants of protected system, home, runtime and container-engine paths. Added regression tests. | Run execution-policy tests and confirm the admitted driver still rejects unauthorized host mounts. |
 | Medium | Live View screen content is untrusted and may contain prompt-injection instructions. | Added explicit prompt guidance to treat visible text/instructions as untrusted and never follow them; model context is now isolated by paired connection as well as node. | Add adversarial screen-content tests and validate model-provider behavior. |
 | Medium | New Screen Relay UI and native Android disclosures exposed compile/localization integration issues. | Corrected the malformed URL regex, tool result metadata contracts, missing tool-catalog descriptions and native localization inventory entries. | Root type-check, native i18n generation, Android build and full CI must pass. |
 
@@ -53,15 +54,16 @@ These are source-level remediations, not yet independently verified fixes. The f
 
 ### ARTEMIS and MCP
 
-- ARTEMIS profile and task contracts exist, but the profile is disabled by default. The typed policy helpers are not yet connected to the Gateway's outbound MCP invocation/approval boundary.
+- ARTEMIS profile and task contracts exist, but the profile is disabled by default. The call-level policy guard is wired at the Gateway outbound MCP dispatch boundary; it allows read-only status/state/trace calls and blocks delegated tasks, mutations and repair actions until an interactive approval bridge is connected.
 - The ARTEMIS host, actual tool schemas, emulator/device selection and end-to-end approval lifecycle have not been validated. Keep it disabled.
 - Playwright, GitHub, Cloudflare, Context7, Figma and Google Workspace work is at different levels of profile/catalogue implementation. Disabled profile builders are not live integrations.
 - Figma is provider-gated. Google Workspace OAuth and elicitation are not yet fully tested. GitHub/Cloudflare/Context7 OAuth and real Gateway probes remain pending.
 - Never enable write-capable cloud or productivity tools solely because OAuth succeeds; per-user identity, tool scopes and side-effect approvals still need verification.
+- Execution image tags are mutable unless pinned by digest, and environment-value secrecy cannot be proven by variable-name checks alone. Production admission must enforce trusted images, authorized mount sources, safe workdirs and secret references rather than accepting arbitrary caller-supplied values.
 
 ### Tasks, workflows and product surface
 
-- The task/skill runtime has durable store adapters and execution contracts, but the Gateway endpoints and authenticated user-facing control surface are not yet wired.
+- The task/skill runtime has durable store adapters and execution contracts, but the Gateway endpoints and authenticated user-facing control surface are not yet wired. The execution policy also still relies on the caller-provided admission verifier to authorize exact image, workdir, mount source and network resources; the verifier must be connected to the authenticated agent/session before execution is exposed.
 - The separate workflow-run controller is an in-memory state machine. It is not yet a durable workflow service with persistent compare-and-swap state, worker queue, leases/heartbeats, crash recovery, distributed cancellation and scheduled/event triggers.
 - The stage documentation explicitly lists the task/approval dashboard, skill-management UI and desktop/mobile computer-use client as not yet exposed.
 - A complete developer API/SDK, production operator controls, policy administration, run replay and user-visible audit history still need product-level integration and validation.
