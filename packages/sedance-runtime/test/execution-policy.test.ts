@@ -18,6 +18,12 @@ describe("SEDANCE execution policy", () => {
   });
   it("rejects dangerous mount targets and traversal", () => {
     expect(() => validateExecutionSpec({ ...base, mounts: [{ sourceRef: "host-root", target: "/etc", readOnly: true }] })).toThrow("Mount target is not allowed");
+    expect(() => validateExecutionSpec({ ...base, mounts: [{ sourceRef: "host-etc", target: "/etc/ssh", readOnly: true }] })).toThrow("Mount target is not allowed");
+    expect(() => validateExecutionSpec({ ...base, mounts: [{ sourceRef: "host-root", target: "/root/.ssh", readOnly: true }] })).toThrow("Mount target is not allowed");
+    expect(() => validateExecutionSpec({ ...base, mounts: [{ sourceRef: "host-home", target: "/home/agent", readOnly: true }] })).toThrow("Mount target is not allowed");
+    expect(() => validateExecutionSpec({ ...base, mounts: [{ sourceRef: "docker-socket", target: "/var/run/docker.sock", readOnly: true }] })).toThrow("Mount target is not allowed");
+    expect(() => validateExecutionSpec({ ...base, mounts: [{ sourceRef: "path-dot", target: "/./etc/passwd", readOnly: true }] })).toThrow("normalized absolute");
+    expect(() => validateExecutionSpec({ ...base, mounts: [{ sourceRef: "path-dot", target: "/workspace/./cache", readOnly: true }] })).toThrow("normalized absolute");
     expect(() => validateExecutionSpec({ ...base, mounts: [{ sourceRef: "workspace", target: "/workspace/../host", readOnly: false }] })).toThrow("normalized absolute");
   });
   it("requires an explicit non-empty network allowlist", () => {
