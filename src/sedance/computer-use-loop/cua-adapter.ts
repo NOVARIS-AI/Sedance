@@ -61,7 +61,7 @@ export function createCuaAdapters(options: { act: ComputerAct; windowRef: string
         return { ok: false, reason: "error", detail: `action "${action.kind}" is not supported by the desktop adapter` };
       }
       if (params.action === "wait") {
-        await new Promise((resolve) => setTimeout(resolve, Number(params.ms) || 0));
+        await new Promise((resolve) => { setTimeout(resolve, Number(params.ms) || 0); });
         return { ok: true };
       }
       try {
