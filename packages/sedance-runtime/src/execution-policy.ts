@@ -110,6 +110,9 @@ export function validateExecutionSpec(spec: ExecutionSpec): void {
       throw new Error(`Invalid network allowlist host: ${String(host)}`);
     }
     const normalizedHost = host.toLowerCase();
+    if (!normalizedHost.includes(".")) {
+      throw new Error(`Network allowlist host must be a fully qualified hostname: ${host}`);
+    }
     const isIpv4Literal = /^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}$/u.test(normalizedHost);
     const isLocalHost = normalizedHost === "localhost" ||
       normalizedHost.endsWith(".localhost") ||
