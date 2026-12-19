@@ -3195,7 +3195,7 @@ class NodeRuntime internal constructor(
 
   /**
    * Forwards screen frames only after both Android MediaProjection consent and a separate
-   * in-app Gateway-sharing approval. The stream is bounded to one frame/second and 180 KiB/frame.
+   * in-app Gateway-sharing approval. The stream is bounded to four frames/second and 180 KiB/frame.
    * Gateway event consumers may ignore these names until a vision service is installed.
    */
   private fun startLiveViewGatewayForwarding() {
