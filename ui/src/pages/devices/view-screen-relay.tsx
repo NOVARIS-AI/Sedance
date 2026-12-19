@@ -324,7 +324,7 @@ export function ScreenRelayLiveView() {
     }
     try {
       const inputUrl = validateBaseUrl(baseUrl().trim());
-      inputUrl.pathname = `${inputUrl.pathname.replace(/\\/$/, "")}/input`;
+      inputUrl.pathname = `${inputUrl.pathname.replace(/\/$/, "")}/input`;
       inputUrl.search = "";
       const response = await fetch(inputUrl, {
         method: "POST",
