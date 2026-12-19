@@ -103,10 +103,11 @@ export function parseScreenRelayFrameMessage(message: Uint8Array): ParsedScreenR
   ) return null;
 
   const view = new DataView(message.buffer, message.byteOffset, message.byteLength);
+  const flags = view.getUint16(6, false);
   const generation = view.getUint32(8, false);
   const sequence = view.getUint32(12, false);
   const payloadLength = view.getUint32(16, false);
-  if (generation === 0 || sequence === 0 || payloadLength !== message.byteLength - NSL1_HEADER_BYTES) {
+  if ((flags & ~1) !== 0 || generation === 0 || sequence === 0 || payloadLength !== message.byteLength - NSL1_HEADER_BYTES) {
     return null;
   }
 
@@ -348,7 +349,10 @@ export function createScreenRelayActionExecutor(
           const body = encodeScreenRelayInputRecords(chunk);
           const headers = new Headers({ "content-type": "application/octet-stream" });
           if (options.token) headers.set("authorization", `Bearer ${options.token}`);
-          const response = await fetchImpl(new URL("/input", base), {
+          const inputUrl = new URL(base.toString());
+          inputUrl.pathname = `${inputUrl.pathname.replace(/\\/$/, "")}/input`;
+          inputUrl.search = "";
+          const response = await fetchImpl(inputUrl, {
             method: "POST",
             headers,
             body,
