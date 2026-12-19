@@ -318,6 +318,10 @@ export function ScreenRelayLiveView() {
       setActionStatus("Connect and explicitly enable desktop controls first.");
       return;
     }
+    if (!token().trim()) {
+      setActionStatus("Desktop input requires an access token. Read-only viewing can remain connected without one.");
+      return;
+    }
     if (records.length < 1 || records.length > 256) {
       setActionStatus("This action is outside the supported input limit.");
       return;
@@ -360,11 +364,12 @@ export function ScreenRelayLiveView() {
 
   const sendText = () => {
     const value = textToType();
-    if (!value || value.length > 8192) {
-      setActionStatus("Enter text up to 8,192 characters.");
+    const characters = Array.from(value);
+    if (!characters.length || characters.length > 256) {
+      setActionStatus("Enter between 1 and 256 characters per action.");
       return;
     }
-    const records = Array.from(value, (character) =>
+    const records = characters.map((character) =>
       makeInputRecord(8, 0, character.codePointAt(0) ?? 0));
     void sendInput(records);
     setTextToType("");
@@ -429,7 +434,7 @@ export function ScreenRelayLiveView() {
         </form>
         <label class="settings-row" style={{ "max-width": "1100px" }}>
           <span>
-            <input type="checkbox" checked={controlsEnabled()} disabled={!connected()}
+            <input type="checkbox" checked={controlsEnabled()} disabled={!connected() || !token().trim()}
               onChange={(event) => {
                 setControlsEnabled(event.currentTarget.checked);
                 setActionStatus(event.currentTarget.checked
