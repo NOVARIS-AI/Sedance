@@ -70,7 +70,8 @@ internal object AccessibilityTreeNormalizer {
             !rawDescription.isNullOrEmpty() ||
             current.isClickable
         val ref = if (include) "n${nodes.size}" else item.parentRef
-        val sensitive = shouldRedactText(current.isPassword, current.isEditable, current.inputType)
+        val fieldContext = listOf(current.hintText?.toString(), rawDescription, current.viewIdResourceName).filterNotNull().joinToString(" ")
+        val sensitive = shouldRedactText(current.isPassword, current.isEditable, current.inputType, fieldContext)
 
         if (include) {
           nodes +=
@@ -127,12 +128,19 @@ internal object AccessibilityTreeNormalizer {
   private fun recycle(node: AccessibilityNodeInfo) = node.recycle()
 }
 
+private val SENSITIVE_FIELD_CONTEXT = Regex(
+  """\\b(password|passcode|pin|one[- ]time|otp|verification|security code|recovery code|cvv|cvc|card number|credit card|debit card|bank account|account number|routing number|iban|social security|ssn)\\b""",
+  RegexOption.IGNORE_CASE,
+)
+
 internal fun shouldRedactText(
   isPassword: Boolean,
   isEditable: Boolean,
   inputType: Int,
+  fieldContext: String? = null,
 ): Boolean {
   if (isPassword) return true
+  if (SENSITIVE_FIELD_CONTEXT.containsMatchIn(fieldContext.orEmpty())) return true
   if (!isEditable) return false
 
   val inputClass = inputType and InputType.TYPE_MASK_CLASS
