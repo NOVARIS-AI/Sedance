@@ -5,4 +5,7 @@
     <string name="accessibility_service_summary">OpenClaw UI control</string>
     <string name="accessibility_service_description">Allows SEDANCE to read visible interface details and control supported elements in the active app during user-requested UI actions. Interface details may be sent to your paired SEDANCE Gateway.</string>
     <string name="accessibility_dev_activity_label">OpenClaw Accessibility Developer</string>
+    <string name="live_view_notification_title">SEDANCE Live View is active</string>
+    <string name="live_view_notification_text">Screen capture is active on this phone. If Gateway sharing is approved, sampled frames may be processed by your configured image-understanding provider. Tap Stop to end sharing.</string>
+    <string name="live_view_notification_stop">Stop sharing</string>
 </resources>
