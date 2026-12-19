@@ -19,7 +19,7 @@ describe("SEDANCE execution policy", () => {
     expect(() => validateExecutionSpec({ ...base, workdir: "/root/.ssh" })).toThrow("Mount target is not allowed");
   });
   it("rejects invalid network modes and local or IP-literal allowlist hosts", () => {
-    expect(() => validateExecutionSpec({ ...base, network: { mode: "none", hosts: ["example.com"] } })).toThrow("mode none");
+    expect(() => validateExecutionSpec({ ...base, network: { mode: "none", hosts: ["example.com"] } as any })).toThrow("mode none");
     expect(() => validateExecutionSpec({ ...base, network: { mode: "allowlist", hosts: ["metadata"] } })).toThrow("fully qualified hostname");
     expect(() => validateExecutionSpec({ ...base, network: { mode: "allowlist", hosts: ["localhost"] } })).toThrow("fully qualified hostname");
     expect(() => validateExecutionSpec({ ...base, network: { mode: "allowlist", hosts: ["api.example.local"] } })).toThrow("local or an IP literal");
