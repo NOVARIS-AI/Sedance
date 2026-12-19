@@ -20,11 +20,12 @@ Supported adapter actions in this baseline:
 
 Window selection is explicit when more than one controllable window exists. The loop uses fresh observation references and propagates cancellation. The host's computer provider and OS permissions still determine what is actually controllable.
 
+Sensitive desktop clicks (for example, delete, send, purchase or publish controls) and destructive keyboard shortcuts now use the existing interactive user-question prompt. The action is dispatched only when the user explicitly chooses “Approve this desktop action”; an unavailable, expired or declined prompt blocks dispatch. Generic typing into detected password, verification or payment fields is blocked. This is a confirmation boundary, not permission to automate high-impact financial or account-security tasks.
+
 Not yet included in this baseline:
 - Screenshot-image reasoning in the planner.
 - Drag-and-drop and navigation actions in the desktop adapter.
 - A live, end-to-end test against a user's desktop host.
-- A wired interactive approval callback for sensitive desktop actions. Those actions remain fail-closed.
 
 ### Android — `android_ui_step`
 
@@ -57,7 +58,7 @@ ARTEMIS runs on a supported host with Android tooling and a connected authorized
 4. Stop the task or take over the device whenever the observed result is unexpected.
 5. Treat a task as complete only when SEDANCE has observed and verified the expected result.
 
-Do not use this baseline for payments, purchases, account-security changes, deleting important data, sending messages/posts, or other consequential actions. Sensitive actions are intentionally denied until a separate approval and recovery design is implemented.
+Do not use this baseline to automate payments, purchases, account-security changes, deleting important data, sending messages/posts, or other high-impact actions. The desktop confirmation prompt is an additional guard for ordinary consequential UI controls; it is not a substitute for a dedicated high-impact action policy or recovery design.
 
 ## Verification and release gates
 
