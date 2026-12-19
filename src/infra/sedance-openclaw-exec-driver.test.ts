@@ -71,7 +71,7 @@ describe("OpenClawExecToolDriver", () => {
           "API_KEY=secret-value",
           "Authorization: Bearer eyJhbGciOiJub25lIn0.eyJzdWIiOiIxMjMifQ.signature",
           "-----BEGIN PRIVATE KEY-----private-material-----END PRIVATE KEY-----",
-        ].join("\\n"),
+        ].join("\\n") + "\\n" + "x".repeat(20_000),
         durationMs: 4,
       },
     }));
@@ -87,6 +87,8 @@ describe("OpenClawExecToolDriver", () => {
     expect(output?.chunk).not.toContain("secret-value");
     expect(output?.chunk).not.toContain("private-material");
     expect(output?.chunk).toContain("[REDACTED");
+    expect(output?.chunk).toContain("[output truncated]");
+    expect(output?.chunk?.length).toBeLessThanOrEqual(16_000 + 20);
   });
 
   it("validates execution specs even when the driver is called directly", async () => {
