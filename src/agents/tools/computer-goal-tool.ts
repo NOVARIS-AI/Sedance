@@ -42,10 +42,10 @@ function readTextResult(result: AgentToolResult<unknown>): Record<string, unknow
     return structured as Record<string, unknown>;
   }
   for (const block of result.content) {
-    if (block.type !== "text") continue;
+    if (block.type !== "text") { continue; }
     try {
       const parsed: unknown = JSON.parse(block.text);
-      if (parsed && typeof parsed === "object") return parsed as Record<string, unknown>;
+      if (parsed && typeof parsed === "object") { return parsed as Record<string, unknown>; }
     } catch {
       // The computer tool may return a human-readable status rather than JSON.
     }
@@ -119,7 +119,7 @@ export function createComputerGoalTool(options: {
           }));
         }
       }
-      if (!windowRef) return textResult("No controllable window was returned by the connected host. Check computer permissions and list_windows output.");
+      if (!windowRef) { return textResult("No controllable window was returned by the connected host. Check computer permissions and list_windows output."); }
 
       let currentObservationId: string | undefined;
       let currentObservation: Record<string, unknown> | undefined;
