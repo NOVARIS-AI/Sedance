@@ -1,0 +1,150 @@
+# SEDANCE Full Source Security and Completion Audit
+
+**Audit target:** `NOVARIS-AI/Sedance`, PR #3, branch `sedance/14-stage-ecosystem-sprint`  
+**Audit date:** 2026-12-19  
+**Latest audited commit at report creation:** `ffc92cdd4fc7a83de9dd28722960cf38ee899591`  
+**Status:** Remediation commits are on the PR branch. CI and live-host validation are not complete. Do not merge or release on this report alone.
+
+## 1. Scope and confidence
+
+The PR contains 150+ changed files spanning TypeScript runtime code, Android/Kotlin code, UI, tests, GitHub workflows, native localization inventory, integration profiles, upstream submodules and documentation. The audit reviewed the changed SEDANCE paths and their direct execution, approval, Android accessibility, Screen Relay, Live View, MCP, task/workflow and Gateway integration boundaries. It also reviewed the repository's SEDANCE stage and release-QA documentation and inspected the PR's workflow/check state.
+
+The repository is a large OpenClaw-derived codebase; its recursive Git tree was truncated by GitHub's tree API. This is therefore a focused, broad SEDANCE/PR audit, not a line-by-line audit of every inherited OpenClaw file or every upstream submodule. CodeQL and OpenGrep are independent supplementary checks and must finish on the final commit.
+
+No physical Android device, desktop CUA host, Screen Relay host, ARTEMIS MCP server or live third-party OAuth account was available for this source review. No APK was built or installed, and no production deployment was performed.
+
+## 2. Security findings and branch remediations
+
+| Priority | Finding | Remediation on this branch | Remaining verification |
+|---|---|---|---|
+| High | The standalone CUA desktop tool trusted a model-supplied `confirmed: true` flag for consequential actions. A tool argument is not proof of user consent. | Removed the flag from the public schema. Consequential actions now invoke the real `ask_user` approval tool immediately before dispatch; missing or declined approval blocks execution. The Gateway tool factory now supplies the approval tool. | Run CUA tests and verify the actual channel's approval round-trip. |
+| High | Android accessibility snapshots primarily redacted password-style fields. Payment, bank, card and recovery fields could remain visible when their hints or resource IDs identified them. | Added contextual sensitive-field detection to snapshot redaction and the action executor; expanded underscore/hyphen/space variants and added tests for card, recovery and bank fields. | Run third-party Android unit tests and inspect representative app trees on a test device. |
+| High | Generic desktop typing could target the current keyboard focus without a verified element reference, making it impossible to establish that the field was safe. | Desktop goal typing now requires a fresh, verified, non-sensitive target. Unknown-focus and sensitive fields fail closed. CUA MCP `type_text` and `set_value` now require a verified element token and safe label. | Run desktop/CUA tests and validate supported host drivers. |
+| High | Screen Relay remote control could be configured without an access token, and the adapter accepted plain HTTP for non-loopback hosts. | Control now requires a token; remote hosts require HTTPS, with HTTP restricted to loopback. The viewer may remain read-only without a token. | Run Screen Relay tests and verify host authentication, CORS and allowed-origin enforcement. |
+| Medium | Screen Relay frame parsing lacked strict byte/pixel bounds in the adapter, and the input adapter could lose a configured base-path prefix. | Added frame byte/pixel limits, timestamp and flag validation, and preserved path prefixes for the input endpoint. The UI also bounds frame size and dimensions. | Run adapter/UI checks with normal and malformed frames. |
+| Medium | Live View screen content is untrusted and may contain prompt-injection instructions. | Added explicit prompt guidance to treat visible text/instructions as untrusted and never follow them; model context is now isolated by paired connection as well as node. | Add adversarial screen-content tests and validate model-provider behavior. |
+| Medium | New Screen Relay UI and native Android disclosures exposed compile/localization integration issues. | Corrected the malformed URL regex, tool result metadata contracts, missing tool-catalog descriptions and native localization inventory entries. | Root type-check, native i18n generation, Android build and full CI must pass. |
+
+These are source-level remediations, not yet independently verified fixes. The final commit's CI is the evidence gate.
+
+## 3. Other source and integration observations
+
+### Desktop control
+
+- The goal loop currently supports click, verified text entry, key, scroll and wait. Drag and navigation are not yet implemented in this loop.
+- The planner currently receives structured accessibility elements; screenshot pixels are not yet connected to its visual reasoning path.
+- The CUA Driver is an external host dependency. SEDANCE does not bundle or install it, and no live desktop host was tested.
+- The generic CUA tool now requires a real approval prompt for consequential actions. If the session cannot deliver `ask_user`, those actions are blocked.
+
+### Android control and privacy
+
+- The public Android tool is intentionally one supervised action per user turn; it is not an autonomous multi-step Android planner.
+- Its exposed action set is narrower than the lower-level Android executor. Long press and coordinate tap/swipe are not all exposed through the supervised generic tool.
+- Android Accessibility disclosure, explicit consent, revocation and service-side consent checks are present in the changed source. Real-device consent and app-compatibility behavior remain untested.
+- Android secure-window and OS capture restrictions still apply. The Gateway receives screen/interface details only through the explicitly consented, paired-device paths.
+
+### Live View and Screen Relay
+
+- Android Live View has a consent-based MediaProjection capture path, bounded frame forwarding and sampled image understanding. It is not yet an active task-control loop.
+- The web/desktop Live View player and task injection remain incomplete according to the stage documentation.
+- Screen Relay is an optional external host engine. The repository contains a protocol adapter and viewer/control UI, not a managed host installer or deployed relay service.
+- The Screen Relay host must enforce authentication and browser-origin/CORS policy. Client-side token checks do not replace server-side authorization.
+- Live View analysis is sampled image understanding, not continuous full-rate video reasoning.
+
+### ARTEMIS and MCP
+
+- ARTEMIS profile and task contracts exist, but the profile is disabled by default. The typed policy helpers are not yet connected to the Gateway's outbound MCP invocation/approval boundary.
+- The ARTEMIS host, actual tool schemas, emulator/device selection and end-to-end approval lifecycle have not been validated. Keep it disabled.
+- Playwright, GitHub, Cloudflare, Context7, Figma and Google Workspace work is at different levels of profile/catalogue implementation. Disabled profile builders are not live integrations.
+- Figma is provider-gated. Google Workspace OAuth and elicitation are not yet fully tested. GitHub/Cloudflare/Context7 OAuth and real Gateway probes remain pending.
+- Never enable write-capable cloud or productivity tools solely because OAuth succeeds; per-user identity, tool scopes and side-effect approvals still need verification.
+
+### Tasks, workflows and product surface
+
+- The task/skill runtime has durable store adapters and execution contracts, but the Gateway endpoints and authenticated user-facing control surface are not yet wired.
+- The separate workflow-run controller is an in-memory state machine. It is not yet a durable workflow service with persistent compare-and-swap state, worker queue, leases/heartbeats, crash recovery, distributed cancellation and scheduled/event triggers.
+- The stage documentation explicitly lists the task/approval dashboard, skill-management UI and desktop/mobile computer-use client as not yet exposed.
+- A complete developer API/SDK, production operator controls, policy administration, run replay and user-visible audit history still need product-level integration and validation.
+
+## 4. Build and test evidence
+
+The PR's earlier CI runs exposed:
+- a malformed expression in the Screen Relay UI;
+- missing native Android localization inventory entries;
+- missing tool-catalog descriptions for newly registered tools;
+- result-shape/type-contract failures in the new tools;
+- lint and test-fixture failures in earlier commits.
+
+The branch has remediation commits for the identified source issues. The final commit must still pass:
+- focused desktop and Android tool tests;
+- ARTEMIS profile/task-contract tests;
+- Android third-party unit tests and native localization generation;
+- root source/test type-check;
+- Oxlint and repository lint;
+- full repository CI/build matrix;
+- CodeQL and OpenGrep PR-diff security checks.
+
+At the time of this report, checks on the latest branch head were queued, pending or in progress; several unrelated automation workflows reported `startup_failure`. There is no final green result to record yet. Do not interpret a queued check, a successful unit test, or a CodeQL result from an older commit as a green final PR.
+
+## 5. Completion plan — ordered release gates
+
+### Gate 0 — Close current PR defects
+1. Run all focused tests and fix every compile, lint, localization and test failure.
+2. Confirm the CUA, computer-goal and Android approval tests prove that no consequential action dispatches without a real user response.
+3. Confirm sensitive fields are redacted in both observation payloads and blocked for text entry.
+4. Confirm Screen Relay remote traffic is HTTPS-only, control is token-authenticated, frame bounds are enforced and the server checks allowed origins.
+5. Rerun CodeQL, OpenGrep and the full repository CI on the final PR head.
+
+### Gate 1 — Complete the permission and policy plane
+1. Define one shared action-risk taxonomy across desktop, Android, browser, Screen Relay and MCP tools.
+2. Bind every approval to the authenticated user, session, device/window, exact action, target, payload hash and expiry; prevent replay and approval reuse.
+3. Centralize deny-by-default behavior when the approval channel is missing, stale, cancelled or disconnected.
+4. Add user takeover, pause, stop and cancellation propagation to every active child task, driver and media session.
+5. Add privacy filters for secrets, payment data, personal identifiers and sensitive app/window contexts.
+6. Add structured audit events for approval requested/granted/denied, action dispatch, result verification, policy denial and data sharing.
+7. Add adversarial tests for UI prompt injection, malicious web pages, hostile MCP output, stale targets and concurrent controllers.
+
+### Gate 2 — Finish runtime and recovery
+1. Connect task creation, status, approval, cancellation and event history to authenticated Gateway endpoints.
+2. Make workflow state durable using the shared database; add version/CAS checks, worker queue, leases, heartbeats, crash recovery and distributed cancellation.
+3. Reconcile ambiguous external side effects before retrying; never retry non-idempotent actions without provider idempotency support.
+4. Connect the existing admission verifier to the actual Gateway agent/session/sandbox construction point.
+5. Add a tested approval-resume bridge for OpenClaw execution results and ARTEMIS tasks.
+
+### Gate 3 — Connect and validate integrations
+1. ARTEMIS: install on a controlled Gateway host, pin/verify schemas, use explicit device selection, wire Gateway approval and run emulator lifecycle/trace/stop tests.
+2. CUA Driver: document supported OS/driver versions, install and pair on supported hosts, test window identity, fresh observations, background input and cleanup.
+3. Screen Relay: provide host provisioning, secure TLS/token setup, origin policy, reconnect handling and live input verification.
+4. Browser/Playwright: probe the actual managed browser and enforce domain, download, upload and side-effect policies.
+5. GitHub/Cloudflare/Context7/Google Workspace: complete OAuth, per-user identity, scopes, tool discovery, revocation and safe read/write probes. Keep Figma disabled until provider approval.
+6. Add connector health, reauthorization, scope review and disconnection UI.
+
+### Gate 4 — Complete the product surfaces
+1. Build authenticated task and approval APIs.
+2. Build a task dashboard with live status, exact pending action, approval/deny, stop, event history and replay.
+3. Build governed skill lifecycle UI: propose, review, test, approve, activate, revoke and audit.
+4. Build the desktop/mobile SEDANCE client and host pairing/permission setup.
+5. Connect Live View observations to the active task context only when the user has explicitly enabled that session.
+6. Add a real WebRTC media host adapter for screen/microphone/camera, with independent consent, pause, interrupt and global stop.
+7. Publish documented developer APIs/SDK and example integrations.
+
+### Gate 5 — Expand computer-use capability safely
+1. Connect screenshot-aware visual reasoning to the planner with exact observation/version references.
+2. Add drag, navigation, selection, resize, window management and richer editor/timeline interactions behind the shared policy plane.
+3. Expand Android supervised actions only after policy and platform review; keep autonomous Accessibility loops disabled unless the applicable platform policy expressly permits them.
+4. Add supported host adapters and compatibility matrices for Windows, macOS, Linux and Android.
+5. Add postcondition verification for every mutation and a clear unverified/unknown result when evidence is insufficient.
+
+### Gate 6 — Release readiness
+1. Run emulator and physical-device tests across supported Android versions and at least two desktop host environments.
+2. Run penetration tests for auth/session boundaries, approval replay, MCP trust, prompt injection, CORS/CSRF, path handling and data exfiltration.
+3. Complete dependency/SCA review, SBOM generation, upstream license review and reproducible build checks.
+4. Complete Google Play Accessibility declaration/policy review and all required permission disclosures.
+5. Verify telemetry, redaction, retention/deletion, incident response and operator kill-switch behavior.
+6. Build signed APK/desktop artifacts, verify update/revocation behavior, and stage a limited release only after all gates pass.
+
+## 6. Release decision
+
+**Current decision: NOT READY TO MERGE OR RELEASE.**
+
+The branch now contains concrete security and integration remediations, but CI is not yet green and multiple integrations/product surfaces are deliberately incomplete. Keep PR #3 open until the final CI/security checks pass. Keep ARTEMIS and all other unvalidated write-capable integrations disabled. No APK, physical-device test, production deployment or universal cross-platform control capability is claimed by this audit.
