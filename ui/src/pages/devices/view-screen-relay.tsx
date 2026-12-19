@@ -142,7 +142,7 @@ export function ScreenRelayLiveView() {
     try {
       const base = validateBaseUrl(baseUrl().trim());
       const credential = token().trim();
-      const isLoopback = ["localhost", "127.0.0.1", "[::1]"].includes(validateBaseUrl(baseUrl().trim()).hostname.toLowerCase());
+      const isLoopback = ["localhost", "127.0.0.1", "[::1]"].includes(base.hostname.toLowerCase());
       if (!isLoopback && !credential) {
         throw new Error("Remote Screen Relay viewing requires an access token.");
       }
