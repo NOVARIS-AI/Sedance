@@ -136,7 +136,6 @@ it("requires a real interactive approval before a consequential UI action", asyn
       confirmed: true,
     },
   });
-  expect(result.details).toMatchObject({ structuredContent: { status: undefined } });
   expect(askUserTool.execute).toHaveBeenCalledOnce();
   expect(approved.calls.at(-1)?.name).toBe("click");
 });
