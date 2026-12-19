@@ -129,7 +129,7 @@ internal object AccessibilityTreeNormalizer {
 }
 
 private val SENSITIVE_FIELD_CONTEXT = Regex(
-  """\b(password|passcode|pin|one[- ]time|otp|verification|security code|recovery code|cvv|cvc|card number|credit card|debit card|bank account|account number|routing number|iban|social security|ssn)\b""",
+  """\b(password|passcode|pin|one[_ -]?time|otp|verification|security[_ -]?code|recovery[_ -]?code|cvv|cvc|card number|credit card|debit card|bank account|account number|routing number|iban|social security|ssn)\b""",
   RegexOption.IGNORE_CASE,
 )
 
