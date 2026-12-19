@@ -18,6 +18,19 @@ describe("SEDANCE execution policy", () => {
     expect(() => validateExecutionSpec({ ...base, workdir: "/workspace/../etc" })).toThrow("normalized absolute");
     expect(() => validateExecutionSpec({ ...base, workdir: "/root/.ssh" })).toThrow("Mount target is not allowed");
   });
+  it("rejects invalid network modes and local or IP-literal allowlist hosts", () => {
+    expect(() => validateExecutionSpec({ ...base, network: { mode: "none", hosts: ["example.com"] } })).toThrow("mode none");
+    expect(() => validateExecutionSpec({ ...base, network: { mode: "allowlist", hosts: ["localhost"] } })).toThrow("local or an IP literal");
+    expect(() => validateExecutionSpec({ ...base, network: { mode: "allowlist", hosts: ["169.254.169.254"] } })).toThrow("local or an IP literal");
+    expect(() => validateExecutionSpec({ ...base, network: { mode: "allowlist", hosts: ["127.0.0.1"] } })).toThrow("local or an IP literal");
+    expect(() => validateExecutionSpec({ ...base, network: { mode: "unrestricted", hosts: [] } as any })).toThrow("mode must be none or allowlist");
+  });
+
+  it("rejects malformed environment and mount records at runtime", () => {
+    expect(() => validateExecutionSpec({ ...base, environment: { PORT: 3000 } as any })).toThrow("must be a string");
+    expect(() => validateExecutionSpec({ ...base, mounts: [{ sourceRef: "workspace", target: "/workspace" }] as any })).toThrow("Execution mount is invalid");
+  });
+
   it("rejects raw secret-like environment variables", () => {
     expect(() => validateExecutionSpec({ ...base, environment: { OPENAI_API_KEY: "not-accepted" } })).toThrow("Environment variable is not permitted");
   });
