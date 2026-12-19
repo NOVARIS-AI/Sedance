@@ -1,0 +1,92 @@
+name: SEDANCE basic device-control checks
+
+on:
+  push:
+    branches:
+      - sedance/14-stage-ecosystem-sprint
+    paths:
+      - "src/sedance/computer-use-loop/**"
+      - "src/agents/tools/computer-goal-tool.ts"
+      - "src/agents/tools/computer-goal-tool.test.ts"
+      - "src/agents/tools/android-ui-step-tool.ts"
+      - "src/agents/tools/android-ui-step-tool.test.ts"
+      - "src/agents/tools/mobile-ui-tool.ts"
+      - "src/agents/tools/mobile-ui-tool.test.ts"
+      - "src/agents/openclaw-tools.ts"
+      - ".github/workflows/sedance-device-control-baseline.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "src/sedance/computer-use-loop/**"
+      - "src/agents/tools/computer-goal-tool.ts"
+      - "src/agents/tools/computer-goal-tool.test.ts"
+      - "src/agents/tools/android-ui-step-tool.ts"
+      - "src/agents/tools/android-ui-step-tool.test.ts"
+      - "src/agents/tools/mobile-ui-tool.ts"
+      - "src/agents/tools/mobile-ui-tool.test.ts"
+      - "src/agents/openclaw-tools.ts"
+      - ".github/workflows/sedance-device-control-baseline.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sedance-device-control-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  baseline:
+    name: Desktop and supervised Android baseline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+      PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN: "false"
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node and dependencies
+        uses: ./.github/actions/setup-node-env
+        with:
+          node-version: "24.22.1"
+          semantic-checks: "false"
+          install-bun: "false"
+          install-deps: "true"
+          frozen-lockfile: "true"
+          cache-mode: "off"
+
+      - name: Test desktop computer-goal loop and tool
+        run: >-
+          node scripts/run-vitest.mjs run
+          --config vitest.config.ts
+          src/sedance/computer-use-loop/run-goal.test.ts
+          src/agents/tools/computer-goal-tool.test.ts
+
+      - name: Test supervised Android action and mobile tool guards
+        run: >-
+          node scripts/run-vitest.mjs run
+          --config vitest.config.ts
+          src/agents/tools/android-ui-step-tool.test.ts
+          src/agents/tools/mobile-ui-tool.test.ts
+
+      - name: Lint device-control baseline
+        run: >-
+          node scripts/run-oxlint.mjs
+          --openclaw-focused-config
+          src/sedance/computer-use-loop
+          src/agents/tools/computer-goal-tool.ts
+          src/agents/tools/computer-goal-tool.test.ts
+          src/agents/tools/android-ui-step-tool.ts
+          src/agents/tools/android-ui-step-tool.test.ts
+          src/agents/tools/mobile-ui-tool.ts
+          src/agents/tools/mobile-ui-tool.test.ts
+          src/agents/openclaw-tools.ts
+
+      - name: Type-check root source and test projects
+        run: pnpm tsgo:test:root
