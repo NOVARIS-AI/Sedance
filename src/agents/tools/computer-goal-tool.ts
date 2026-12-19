@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { Type } from "typebox";
 import type { AnyAgentTool } from "./common.js";
 import type { AgentToolResult } from "../runtime/index.js";
@@ -164,7 +165,7 @@ export function createComputerGoalTool(options: {
               : undefined;
             const targetLabel = target?.label ?? "keyboard or desktop action";
             const approval = await options.askUserTool.execute(
-              `${toolCallId}:approval:${String(action.kind)}`,
+              `${toolCallId}:approval:${randomUUID()}`,
               {
                 timeoutSeconds: 300,
                 questions: [{
