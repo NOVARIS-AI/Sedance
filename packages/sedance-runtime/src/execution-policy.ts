@@ -96,31 +96,36 @@ export function validateExecutionSpec(spec: ExecutionSpec): void {
     }
   }
 
-  if (!spec.network || typeof spec.network !== "object" || !Array.isArray(spec.network.hosts)) {
+  if (!spec.network || typeof spec.network !== "object") {
     throw new Error("Execution network policy is invalid");
   }
-  if (spec.network.mode === "none") {
-    if (spec.network.hosts.length > 0) throw new Error("Network mode none cannot include allowlist hosts");
+  const network = spec.network as { mode: unknown; hosts?: unknown };
+  if (network.mode === "none") {
+    if (network.hosts !== undefined && (!Array.isArray(network.hosts) || network.hosts.length > 0)) {
+      throw new Error("Network mode none cannot include allowlist hosts");
+    }
     return;
   }
-  if (spec.network.mode !== "allowlist") throw new Error("Execution network mode must be none or allowlist");
-  if (spec.network.hosts.length === 0) throw new Error("Network allowlist cannot be empty");
-  for (const host of spec.network.hosts) {
+  if (network.mode !== "allowlist" || !Array.isArray(network.hosts)) {
+    throw new Error("Execution network mode must be none or allowlist");
+  }
+  if (network.hosts.length === 0) throw new Error("Network allowlist cannot be empty");
+  for (const host of network.hosts) {
     if (typeof host !== "string" || !/^(?=.{1,253}$)[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/iu.test(host) || host.includes("..")) {
-      throw new Error(`Invalid network allowlist host: ${String(host)}`);
+      throw new Error("Invalid network allowlist host: " + String(host));
     }
     const normalizedHost = host.toLowerCase();
     if (!normalizedHost.includes(".")) {
-      throw new Error(`Network allowlist host must be a fully qualified hostname: ${host}`);
+      throw new Error("Network allowlist host must be a fully qualified hostname: " + host);
     }
-    const isIpv4Literal = /^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}$/u.test(normalizedHost);
+    const isIpv4Literal = /^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/u.test(normalizedHost);
     const isLocalHost = normalizedHost === "localhost" ||
       normalizedHost.endsWith(".localhost") ||
       normalizedHost.endsWith(".local") ||
       normalizedHost.endsWith(".internal") ||
       normalizedHost === "metadata.google.internal";
     if (isIpv4Literal || isLocalHost) {
-      throw new Error(`Network allowlist host is local or an IP literal: ${host}`);
+      throw new Error("Network allowlist host is local or an IP literal: " + host);
     }
   }
 }
