@@ -1,7 +1,7 @@
 import type { ComputerAction, Observation } from "./types.js";
 
 const SENSITIVE_LABEL =
-  /\b(send|delete|remove|erase|pay|purchase|buy|order|transfer|submit|confirm|uninstall|sign out|log out|post|publish)\b/i;
+  /\b(send|delete|remove|erase|pay|purchase|buy|order|transfer|submit|confirm|uninstall|sign out|log out|post|publish|export|share|install|permission|grant|reset|overwrite|replace|discard|revoke|checkout|payment)\b/i;
 const ESCAPE_WINDOW_MS = 1000;
 
 export function isSensitiveAction(action: ComputerAction, observation: Observation): boolean {
@@ -13,7 +13,7 @@ export function isSensitiveAction(action: ComputerAction, observation: Observati
     return false;
   }
   if (action.kind === "key") {
-    return /\b(cmd|command|ctrl|control)\+(delete|backspace)\b/i.test(action.keys);
+    return /\b(cmd|command|ctrl|control|alt)\s*\+\s*(delete|backspace|w|q|f4)\b/i.test(action.keys);
   }
   return false;
 }
