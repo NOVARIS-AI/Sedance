@@ -147,6 +147,10 @@ export function createScreenRelayRealtimeSource(
 ): ComputerRealtimeSource {
   const base = normalizedBaseUrl(options.baseUrl);
   validateRelayToken(options.token);
+  const isLoopback = ["localhost", "127.0.0.1", "[::1]"].includes(base.hostname.toLowerCase());
+  if (!isLoopback && !options.token?.trim()) {
+    throw new Error("Remote Screen Relay viewing requires an access token");
+  }
   const listeners = new Set<(frame: ComputerFrame) => void>();
   let socket: RelaySocket | undefined;
 
