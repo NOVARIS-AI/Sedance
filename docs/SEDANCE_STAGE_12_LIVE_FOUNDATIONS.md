@@ -68,7 +68,6 @@ This is not the WebRTC transport described above. It is a bounded JPEG-over-node
 - [x] Explicit media consent state machine.
 - [x] Pause/resume, interruption and stop transitions.
 - [x] Unit tests for permission sequencing and terminal state.
-- [ ] WebRTC peer connection, signaling and reconnection adapter.
 - [x] Android MediaProjection screen capture, separate Gateway-sharing approval, bounded JPEG forwarding and paired viewer preview.
 - [ ] Desktop screen capture and microphone bridges.
 - [ ] WebRTC peer connection, signaling and reconnection adapter.
