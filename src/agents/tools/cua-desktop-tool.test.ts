@@ -129,7 +129,7 @@ it("requires explicit user approval before a consequential UI action", async () 
   expect(calls.at(-1)).toMatchObject({ name: "click" });
 });
 
-it("refuses password-field typing", async () => {
+it("refuses password and unverified text-field typing", async () => {
   const { client, calls } = fixture();
   const tool = createCuaDesktopTool({ createClient: async () => client });
   await tool.execute("observe", {
@@ -146,7 +146,17 @@ it("refuses password-field typing", async () => {
     },
   });
 
-  expect(result.content[0]).toMatchObject({ type: "text", text: expect.stringMatching(/will not enter text/i) });
+  expect(result.content[0]).toMatchObject({ type: "text", text: expect.stringMatching(/verified non-sensitive field/i) });
+  expect(calls.at(-1)?.name).toBe("get_window_state");
+
+  const unverified = await tool.execute("type-unknown", {
+    tool: "type_text",
+    arguments: {
+      target: { kind: "window", pid: 42, window_id: 7 },
+      text: "do not send to unknown focus",
+    },
+  });
+  expect(unverified.details).toMatchObject({ status: "blocked", reason: "unverified_text_target" });
   expect(calls.at(-1)?.name).toBe("get_window_state");
 });
 
