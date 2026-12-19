@@ -28,7 +28,10 @@ export function parseCuaElements(result: unknown): UiElement[] {
       out.push({
         ref,
         role: str(record.role) ?? "element",
-        label: str(record.label) ?? str(record.title) ?? str(record.name) ?? str(record.description),
+        label: [
+          record.label, record.title, record.name, record.description,
+          record.text, record.contentDescription, record.value, record.viewId,
+        ].filter((value): value is string => typeof value === "string" && value.length > 0).join(" ") || undefined,
         value: str(record.value),
         enabled: typeof record.enabled === "boolean" ? record.enabled : undefined,
       });
