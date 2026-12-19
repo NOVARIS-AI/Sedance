@@ -48,7 +48,7 @@ The tool:
 - Forces background delivery for window actions and carries forward the latest `ui_tree_revision`.
 - Initializes the separate agent cursor hidden; the model may explicitly enable it when the user asks.
 - Requires a fresh window observation before any mutation.
-- Returns a confirmation-required response for consequential controls detected from the accessibility label or destructive keyboard shortcuts. The model must ask the user and only retry with `confirmed: true` after explicit approval.
+- Consequential controls detected from the accessibility label, unknown click targets, drag actions and state-changing keyboard shortcuts trigger the real interactive `ask_user` approval immediately before dispatch. If the approval prompt is unavailable or declined, no action is executed. The model cannot approve an action by setting a tool argument.
 - Refuses text entry into password, passcode, OTP, verification-code, and recovery-code fields.
 - Closes the spawned MCP process through the existing per-run cleanup hook.
 
