@@ -10,7 +10,7 @@ const spec: ExecutionSpec = {
   agentId: "agent-1",
   command: "printf 'hello\\n'",
   workdir: "/workspace",
-  image: "registry.example/worker:1.0.0",
+  image: "registry.example/worker@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
   mounts: [{ sourceRef: "workspace:owner-1", target: "/workspace", readOnly: true }],
   environment: { LANG: "C.UTF-8" },
   credentialRefs: [],
@@ -59,6 +59,44 @@ describe("OpenClawExecToolDriver", () => {
     );
     expect(result).toEqual({ exitCode: 0 });
     expect(events.map((event) => event.type)).toEqual(["started", "stdout", "finished"]);
+  });
+
+  it("redacts common credentials and bounds command output", async () => {
+    const execute = vi.fn(async () => ({
+      content: [],
+      details: {
+        status: "completed",
+        exitCode: 0,
+        aggregated: [
+          "API_KEY=secret-value",
+          "Authorization: Bearer eyJhbGciOiJub25lIn0.eyJzdWIiOiIxMjMifQ.signature",
+          "-----BEGIN PRIVATE KEY-----private-material-----END PRIVATE KEY-----",
+        ].join("\\n"),
+        durationMs: 4,
+      },
+    }));
+    const driver = new OpenClawExecToolDriver({
+      execTool: fakeExecTool(execute),
+      assertSpecAdmitted: vi.fn(),
+    });
+    const handle = await driver.start(spec);
+    await handle.result;
+    const events = [];
+    for await (const event of handle.events) events.push(event);
+    const output = events.find((event) => event.type === "stdout");
+    expect(output?.chunk).not.toContain("secret-value");
+    expect(output?.chunk).not.toContain("private-material");
+    expect(output?.chunk).toContain("[REDACTED");
+  });
+
+  it("validates execution specs even when the driver is called directly", async () => {
+    const execute = vi.fn();
+    const driver = new OpenClawExecToolDriver({
+      execTool: fakeExecTool(execute),
+      assertSpecAdmitted: vi.fn(),
+    });
+    await expect(driver.start({ ...spec, image: "registry.example/worker:latest" })).rejects.toThrow("immutable sha256 digest");
+    expect(execute).not.toHaveBeenCalled();
   });
 
   it("fails closed when OpenClaw reports an approval-pending result", async () => {
