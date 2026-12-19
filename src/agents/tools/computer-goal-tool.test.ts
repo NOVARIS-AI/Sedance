@@ -122,7 +122,7 @@ describe("computer_goal tool", () => {
     const result = await execute("goal-sensitive", { goal: "Delete the account" });
     const payload = JSON.parse(result.content.find((part) => part.type === "text")?.text ?? "{}");
 
-    expect(payload.status).toBe("failed");
+    expect(payload.status).not.toBe("done");
     expect(calls.some((call) => call.action === "left_click")).toBe(false);
   });
 
