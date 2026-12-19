@@ -112,6 +112,20 @@ class AccessibilitySnapshotterTest {
   }
 
   @Test
+  fun unlabeledEditableFieldsAreRedactedAndMarkedSensitive() {
+    val node = snapshotNode(text = "private value", viewId = "example:id/editText").apply {
+      isEditable = true
+      className = "android.widget.EditText"
+    }
+
+    val result = AccessibilityTreeNormalizer.normalize(node)
+
+    assertEquals("[redacted]", result.nodes.single().text)
+    assertTrue(result.nodes.single().sensitive)
+    result.retainedNodes.values.forEach { it.snapshotShadow.recycle() }
+  }
+
+  @Test
   fun actionNamesUseStableVocabularyAndOrdering() {
     val actions =
       stableActionNames(
