@@ -221,10 +221,20 @@ async function handlePreparedNodeEvent(
       if (state === "started") {
         resetLiveViewVisionSession(nodeId, opts.connId);
         startLiveViewSession(nodeId, opts.connId);
+        ctx.broadcast(
+          "node.liveview.status",
+          { nodeId, state: "started" },
+          { dropIfSlow: true, sessionKeys: [`node-${nodeId}`] },
+        );
         return { ok: true, event: evt.event, handled: true, reason: "started" };
       }
       stopLiveViewSession(nodeId, opts.connId);
       resetLiveViewVisionSession(nodeId, opts.connId);
+      ctx.broadcast(
+        "node.liveview.status",
+        { nodeId, state: "stopped" },
+        { dropIfSlow: true, sessionKeys: [`node-${nodeId}`] },
+      );
       return { ok: true, event: evt.event, handled: true, reason: "stopped" };
     }
     case "node.liveview.frame": {
