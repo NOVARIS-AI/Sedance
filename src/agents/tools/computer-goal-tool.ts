@@ -13,7 +13,7 @@ type ComputerTool = AnyAgentTool & {
 type CompleteResolver = (signal?: AbortSignal) => Promise<RuntimeComplete | undefined>;
 type AskUserTool = ComputerTool;
 
-const SENSITIVE_FIELD = /password|passcode|pin|one[- ]time|otp|verification|security code|recovery code|cvv|card number|bank account/i;
+const SENSITIVE_FIELD = /\b(password|passcode|pin|one[_ -]?time|otp|verification|security[_ -]?code|recovery[_ -]?code|cvv|cvc|card[_ -]?number|credit[_ -]?card|debit[_ -]?card|bank[_ -]?account|account[_ -]?number|routing[_ -]?number|iban|social[_ -]?security|ssn)\b/i;
 
 function approvalSelected(result: AgentToolResult<unknown>): boolean {
   const details = result.details && typeof result.details === "object" ? result.details as Record<string, unknown> : {};
