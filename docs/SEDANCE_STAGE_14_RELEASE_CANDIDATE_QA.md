@@ -47,7 +47,7 @@ These commands have not been executed by the remote GitHub file-editing session.
 - [ ] Google Workspace OAuth client setup and elicitation/approval round-trip.
 - [ ] Desktop computer-goal test on at least one supported host; screenshot-aware planning remains a known gap.
 - [ ] Android supervised one-action-per-turn interaction on a paired test device/emulator: approve, decline, second-action rejection, timeout, stale target, disconnect and user takeover.
-- [ ] Verify direct model-facing `mobile_ui` act calls are rejected in supervised sessions, including calls that set `confirmed: true`; only the private post-approval path may dispatch.
+- [ ] Verify direct model-facing state-changing `mobile_ui` act calls are rejected in every session, including calls that attempt `confirmed: true`; only the private post-approval path may dispatch.
 - [ ] Complete Android Accessibility API policy, disclosure, consent and Play Console declaration review. Do not release an autonomous multi-step AI planner over this API.
 - [ ] Live-session screen/microphone consent, WebRTC disconnect, interruption and global stop.
 - [ ] Workflow restart recovery, idempotency and ambiguous side-effect reconciliation.
