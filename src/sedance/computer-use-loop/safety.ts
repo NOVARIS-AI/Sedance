@@ -1,19 +1,23 @@
 import type { ComputerAction, Observation } from "./types.js";
 
 const SENSITIVE_LABEL =
-  /\b(send|delete|remove|erase|pay|purchase|buy|order|transfer|submit|confirm|uninstall|sign out|log out|post|publish|export|share|install|permission|grant|reset|overwrite|replace|discard|revoke|checkout|payment)\b/i;
+  /\b(send|delete|remove|erase|pay|purchase|buy|order|transfer|submit|confirm|uninstall|sign out|log out|post|publish|export|share|install|permission|grant|reset|overwrite|replace|discard|revoke|checkout|payment|save|apply|enable|disable|connect|disconnect|authorize|allow|accept|decline|sign in|log in|login|merge|deploy|commit|run|execute|enter|return|backspace)\b/i;
 const ESCAPE_WINDOW_MS = 1000;
 
 export function isSensitiveAction(action: ComputerAction, observation: Observation): boolean {
   if (action.kind === "click") {
     const target = observation.elements.find((element) => element.ref === action.ref);
-    return SENSITIVE_LABEL.test(target?.label ?? "");
+    const label = target?.label?.trim() ?? "";
+    return !target || !label || SENSITIVE_LABEL.test(label);
   }
+  if (action.kind === "drag") return true;
   if (action.kind === "type") {
     return false;
   }
   if (action.kind === "key") {
-    return /\b(cmd|command|ctrl|control|alt)\s*\+\s*(delete|backspace|w|q|f4)\b/i.test(action.keys);
+    const keys = action.keys.trim().toLowerCase().replace(/\s+/g, "");
+    if (/\b(cmd|command|ctrl|control|alt)\+.*(delete|backspace|w|q|f4)\b/i.test(keys)) return true;
+    return !new Set(["tab", "escape", "esc", "arrowup", "arrowdown", "arrowleft", "arrowright", "up", "down", "left", "right"]).has(keys);
   }
   return false;
 }
