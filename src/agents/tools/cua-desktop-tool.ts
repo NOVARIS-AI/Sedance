@@ -62,7 +62,7 @@ const TOOL_SCHEMA = Type.Object({
 });
 
 const CONSEQUENTIAL_LABEL = /\b(export|publish|delete|remove|trash|share|send|submit|purchase|checkout|payment|pay|install|permission|grant|account|sign\s*out|log\s*out|reset|overwrite|replace|discard|revoke)\b/i;
-const SECRET_FIELD = /\b(password|passcode|pin|one[- ]time|verification|security code|2fa|otp|recovery code|cvv|cvc|card number|credit card|debit card|bank account|account number|routing number|iban|social security|ssn)\b/i;
+const SECRET_FIELD = /\b(password|passcode|pin|one[_ -]?time|verification|security[_ -]?code|2fa|otp|recovery[_ -]?code|cvv|cvc|card[_ -]?number|credit[_ -]?card|debit[_ -]?card|bank[_ -]?account|account[_ -]?number|routing[_ -]?number|iban|social[_ -]?security|ssn)\b/i;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
