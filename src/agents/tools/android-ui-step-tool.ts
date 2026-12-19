@@ -203,8 +203,7 @@ export function createAndroidUiStepTool(options: {
           ...(args.node ? { node: args.node } : {}),
           snapshotId,
           mobileAction,
-          confirmed: true,
-        },
+          },
         signal,
       );
       const outcome = detailsOf(executed);
