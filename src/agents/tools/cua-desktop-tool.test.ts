@@ -29,6 +29,7 @@ function fixture() {
               { element_token: "s0001:1", label: "Export", role: "button" },
               { element_token: "s0001:2", label: "Timeline", role: "group" },
               { element_token: "s0001:3", label: "Password", role: "text field" },
+              { element_token: "s0001:4", role: "textbox" },
             ],
           },
         };
@@ -205,7 +206,7 @@ it("blocks desktop typing when the element has only a generic textbox role", asy
     tool: "type_text",
     arguments: {
       target: { kind: "window", pid: 42, window_id: 7 },
-      element_token: "s0001:1",
+      element_token: "s0001:4",
       text: "private value",
     },
   });
