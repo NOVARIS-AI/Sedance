@@ -8,6 +8,8 @@ import { captureRuntimeConfig } from "../../../config/runtime-source-projection.
 import type { DiagnosticTraceContext } from "../../../infra/diagnostic-trace-context.js";
 import { isEmbeddedMode } from "../../../infra/embedded-mode.js";
 import { materializeErrorStack } from "../../../infra/error-graph-internal.js";
+import { getModelLlmRuntime } from "../../../llm/model-runtime-binding.js";
+import { createRuntimeComplete } from "../../../sedance/computer-use-loop/runtime-llm.js";
 import {
   isCodeModeDiagnosticEnabled,
   logCodeModeDiagnostic,
@@ -441,6 +443,10 @@ export async function prepareEmbeddedAttemptToolBase(params: {
         allowGatewaySubagentBinding: attempt.allowGatewaySubagentBinding,
         operationalRunInstance: attempt.admittedRunContext.operationalRunInstance,
         computerTransport,
+        resolveComputerGoalComplete: async () => {
+          const llmRuntime = getModelLlmRuntime(attempt.model);
+          return llmRuntime ? createRuntimeComplete(llmRuntime, attempt.model) : undefined;
+        },
         pairedNodeComputerUse,
         boundComputerClose: attempt.replyOperation && !attempt.oneShotCliRun ? true : undefined,
         conversationRecall: attempt.conversationRecall,

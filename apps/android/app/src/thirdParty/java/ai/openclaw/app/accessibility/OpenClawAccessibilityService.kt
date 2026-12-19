@@ -11,6 +11,14 @@ import java.util.concurrent.atomic.AtomicLong
 class OpenClawAccessibilityService : AccessibilityService() {
   override fun onServiceConnected() {
     super.onServiceConnected()
+    val consented = (application as? ai.openclaw.app.NodeApp)
+      ?.prefs
+      ?.accessibilityControlEnabled
+      ?.value == true
+    if (!consented) {
+      disableSelf()
+      return
+    }
     connectionState.connect(this)
   }
 

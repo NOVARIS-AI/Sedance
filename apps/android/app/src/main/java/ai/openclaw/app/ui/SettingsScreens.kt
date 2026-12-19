@@ -45,6 +45,8 @@ import ai.openclaw.app.i18n.nativeString
 import ai.openclaw.app.i18n.resolveNativeText
 import ai.openclaw.app.i18n.resolveNativeTextResource
 import ai.openclaw.app.isReady
+import ai.openclaw.app.liveview.LiveViewCaptureService
+import ai.openclaw.app.liveview.LiveViewFrameBus
 import ai.openclaw.app.loadAndroidLicenseNotices
 import ai.openclaw.app.locationModeAfterBackgroundSettings
 import ai.openclaw.app.node.DeviceNotificationListenerService
@@ -79,7 +81,10 @@ import ai.openclaw.app.voice.TalkChime
 import ai.openclaw.app.voice.VoiceWakePreferences
 import ai.openclaw.app.voice.audioInputDeviceOptionFromKey
 import android.Manifest
+import android.app.Activity
+import android.media.projection.MediaProjectionManager
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.content.Intent
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
@@ -93,6 +98,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -164,6 +171,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -184,7 +193,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.util.Date
 
@@ -1377,6 +1389,35 @@ private fun PhoneCapabilitiesScreen(
       photosGranted = photosAvailable && hasPhotoReadPermission(context)
     }
 
+  val liveViewActive by LiveViewFrameBus.active.collectAsState()
+  val liveViewGatewaySharingApproved by LiveViewFrameBus.gatewaySharingApproved.collectAsState()
+  var liveViewPreview by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+  LaunchedEffect(liveViewActive) {
+    if (!liveViewActive) {
+      liveViewPreview = null
+    } else {
+      LiveViewFrameBus.frames.collectLatest { frame ->
+        val decoded = withContext(Dispatchers.IO) {
+          BitmapFactory.decodeByteArray(frame.jpeg, 0, frame.jpeg.size)?.asImageBitmap()
+        }
+        liveViewPreview = decoded
+      }
+    }
+  }
+  val liveViewPermissionLauncher =
+    rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+      val data = result.data
+      if (result.resultCode == Activity.RESULT_OK && data != null) {
+        val captureIntent =
+          Intent(context, LiveViewCaptureService::class.java).apply {
+            action = LiveViewCaptureService.ACTION_START
+            putExtra(LiveViewCaptureService.EXTRA_RESULT_CODE, result.resultCode)
+            putExtra(LiveViewCaptureService.EXTRA_RESULT_DATA, data)
+          }
+        ContextCompat.startForegroundService(context, captureIntent)
+      }
+    }
+
   RefreshOnResume(
     lifecycleOwner,
     context,
@@ -1519,6 +1560,77 @@ private fun PhoneCapabilitiesScreen(
     )
     if (SensitiveFeatureConfig.accessibilityControlEnabled) {
       FlavorPhoneCapabilitiesSettings(viewModel)
+    }
+    ClawPanel(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+      Text(text = nativeString("Live View"), style = ClawTheme.type.section, color = ClawTheme.colors.text)
+      Text(
+        text = nativeString("Share your screen with SEDANCE in a temporary live session. Android will ask for permission each time; sharing stops when you stop it in this panel or the system screen-sharing control."),
+        style = ClawTheme.type.caption,
+        color = ClawTheme.colors.textMuted,
+      )
+      Text(
+        text = nativeString("Live screen frames go to your paired Gateway only after you approve Gateway sharing. When screen understanding is enabled, sampled frames may also be processed by your configured image-understanding provider. The capture service does not save recordings."),
+        style = ClawTheme.type.caption,
+        color = ClawTheme.colors.textMuted,
+      )
+      if (liveViewActive) {
+        Text(text = nativeString("Screen sharing is active."), style = ClawTheme.type.body, color = ClawTheme.colors.text)
+        Text(
+          text = nativeString(
+            if (liveViewGatewaySharingApproved) {
+              "Gateway sharing is approved. Frames are forwarded at a limited rate while this session remains active."
+            } else {
+              "Frames stay on this phone until you separately approve sharing with your paired Gateway."
+            },
+          ),
+          style = ClawTheme.type.caption,
+          color = ClawTheme.colors.textMuted,
+        )
+        TextButton(
+          onClick = { LiveViewFrameBus.setGatewaySharingApproved(!liveViewGatewaySharingApproved) },
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          Text(
+            nativeString(
+              if (liveViewGatewaySharingApproved) "Stop Gateway sharing" else "Share frames with paired Gateway",
+            ),
+          )
+        }
+        if (liveViewPreview != null) {
+          Image(
+            bitmap = liveViewPreview!!,
+            contentDescription = nativeString("Live screen preview"),
+            modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp),
+            contentScale = ContentScale.Fit,
+          )
+        } else {
+          Text(
+            text = nativeString("Waiting for the first screen frame…"),
+            style = ClawTheme.type.caption,
+            color = ClawTheme.colors.textMuted,
+          )
+        }
+        TextButton(
+          onClick = {
+            context.startService(
+              Intent(context, LiveViewCaptureService::class.java).setAction(LiveViewCaptureService.ACTION_STOP),
+            )
+          },
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          Text(nativeString("Stop Live View"))
+        }
+      } else {
+        TextButton(
+          onClick = {
+            val manager = context.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+            liveViewPermissionLauncher.launch(manager.createScreenCaptureIntent())
+          },
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          Text(nativeString("Start Live View"))
+        }
+      }
     }
     ClawPanel(verticalArrangement = Arrangement.spacedBy(8.dp)) {
       Text(text = nativeString("Location"), style = ClawTheme.type.section, color = ClawTheme.colors.text)

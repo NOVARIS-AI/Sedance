@@ -52,6 +52,7 @@ export type OpenClawSharedToolsOptions = {
   oneShotCliRun?: boolean;
   runId?: string;
   computerTransport?: import("./tools/computer-tool.js").ComputerToolTransport | null;
+  resolveComputerGoalComplete?: (signal?: AbortSignal) => Promise<import("../sedance/computer-use-loop/runtime-llm.js").RuntimeComplete | undefined>;
   cwd?: string;
   spawnWorkspaceDir?: string;
   config?: OpenClawConfig;

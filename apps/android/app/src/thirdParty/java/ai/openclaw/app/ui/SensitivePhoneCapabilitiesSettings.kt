@@ -30,7 +30,7 @@ internal fun FlavorPhoneCapabilitiesSettings(viewModel: MainViewModel) {
       showDisclosure = true
       return
     }
-    viewModel.setAccessibilityControlEnabled(false)
+    viewModel.revokeAccessibilityControlDisclosureConsent()
     AccessibilityComponentController(context).setEnabled(false)
   }
 
@@ -60,7 +60,7 @@ internal fun FlavorPhoneCapabilitiesSettings(viewModel: MainViewModel) {
       dismissLabel = nativeString("Not Now"),
       onConfirm = {
         showDisclosure = false
-        viewModel.setAccessibilityControlEnabled(true)
+        viewModel.grantAccessibilityControlDisclosureConsent()
         AccessibilityComponentController(context).setEnabled(true)
         context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
       },
@@ -68,7 +68,22 @@ internal fun FlavorPhoneCapabilitiesSettings(viewModel: MainViewModel) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
           Text(
             nativeString(
-              "Enabling lets OpenClaw observe and control other apps' screens when armed. Android accessibility access is required.",
+              "SEDANCE uses Android Accessibility access to read the active app's visible interface, including window names, text labels, control roles, and available actions. This helps it identify the control you asked it to use.",
+            ),
+          )
+          Text(
+            nativeString(
+              "When you request UI observation or control, the captured interface details may be sent to your paired SEDANCE Gateway so the assistant can understand the screen. Do not use this feature on screens containing information you do not want shared with that Gateway.",
+            ),
+          )
+          Text(
+            nativeString(
+              "The service can perform supported actions in other apps. SEDANCE's supervised action flow asks you to approve each action before it is sent. Android may show additional system warnings and controls.",
+            ),
+          )
+          Text(
+            nativeString(
+              "You can choose Not Now, or turn this feature off at any time in Phone Capabilities or Android Accessibility settings. Turning it off stops SEDANCE UI observation and control.",
             ),
           )
         }

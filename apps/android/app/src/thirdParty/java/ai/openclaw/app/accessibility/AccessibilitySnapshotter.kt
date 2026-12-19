@@ -70,7 +70,8 @@ internal object AccessibilityTreeNormalizer {
             !rawDescription.isNullOrEmpty() ||
             current.isClickable
         val ref = if (include) "n${nodes.size}" else item.parentRef
-        val sensitive = shouldRedactText(current.isPassword, current.isEditable, current.inputType)
+        val fieldContext = listOf(current.hintText?.toString(), rawDescription, current.viewIdResourceName?.substringAfterLast('/')).filterNotNull().joinToString(" ")
+        val sensitive = shouldRedactText(current.isPassword, current.isEditable, current.inputType, fieldContext)
 
         if (include) {
           nodes +=
@@ -88,6 +89,7 @@ internal object AccessibilityTreeNormalizer {
               enabled = current.isEnabled,
               focused = current.isFocused,
               actions = stableActionNames(current.actionList.map(AccessibilityNodeInfo.AccessibilityAction::getId)),
+              sensitive = sensitive,
             )
         }
 
@@ -127,13 +129,47 @@ internal object AccessibilityTreeNormalizer {
   private fun recycle(node: AccessibilityNodeInfo) = node.recycle()
 }
 
+private val SENSITIVE_FIELD_CONTEXT = Regex(
+  """\b(password|passcode|pin|one[_ -]?time|otp|verification|security[_ -]?code|recovery[_ -]?code|cvv|cvc|card[_ -]?number|credit[_ -]?card|debit[_ -]?card|bank[_ -]?account|account[_ -]?number|routing[_ -]?number|iban|social[_ -]?security|ssn)\b""",
+  RegexOption.IGNORE_CASE,
+)
+
+private val GENERIC_FIELD_CONTEXT = setOf(
+  "edit",
+  "edittext",
+  "text",
+  "textbox",
+  "input",
+  "field",
+  "editable",
+  "element",
+  "control",
+  "unknown",
+  "redacted",
+  "enter",
+  "type",
+  "here",
+  "please",
+)
+
+private fun hasMeaningfulFieldContext(fieldContext: String?): Boolean {
+  val tokens = fieldContext.orEmpty()
+    .lowercase()
+    .split(Regex("[^a-z0-9]+"))
+    .filter { token -> token.length > 1 && token.any(Char::isLetter) && token !in GENERIC_FIELD_CONTEXT }
+  return tokens.isNotEmpty()
+}
+
 internal fun shouldRedactText(
   isPassword: Boolean,
   isEditable: Boolean,
   inputType: Int,
+  fieldContext: String? = null,
 ): Boolean {
   if (isPassword) return true
+  if (SENSITIVE_FIELD_CONTEXT.containsMatchIn(fieldContext.orEmpty())) return true
   if (!isEditable) return false
+  if (!hasMeaningfulFieldContext(fieldContext)) return true
 
   val inputClass = inputType and InputType.TYPE_MASK_CLASS
   val variation = inputType and InputType.TYPE_MASK_VARIATION

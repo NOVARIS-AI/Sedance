@@ -272,7 +272,7 @@ class SecurePrefsTest {
   }
 
   @Test
-  fun accessibilityControl_defaultsOffAndPersistsOptIn() {
+  fun accessibilityControl_requiresVersionedDisclosureConsentAndPersistsOptIn() {
     val context = RuntimeEnvironment.getApplication()
     val plainPrefs = context.getSharedPreferences("openclaw.node", Context.MODE_PRIVATE)
     plainPrefs.edit().clear().commit()
@@ -280,11 +280,43 @@ class SecurePrefsTest {
 
     assertFalse(prefs.accessibilityControlEnabled.value)
 
-    prefs.setAccessibilityControlEnabled(true)
+    prefs.grantAccessibilityControlDisclosureConsent()
 
     assertTrue(prefs.accessibilityControlEnabled.value)
     assertTrue(plainPrefs.getBoolean("mobileUi.accessibilityControl.enabled", false))
+    assertEquals(
+      1,
+      plainPrefs.getInt("mobileUi.accessibilityControl.prominentDisclosure.consentVersion", 0),
+    )
     assertTrue(testPrefs(context).accessibilityControlEnabled.value)
+  }
+
+  @Test
+  fun accessibilityControl_legacyOptInWithoutDisclosureRequiresReconsent() {
+    val context = RuntimeEnvironment.getApplication()
+    val plainPrefs = context.getSharedPreferences("openclaw.node", Context.MODE_PRIVATE)
+    plainPrefs.edit().clear().putBoolean("mobileUi.accessibilityControl.enabled", true).commit()
+
+    val prefs = testPrefs(context)
+
+    assertFalse(prefs.accessibilityControlEnabled.value)
+    assertFalse(plainPrefs.getBoolean("mobileUi.accessibilityControl.enabled", true))
+    assertFalse(plainPrefs.contains("mobileUi.accessibilityControl.prominentDisclosure.consentVersion"))
+  }
+
+  @Test
+  fun accessibilityControl_revokingConsentDisablesFeatureAndClearsVersion() {
+    val context = RuntimeEnvironment.getApplication()
+    val plainPrefs = context.getSharedPreferences("openclaw.node", Context.MODE_PRIVATE)
+    plainPrefs.edit().clear().commit()
+    val prefs = testPrefs(context)
+
+    prefs.grantAccessibilityControlDisclosureConsent()
+    prefs.revokeAccessibilityControlDisclosureConsent()
+
+    assertFalse(prefs.accessibilityControlEnabled.value)
+    assertFalse(plainPrefs.getBoolean("mobileUi.accessibilityControl.enabled", true))
+    assertFalse(plainPrefs.contains("mobileUi.accessibilityControl.prominentDisclosure.consentVersion"))
   }
 
   @Test

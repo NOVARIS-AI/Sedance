@@ -114,6 +114,9 @@ class SecurePrefs(
       "device.apps.prominentDisclosure.consentVersion"
     private const val currentInstalledAppsDisclosureConsentVersion = 1
     private const val accessibilityControlEnabledKey = "mobileUi.accessibilityControl.enabled"
+    private const val accessibilityControlDisclosureConsentVersionKey =
+      "mobileUi.accessibilityControl.prominentDisclosure.consentVersion"
+    private const val currentAccessibilityControlDisclosureConsentVersion = 1
     private const val cameraEnabledKey = "camera.enabled"
     private const val preferredCameraFacingKey = "camera.preferredFacing"
     private const val voiceMicEnabledKey = "voice.micEnabled"
@@ -217,7 +220,7 @@ class SecurePrefs(
   val installedAppsSharingEnabled: StateFlow<Boolean> = _installedAppsSharingEnabled
 
   private val _accessibilityControlEnabled =
-    MutableStateFlow(plainPrefs.getBoolean(accessibilityControlEnabledKey, false))
+    MutableStateFlow(loadAccessibilityControlEnabled())
   val accessibilityControlEnabled: StateFlow<Boolean> = _accessibilityControlEnabled
 
   private val _notificationForwardingEnabled =
@@ -358,7 +361,34 @@ class SecurePrefs(
       remove(installedAppsDisclosureConsentVersionKey)
     }
 
-  fun setAccessibilityControlEnabled(value: Boolean) = _accessibilityControlEnabled.persistBoolean(accessibilityControlEnabledKey, value)
+  fun grantAccessibilityControlDisclosureConsent() =
+    _accessibilityControlEnabled.persist(true) {
+      putBoolean(accessibilityControlEnabledKey, true)
+      putInt(
+        accessibilityControlDisclosureConsentVersionKey,
+        currentAccessibilityControlDisclosureConsentVersion,
+      )
+    }
+
+  fun revokeAccessibilityControlDisclosureConsent() =
+    _accessibilityControlEnabled.persist(false) {
+      putBoolean(accessibilityControlEnabledKey, false)
+      remove(accessibilityControlDisclosureConsentVersionKey)
+    }
+
+  private fun loadAccessibilityControlEnabled(): Boolean {
+    val enabled = plainPrefs.getBoolean(accessibilityControlEnabledKey, false)
+    val consentVersion = plainPrefs.getInt(accessibilityControlDisclosureConsentVersionKey, 0)
+    if (enabled && consentVersion == currentAccessibilityControlDisclosureConsentVersion) return true
+
+    if (enabled || consentVersion != 0) {
+      plainPrefs.edit {
+        putBoolean(accessibilityControlEnabledKey, false)
+        remove(accessibilityControlDisclosureConsentVersionKey)
+      }
+    }
+    return false
+  }
 
   private fun loadInstalledAppsSharingEnabled(): Boolean {
     val enabled = plainPrefs.getBoolean(installedAppsSharingEnabledKey, false)

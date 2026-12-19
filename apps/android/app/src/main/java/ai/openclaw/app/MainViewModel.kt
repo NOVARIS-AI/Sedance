@@ -987,7 +987,9 @@ class MainViewModel internal constructor(
 
   fun revokeInstalledAppsDisclosureConsent(): Unit = ensureRuntime().revokeInstalledAppsDisclosureConsent()
 
-  fun setAccessibilityControlEnabled(value: Boolean): Unit = prefs.setAccessibilityControlEnabled(value)
+  fun grantAccessibilityControlDisclosureConsent(): Unit = prefs.grantAccessibilityControlDisclosureConsent()
+
+  fun revokeAccessibilityControlDisclosureConsent(): Unit = prefs.revokeAccessibilityControlDisclosureConsent()
 
   fun setNotificationForwardingEnabled(value: Boolean): Unit = ensureRuntime().setNotificationForwardingEnabled(value)
 
