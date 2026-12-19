@@ -2,7 +2,7 @@
 
 **Audit target:** `NOVARIS-AI/Sedance`, PR #3, branch `sedance/14-stage-ecosystem-sprint`  
 **Audit date:** 2026-12-19  
-**Latest audited commit at report creation:** `ef9dbf01c198b95275bc43b421b29c0959ddfb52`  
+**Latest audited commit at report creation:** `c829e9050465830d250fe7a4824ee39f47adbb01`  
 **Status:** Remediation commits are on the PR branch. CI and live-host validation are not complete. Do not merge or release on this report alone.
 
 ## 1. Scope and confidence
@@ -49,10 +49,10 @@ These are source-level remediations, not yet independently verified fixes. The f
 ### Live View and Screen Relay
 
 - Android Live View has a Phone Capabilities start flow, Android MediaProjection consent, a separate in-app Gateway-sharing toggle, bounded frame forwarding, a paired-device preview and sampled image understanding. Lifecycle status is now broadcast to the viewer. It is not yet an active task-control loop or a full-duplex WebRTC session.
-- The web/desktop Live View player and task injection remain incomplete according to the stage documentation. The current Gateway preview is a sampled JPEG viewer with short screen-understanding summaries, not continuous full-rate video reasoning.
+- A browser preview exists for sampled Android JPEG frames and short screen-understanding summaries. A full-duplex WebRTC media client and active-task injection remain incomplete; this is not continuous full-rate video reasoning.
 - Screen Relay is an optional external host engine. The repository contains a protocol adapter and viewer/control UI, not a managed host installer or deployed relay service.
 - The Screen Relay host must enforce authentication and browser-origin/CORS policy. Client-side token checks do not replace server-side authorization.
-- Live View analysis is sampled image understanding, not continuous full-rate video reasoning.
+- The current Live View pipeline sends sampled screenshots to the configured image-understanding provider after the user approves Gateway sharing. The disclosure is now explicit, but a separate provider-specific consent toggle and automatic pixel-level privacy masking/window exclusions are still future work.
 
 ### ARTEMIS and MCP
 
@@ -106,8 +106,10 @@ At the time of this report, checks on the latest branch head were queued, pendin
 3. Centralize deny-by-default behavior when the approval channel is missing, stale, cancelled or disconnected.
 4. Add user takeover, pause, stop and cancellation propagation to every active child task, driver and media session.
 5. Add privacy filters for secrets, payment data, personal identifiers and sensitive app/window contexts.
-6. Add structured audit events for approval requested/granted/denied, action dispatch, result verification, policy denial and data sharing.
-7. Add adversarial tests for UI prompt injection, malicious web pages, hostile MCP output, stale targets and concurrent controllers.
+6. Add screen privacy masking/window exclusions and a clear per-session indicator before any screenshot is sent to a model provider; consider separate provider-specific consent.
+7. Add structured audit events for approval requested/granted/denied, action dispatch, result verification, policy denial and data sharing.
+8. Add adversarial tests for UI prompt injection, malicious web pages, hostile MCP output, stale targets and concurrent controllers.
+
 
 ### Gate 2 — Finish runtime and recovery
 1. Connect task creation, status, approval, cancellation and event history to authenticated Gateway endpoints.
