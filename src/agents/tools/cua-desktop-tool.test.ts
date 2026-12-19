@@ -96,37 +96,76 @@ it("forces exact-window background delivery and the latest UI tree revision", as
   });
 });
 
-it("requires explicit user approval before a consequential UI action", async () => {
-  const { client, calls } = fixture();
-  const tool = createCuaDesktopTool({ createClient: async () => client });
+it("requires a real interactive approval before a consequential UI action", async () => {
+  const noApproval = fixture();
+  const blockedTool = createCuaDesktopTool({ createClient: async () => noApproval.client });
+  await blockedTool.execute("observe", {
+    tool: "get_window_state",
+    arguments: { pid: 42, window_id: 7 },
+  });
+  const blocked = await blockedTool.execute("export", {
+    tool: "click",
+    arguments: {
+      target: { kind: "window", pid: 42, window_id: 7 },
+      element_token: "s0001:1",
+    },
+  });
+  expect(blocked.details).toMatchObject({ status: "blocked", reason: "approval_prompt_unavailable" });
+  expect(noApproval.calls.at(-1)?.name).toBe("get_window_state");
+
+  const approved = fixture();
+  const askUserTool = {
+    execute: vi.fn(async () => ({
+      content: [{ type: "text" as const, text: "answered" }],
+      details: {
+        status: "answered",
+        answers: { answers: { desktop_action: ["Approve this desktop action"] } },
+      },
+    })),
+  } as unknown as import("./common.js").AnyAgentTool;
+  const tool = createCuaDesktopTool({ createClient: async () => approved.client, askUserTool });
   await tool.execute("observe", {
     tool: "get_window_state",
     arguments: { pid: 42, window_id: 7 },
   });
+  const result = await tool.execute("export", {
+    tool: "click",
+    arguments: {
+      target: { kind: "window", pid: 42, window_id: 7 },
+      element_token: "s0001:1",
+      confirmed: true,
+    },
+  });
+  expect(result.details).toMatchObject({ structuredContent: { status: undefined } });
+  expect(askUserTool.execute).toHaveBeenCalledOnce();
+  expect(approved.calls.at(-1)?.name).toBe("click");
+});
 
-  const pending = await tool.execute("export", {
+it("does not dispatch a consequential action after the user declines", async () => {
+  const { client, calls } = fixture();
+  const askUserTool = {
+    execute: vi.fn(async () => ({
+      content: [{ type: "text" as const, text: "answered" }],
+      details: {
+        status: "answered",
+        answers: { answers: { desktop_action: ["Cancel this action"] } },
+      },
+    })),
+  } as unknown as import("./common.js").AnyAgentTool;
+  const tool = createCuaDesktopTool({ createClient: async () => client, askUserTool });
+  await tool.execute("observe", {
+    tool: "get_window_state",
+    arguments: { pid: 42, window_id: 7 },
+  });
+  const result = await tool.execute("export", {
     tool: "click",
     arguments: {
       target: { kind: "window", pid: 42, window_id: 7 },
       element_token: "s0001:1",
     },
   });
-
-  expect(pending.content[0]).toMatchObject({
-    type: "text",
-    text: expect.stringContaining('"status":"confirmation_required"'),
-  });
+  expect(result.details).toMatchObject({ status: "blocked", reason: "user_declined_or_prompt_unanswered" });
   expect(calls.at(-1)?.name).toBe("get_window_state");
-
-  await tool.execute("approved-export", {
-    tool: "click",
-    confirmed: true,
-    arguments: {
-      target: { kind: "window", pid: 42, window_id: 7 },
-      element_token: "s0001:1",
-    },
-  });
-  expect(calls.at(-1)).toMatchObject({ name: "click" });
 });
 
 it("refuses password and unverified text-field typing", async () => {
