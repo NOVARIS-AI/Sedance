@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "registry": "sedance-agent-library-hub",
+  "policy": {
+    "indexOnlyByDefault": true,
+    "executeImportedContentDuringIndexing": false,
+    "requireLicenseApproval": true,
+    "requireProvenance": true,
+    "requireContentHash": true,
+    "defaultMaxConcurrentWorkers": 4,
+    "materializeOnDemand": true,
+    "toolPermissionsComeFrom": "sedance-gateway-policy"
+  },
+  "sources": [
+    {
+      "id": "skills-claude-code",
+      "repository": "https://github.com/artubss/SKILLS-CLAUDE-CODE",
+      "revision": "ac67ed85889b15fa9e784e2a93a83f8916870698",
+      "defaultBranchAtPin": "master",
+      "licenseClaim": "MIT",
+      "licenseStatus": "verify-before-import",
+      "contentTypes": ["agent-definitions", "skills", "commands", "mcp-references"],
+      "enabled": false
+    },
+    {
+      "id": "agency-agents",
+      "repository": "https://github.com/msitarzewski/agency-agents",
+      "revision": "dca2ec4dfad654e7e0b355786aa79566ecdeb7d1",
+      "defaultBranchAtPin": "main",
+      "licenseClaim": "MIT",
+      "licenseStatus": "metadata-confirmed-review-subtree-provenance",
+      "contentTypes": ["agent-definitions", "conversion-install-scripts"],
+      "enabled": false
+    }
+  ]
+}
