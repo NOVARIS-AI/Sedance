@@ -1,0 +1,38 @@
+name: SEDANCE Agentic Hub importer checks
+
+on:
+  pull_request:
+    branches:
+      - main
+      - sedance/14-stage-ecosystem-sprint
+    paths:
+      - "scripts/sedance-agentic-hub/**"
+      - ".github/workflows/sedance-agentic-hub.yml"
+  push:
+    branches:
+      - sedance/agentic-hub-integration
+    paths:
+      - "scripts/sedance-agentic-hub/**"
+      - ".github/workflows/sedance-agentic-hub.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sedance-agentic-hub-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  importer-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check importer syntax
+        run: node --check scripts/sedance-agentic-hub/sync-sources.mjs
+      - name: Run importer unit tests
+        run: node --test scripts/sedance-agentic-hub/sync-sources.test.mjs
