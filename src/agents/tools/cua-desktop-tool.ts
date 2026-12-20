@@ -94,26 +94,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function stringsIn(value: unknown, output: string[], depth = 0): void {
-  if (depth > 6 || output.length > 500) return;
-  if (typeof value === "string") {
-    output.push(value);
-    return;
-  }
-  if (Array.isArray(value)) {
-    for (const item of value) stringsIn(item, output, depth + 1);
-    return;
-  }
-  if (!isRecord(value)) return;
-  for (const [key, item] of Object.entries(value)) {
-    if (["label", "name", "title", "role", "value", "description", "text", "automation_id"].includes(key)) {
-      stringsIn(item, output, depth + 1);
-    } else if (["elements", "children", "nodes"].includes(key)) {
-      stringsIn(item, output, depth + 1);
-    }
-  }
-}
-
 function elementLabelForToken(observation: WindowObservation | undefined, token: string): string {
   if (!observation || !isRecord(observation.structuredContent)) return "";
   const root = observation.structuredContent;
@@ -132,7 +112,7 @@ function hasMeaningfulFieldLabel(label: string): boolean {
     "element", "control", "unknown", "value", "redacted", "enter", "type", "here",
   ]);
   const tokens = label.toLowerCase().split(/[^a-z0-9]+/).filter((token) =>
-    token.length > 1 && token.some((character) => /[a-z]/.test(character)) && !generic.has(token),
+    token.length > 1 && [...token].some((character: string) => /[a-z]/.test(character)) && !generic.has(token),
   );
   return tokens.length > 0;
 }
