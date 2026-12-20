@@ -12,7 +12,7 @@ function normalizedAbsolutePath(value: string): string {
   ) {
     throw new Error("Mount targets must be normalized absolute container paths");
   }
-  const normalized = value.replace(/\\/{2,}/gu, "/").replace(/\\/$/u, "") || "/";
+  const normalized = value.replace(/\/{2,}/gu, "/").replace(/\/$/u, "") || "/";
   if (
     normalized === "/" ||
     BLOCKED_TARGET_PREFIXES.some((blocked) =>
