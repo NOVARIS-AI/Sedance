@@ -10,13 +10,17 @@ export function isSensitiveAction(action: ComputerAction, observation: Observati
     const label = target?.label?.trim() ?? "";
     return !target || !label || SENSITIVE_LABEL.test(label);
   }
-  if (action.kind === "drag") {\n    return true;\n  }
+  if (action.kind === "drag") {
+    return true;
+  }
   if (action.kind === "type") {
     return false;
   }
   if (action.kind === "key") {
     const keys = action.keys.trim().toLowerCase().replace(/\s+/g, "");
-    if (/\b(cmd|command|ctrl|control|alt)\+.*(delete|backspace|w|q|f4)\b/i.test(keys)) {\n      return true;\n    }
+    if (/\b(cmd|command|ctrl|control|alt)\+.*(delete|backspace|w|q|f4)\b/i.test(keys)) {
+      return true;
+    }
     return !new Set(["tab", "escape", "esc", "arrowup", "arrowdown", "arrowleft", "arrowright", "up", "down", "left", "right"]).has(keys);
   }
   return false;
