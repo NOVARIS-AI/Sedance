@@ -18,7 +18,7 @@ const SENSITIVE_FIELD = /\b(password|passcode|pin|one[_ -]?time|otp|verification
 const GENERIC_FIELD_LABEL = /^(edit|edittext|text|textbox|input|field|editable|element|control|unknown|value|redacted|enter|type|here)$/i;
 function hasMeaningfulFieldLabel(label: string): boolean {
   const tokens = label.toLowerCase().split(/[^a-z0-9]+/).filter((token) =>
-    token.length > 1 && token.some((character) => /[a-z]/.test(character)) && !GENERIC_FIELD_LABEL.test(token),
+    token.length > 1 && [...token].some((character: string) => /[a-z]/.test(character)) && !GENERIC_FIELD_LABEL.test(token),
   );
   return tokens.length > 0;
 }
