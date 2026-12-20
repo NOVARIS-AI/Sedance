@@ -40,5 +40,5 @@ test("bounds concurrency and validates state transitions",()=>{
  const plan=make([{id:"a",agentEntryId:agent.id,objective:"A"},{id:"b",agentEntryId:agent.id,objective:"B"}],{maxParallel:1});
  assert.equal(getReadyAgenticHubTasks(plan,1).length,0);
  assert.throws(()=>transitionAgenticHubTask(plan,"a","succeeded"),/Invalid task transition/);
- assert.throws(()=>transitionAgenticHubTask(plan,"missing","started"),/Unknown/);
+ assert.throws(()=>transitionAgenticHubTask(plan,"missing","started"),/Unknown/);\n transitionAgenticHubTask(plan,"a","started");\n transitionAgenticHubTask(plan,"a","cancelled");\n assert.equal(plan.tasks[0].status,"cancelled");
 });
