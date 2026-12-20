@@ -6,6 +6,7 @@ import type {
   InventoryRemovalRequest,
 } from "../../lib/nodes/page-operations.ts";
 import type { DevicePolicyRead } from "./devices-policy-reads.ts";
+import type { GatewayBrowserClient } from "../../api/gateway.ts";
 
 export type DevicesRouteData = {
   gateway: ApplicationContext["gateway"];
@@ -17,6 +18,7 @@ export type DevicesProps = Omit<
   DevicesPageDataState,
   "client" | "requestGeneration" | "nodesLoading" | "nodesQueuedRefresh" | "devicesQueuedRefresh"
 > & {
+  liveViewClient: GatewayBrowserClient | null;
   loading: boolean;
   initialInventoryReady: boolean;
   configRead: DevicePolicyRead;

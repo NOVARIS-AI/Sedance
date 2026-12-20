@@ -21,6 +21,10 @@ sealed interface MobileUiAction {
     override val ref: String,
   ) : NodeAction
 
+  data class LongPress(
+    override val ref: String,
+  ) : NodeAction
+
   data class SetText(
     override val ref: String,
     val text: String,
@@ -268,6 +272,7 @@ class AccessibilityActionExecutor internal constructor(
     val (actionId, actionName) =
       when (action) {
         is MobileUiAction.Activate -> AccessibilityNodeInfo.ACTION_CLICK to "activate"
+        is MobileUiAction.LongPress -> AccessibilityNodeInfo.ACTION_LONG_CLICK to "long_press"
         is MobileUiAction.SetText -> AccessibilityNodeInfo.ACTION_SET_TEXT to "set_text"
         is MobileUiAction.Scroll -> action.direction.actionId to action.direction.actionName
       }
@@ -282,8 +287,9 @@ class AccessibilityActionExecutor internal constructor(
     if (!runCatching { node.refresh() }.getOrDefault(false)) {
       return ActionResult(ActionOutcomeCode.TargetNotFound, "Node $ref is no longer available")
     }
-    if (actionId == AccessibilityNodeInfo.ACTION_SET_TEXT && shouldRedactText(node.isPassword, node.isEditable, node.inputType)) {
-      return ActionResult(ActionOutcomeCode.SecureContent, "Text entry into password fields is refused")
+    val fieldContext = listOf(node.hintText?.toString(), node.contentDescription?.toString(), node.viewIdResourceName?.substringAfterLast('/')).filterNotNull().joinToString(" ")
+    if (actionId == AccessibilityNodeInfo.ACTION_SET_TEXT && shouldRedactText(node.isPassword, node.isEditable, node.inputType, fieldContext)) {
+      return ActionResult(ActionOutcomeCode.SecureContent, "Text entry into sensitive fields is refused")
     }
     if (node.actionList.none { it.id == actionId }) {
       return ActionResult(ActionOutcomeCode.ActionNotSupported, "Node $ref does not advertise $actionName")

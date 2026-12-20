@@ -52,13 +52,80 @@ class MobileUiHandlerTest {
 
     assertEquals("snapshot-1", payload["snapshotId"]?.jsonPrimitive?.content)
     assertEquals("example.app", payload["package"]?.jsonPrimitive?.content)
+    assertEquals(false, payload["busy"]?.jsonPrimitive?.content?.toBoolean())
+    assertEquals(true, payload["summary"]?.jsonPrimitive?.content?.contains("[n0] button \"Continue\" clickable"))
     assertEquals(listOf("1", "2", "30", "40"), (node["bounds"] as JsonArray).map { it.jsonPrimitive.content })
     assertEquals("true", ((node["flags"] as JsonObject)["clickable"])?.jsonPrimitive?.content)
     assertEquals("activate", (node["actions"] as JsonArray).single().jsonPrimitive.content)
   }
 
   @Test
+  fun compactTreeSummaryKeepsActionableLabelsAndDetectsLoading() {
+    val snapshot =
+      MobileUiSnapshot(
+        id = "snapshot-summary",
+        capturedAtMs = 1234,
+        packageName = "example.app",
+        windowTitle = "Example",
+        nodes =
+          listOf(
+            MobileUiNode(
+              ref = "n0",
+              parentRef = null,
+              role = "container",
+              text = null,
+              contentDescription = null,
+              viewId = null,
+              boundsInScreen = Rect(0, 0, 100, 100),
+              clickable = false,
+              editable = false,
+              scrollable = false,
+              enabled = true,
+              focused = false,
+              actions = emptyList(),
+            ),
+            MobileUiNode(
+              ref = "n1",
+              parentRef = "n0",
+              role = "button",
+              text = "Continue",
+              contentDescription = null,
+              viewId = null,
+              boundsInScreen = Rect(10, 20, 30, 40),
+              clickable = true,
+              editable = false,
+              scrollable = false,
+              enabled = true,
+              focused = false,
+              actions = listOf("activate"),
+            ),
+            MobileUiNode(
+              ref = "n2",
+              parentRef = "n0",
+              role = "text",
+              text = "Loading, please wait",
+              contentDescription = null,
+              viewId = null,
+              boundsInScreen = Rect(10, 50, 90, 80),
+              clickable = false,
+              editable = false,
+              scrollable = false,
+              enabled = true,
+              focused = false,
+              actions = emptyList(),
+            ),
+          ),
+      )
+
+    val summary = MobileUiTreeSummarizer.summarize(snapshot)
+    assertEquals(true, summary.busy)
+    assertEquals(true, summary.text.contains("[n1] button \"Continue\" clickable (20,30)"))
+    assertEquals(true, summary.text.contains("screen may still be loading"))
+  }
+
+  @Test
   fun actParserMapsEverySupportedAction() {
+    assertEquals(MobileUiAction.LongPress("n1"), parse(action("long_press", "\"ref\":\"n1\"")))
     assertEquals(MobileUiAction.Activate("n1"), parse(action("activate", "\"ref\":\"n1\"")))
     assertEquals(
       MobileUiAction.SetText("n2", "hello"),

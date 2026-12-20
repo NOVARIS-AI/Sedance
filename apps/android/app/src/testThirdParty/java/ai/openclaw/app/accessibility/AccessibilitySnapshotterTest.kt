@@ -90,18 +90,39 @@ class AccessibilitySnapshotterTest {
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD,
       ),
     )
+    assertTrue(shouldRedactText(isPassword = false, isEditable = true, inputType = InputType.TYPE_CLASS_TEXT))
+    assertTrue(shouldRedactText(isPassword = false, isEditable = true, inputType = InputType.TYPE_CLASS_TEXT, fieldContext = "editText"))
     assertFalse(
       shouldRedactText(
         isPassword = false,
         isEditable = true,
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_NORMAL,
+        fieldContext = "search_query",
       ),
     )
+    assertTrue(shouldRedactText(isPassword = false, isEditable = true, inputType = InputType.TYPE_CLASS_NUMBER, fieldContext = "card_number"))
+    assertTrue(shouldRedactText(isPassword = false, isEditable = true, inputType = InputType.TYPE_CLASS_TEXT, fieldContext = "recovery_code"))
+    assertTrue(shouldRedactText(isPassword = false, isEditable = true, inputType = InputType.TYPE_CLASS_TEXT, fieldContext = "bank_account"))
+    assertFalse(shouldRedactText(isPassword = false, isEditable = true, inputType = InputType.TYPE_CLASS_TEXT, fieldContext = "search_query"))
     assertEquals("[redacted]", normalizeNodeText("hunter2", sensitive = true))
 
     val truncated = normalizeNodeText("x".repeat(MAX_TEXT_PER_NODE + 10), sensitive = false)
     assertEquals(MAX_TEXT_PER_NODE, truncated?.length)
     assertTrue(truncated?.endsWith("…") == true)
+  }
+
+  @Test
+  fun unlabeledEditableFieldsAreRedactedAndMarkedSensitive() {
+    val node = snapshotNode(text = "private value", viewId = "example:id/editText").apply {
+      isEditable = true
+      className = "android.widget.EditText"
+    }
+
+    val result = AccessibilityTreeNormalizer.normalize(node)
+
+    assertEquals("[redacted]", result.nodes.single().text)
+    assertTrue(result.nodes.single().sensitive)
+    result.retainedNodes.values.forEach { it.snapshotShadow.recycle() }
   }
 
   @Test
@@ -186,6 +207,7 @@ class AccessibilitySnapshotterTest {
 
     assertEquals("[redacted]", result.nodes.single().text)
     assertEquals("[redacted]", result.nodes.single().contentDescription)
+    assertTrue(result.nodes.single().sensitive)
     assertEquals("example:id/password", result.nodes.single().viewId)
     assertEquals("text_field", result.nodes.single().role)
     assertEquals(Rect(0, 0, 10, 10), result.nodes.single().boundsInScreen)

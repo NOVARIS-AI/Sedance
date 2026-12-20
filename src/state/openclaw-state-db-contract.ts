@@ -53,6 +53,9 @@ export const FIRST_USE_STATE_TABLES = [
   "execution_owner_lifecycle_bindings",
   "outbound_message_execution_bindings",
   "outbound_message_progress",
+  "sedance_task_runs",
+  "sedance_task_events",
+  "sedance_skill_proposals",
 ] as const;
 export const FIRST_USE_STATE_INDEXES = [
   "idx_sandbox_persistent_execs_container",
@@ -78,6 +81,9 @@ export const FIRST_USE_STATE_INDEXES = [
   "outbound_message_execution_bindings_execution_event_idx",
   "outbound_message_progress_occurred_idx",
   "outbound_message_progress_run_occurred_idx",
+  "idx_sedance_task_runs_owner_state",
+  "idx_sedance_task_events_run_time",
+  "idx_sedance_skill_proposals_owner_state",
 ] as const;
 export const LAZY_ADDITIVE_STATE_TABLES = [
   ...FIRST_USE_STATE_TABLES,
