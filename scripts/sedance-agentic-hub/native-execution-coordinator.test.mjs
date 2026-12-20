@@ -42,3 +42,17 @@ test("returns blocked when dependency is pending but not runnable",async()=>{
  assert.equal(result.status,"blocked");
  assert.deepEqual(result.blockedTaskIds,["two"]);
 });
+
+test("marks aborted native work cancelled and never releases dependent tasks",async()=>{
+ const plan=makePlan();
+ const controller=new AbortController();
+ const result=await executeAgenticHubPlan({plan,signal:controller.signal,
+  spawnNative:async()=>({status:"accepted",runId:"cancel-me"}),
+  waitForCompletion:async()=>{controller.abort(new Error("operator cancelled"));return {answer:"partial"};},
+  verifyResult:async()=>true,
+ });
+ assert.equal(result.status,"cancelled");
+ assert.equal(plan.tasks[0].status,"cancelled");
+ assert.equal(plan.tasks[1].status,"pending");
+ assert.deepEqual(result.blockedTaskIds,["two"]);
+});
