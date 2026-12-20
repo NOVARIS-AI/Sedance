@@ -167,7 +167,7 @@ export function createComputerGoalTool(options: {
           executor: adapters.executor,
           complete: bindRuntimeLlm(complete, signal),
           approve: async (action, observation) => {
-            if (!options.askUserTool) return false;
+            if (!options.askUserTool) { return false; }
             const target = action.kind === "click"
               ? observation.elements.find((element) => element.ref === action.ref)
               : undefined;
