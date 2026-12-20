@@ -130,8 +130,8 @@ export function transitionAgenticHubTask(plan, taskId, outcome) {
     throw new Error("Task cannot transition from " + task.status);
   }
   if (outcome === "started" && task.status === "pending") task.status = "running";
-  else if (outcome === "succeeded" && task.status === "running") task.status = "succeeded";
-  else if (outcome === "failed" && task.status === "running") task.status = "failed";
-  else throw new Error("Invalid task transition: " + task.status + " -> " + outcome);
+  else if ((outcome === "succeeded" || outcome === "failed" || outcome === "cancelled") && task.status === "running") {
+    task.status = outcome;
+  } else throw new Error("Invalid task transition: " + task.status + " -> " + outcome);
   return { ...task };
 }
