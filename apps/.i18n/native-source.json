@@ -6293,8 +6293,6 @@
     {"path":"apps/macos/Sources/OpenClawMacCLI/WizardCommand.swift","kind":"conditional-branch","surface":"apple","id":"native.apple.dab7b3d1c43835a8","source":"Select one"},
     {"path":"apps/macos/Sources/OpenClawMacCLI/WizardCommand.swift","kind":"conditional-branch","surface":"apple","id":"native.apple.d945d34cbb216e93","source":"Wizard cancelled"},
     {"path":"apps/macos/Sources/OpenClawMacCLI/WizardCommand.swift","kind":"conditional-branch","surface":"apple","id":"native.apple.2f4ac24e663d9db9","source":"gateway.remote.url is missing"},
-    {"path":"apps/android/app/src/thirdParty/res/values/accessibility_strings.xml","kind":"resource-string","surface":"android","id":"native.android.3ed7bd540a4421fd","source":"Allows the third-party OpenClaw build to inspect and control the active app during local development."},
-    {"path":"apps/android/app/src/thirdParty/res/values/accessibility_strings.xml","kind":"resource-string","surface":"android","id":"native.android.902002c09a59a4fa","source":"Developer UI observation and control"},
     {"path":"apps/android/app/src/thirdParty/res/values/accessibility_strings.xml","kind":"resource-string","surface":"android","id":"native.android.a5466a404e654af8","source":"OpenClaw Accessibility Developer"},
     {"path":"apps/android/app/src/thirdParty/res/values/accessibility_strings.xml","kind":"resource-string","surface":"android","id":"native.android.46ca9720aeb8da19","source":"OpenClaw UI control"},
     {"path":"apps/shared/OpenClawKit/Sources/OpenClawChatUI/ChatQuestionCard.swift","kind":"conditional-branch","surface":"apple","id":"native.apple.59d1d878b3170094","source":"Not selected"},
