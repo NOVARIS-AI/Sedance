@@ -18,7 +18,7 @@ function codecFromKeyframe(bytes: Uint8Array): string {
       bytes[i + 2] === 0 && bytes[i + 3] === 1
     ) nal = i + 4;
     if (nal && nal + 3 < bytes.length && (bytes[nal] & 0x1f) === 7) {
-      return `avc1.${[bytes[nal + 1], bytes[nal + 2], bytes[nal + 3]]
+      return `avc1.${[bytes[nal + 1] ?? 0, bytes[nal + 2] ?? 0, bytes[nal + 3] ?? 0]
         .map((value) => value.toString(16).padStart(2, "0")).join("")}`;
     }
   }
@@ -255,7 +255,7 @@ export function ScreenRelayLiveView() {
                 pending.delete(item.timestamp);
                 pendingBytes -= item.bytes;
                 if (socket === active && active.readyState === WebSocket.OPEN) {
-                  active.send(makeAck(item.generation, item.sequence, performance.now() - item.arrivedAt));
+                  active.send(makeAck(item.generation, item.sequence, performance.now() - item.arrivedAt).buffer as ArrayBuffer);
                 }
                 setFrames((count) => count + 1);
                 setStatus("Live desktop video · read-only viewing");
@@ -348,7 +348,7 @@ export function ScreenRelayLiveView() {
           "content-type": "application/octet-stream",
           ...(token().trim() ? { authorization: `Bearer ${token().trim()}` } : {}),
         },
-        body: encodeInput(records),
+        body: encodeInput(records).buffer as ArrayBuffer,
       });
       if (!response.ok) throw new Error(`Desktop host rejected input (HTTP ${response.status}).`);
       const result = await response.json() as { applied?: unknown };
