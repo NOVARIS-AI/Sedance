@@ -1,0 +1,28 @@
+name: SEDANCE native sub-agent orchestration checks
+on:
+  pull_request:
+    branches: [main, sedance/14-stage-ecosystem-sprint, sedance/agentic-hub-integration, sedance/agentic-hub-governance]
+    paths:
+      - "scripts/sedance-agentic-hub/**"
+      - "docs/SEDANCE_NATIVE_SUBAGENT_ORCHESTRATION.md"
+      - ".github/workflows/sedance-native-subagent-orchestration.yml"
+  push:
+    branches: [sedance/agentic-hub-orchestration]
+    paths:
+      - "scripts/sedance-agentic-hub/**"
+      - ".github/workflows/sedance-native-subagent-orchestration.yml"
+permissions:
+  contents: read
+concurrency:
+  group: sedance-native-subagent-orchestration-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  orchestration-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: node --check scripts/sedance-agentic-hub/native-subagent-orchestrator.mjs
+      - run: node --test scripts/sedance-agentic-hub/native-subagent-orchestrator.test.mjs
