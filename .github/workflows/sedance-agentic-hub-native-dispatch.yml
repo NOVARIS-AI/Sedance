@@ -1,7 +1,7 @@
 name: SEDANCE Agentic Hub native dispatch checks
 on:
   pull_request:
-    branches: [main, sedance/14-stage-ecosystem-sprint, sedance/agentic-hub-integration]
+    branches: [main, sedance/14-stage-ecosystem-sprint, sedance/agentic-hub-integration, sedance/agentic-hub-governance]
     paths:
       - "scripts/sedance-agentic-hub/**"
       - ".github/workflows/sedance-agentic-hub-native-dispatch.yml"

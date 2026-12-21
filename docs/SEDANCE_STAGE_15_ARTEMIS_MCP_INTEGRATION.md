@@ -152,7 +152,7 @@ Work packages may proceed in parallel with unfinished work in other stages when 
 
 - The ARTEMIS profile remains disabled by default.
 
-### 15.7 — Verification and release gate
+### 15.8 — Verification and release gate
 
 - Unit-test schema validation, task submission, polling, stop, trace retrieval, device ambiguity, disconnects, timeouts, policy denials and untrusted tool output with a mocked MCP server.
 
