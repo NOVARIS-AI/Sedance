@@ -40,3 +40,21 @@ test("fails closed when native tool dispatcher rejects a spawn", async()=>{
 test("requires the authorized native dispatcher",()=>{
  assert.throws(()=>createOpenClawAgenticHubAdapters({}),/dispatcher/);
 });
+
+test("requests native subagent cancellation when the wait is aborted",async()=>{
+ const calls=[];
+ const controller=new AbortController();
+ const adapters=createOpenClawAgenticHubAdapters({invokeNativeTool:async(name,args)=>{
+  calls.push({name,args});
+  if(name==="sessions_spawn") return {status:"accepted",runId:"cancel-run"};
+  if(name==="agents_wait") {
+   controller.abort(new Error("operator stopped"));
+   throw controller.signal.reason;
+  }
+  return {status:"ok"};
+ }});
+ const receipt=await adapters.spawnNative({task:"Work",label:"Work",agentId:"worker",runTimeoutSeconds:30});
+ await assert.rejects(()=>adapters.waitForCompletion(receipt,{signal:controller.signal}),/operator stopped/);
+ assert.equal(calls[2].name,"subagents");
+ assert.deepEqual(calls[2].args,{action:"cancel",runId:"cancel-run"});
+});
