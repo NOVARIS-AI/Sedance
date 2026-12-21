@@ -20,7 +20,7 @@ import {
   resolveAgentWorkspaceDir,
   resolveSessionAgentIds,
 } from "./agent-scope.js";
-import { gateAgentToolExecution } from "./agent-tool-availability.js";
+import { gateAgentToolExecution, isAgentToolExecutionAvailable } from "./agent-tool-availability.js";
 import { ensureAuthProfileStoreWithoutExternalProfiles } from "./auth-profiles/store-runtime.js";
 import { readGitHubPublicationConfiguration } from "./github-tool-identity-config.js";
 import {
@@ -796,7 +796,15 @@ function* createOpenClawToolsSteps(
   const sessionsSpawnTool = finalizedTools.find((tool) => tool.name === "sessions_spawn");
   const agentsWaitTool = finalizedTools.find((tool) => tool.name === "agents_wait");
   const subagentsTool = finalizedTools.find((tool) => tool.name === "subagents");
-  if (!embedded && sessionsSpawnTool && agentsWaitTool && subagentsTool) {
+  if (
+    !embedded &&
+    sessionsSpawnTool &&
+    agentsWaitTool &&
+    subagentsTool &&
+    isAgentToolExecutionAvailable(sessionsSpawnTool) &&
+    isAgentToolExecutionAvailable(agentsWaitTool) &&
+    isAgentToolExecutionAvailable(subagentsTool)
+  ) {
     const agenticHubTool = createAgenticHubTool({
       sessionsSpawnTool,
       agentsWaitTool,
