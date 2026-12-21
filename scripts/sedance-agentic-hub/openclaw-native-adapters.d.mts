@@ -25,10 +25,5 @@ export function createOpenClawAgenticHubAdapters(params: {
     error?: string;
     schemaError?: string;
   }>;
-  verifyResult: (completion: {
-    status: string;
-    result: string;
-    error?: string;
-    schemaError?: string;
-  }) => Promise<boolean>;
+  verifyResult: (completion: unknown) => Promise<boolean>;
 };
