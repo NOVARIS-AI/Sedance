@@ -115,7 +115,7 @@ export function createAgenticHubTool(options: HubOptions): AnyAgentTool {
     label: "Agentic Hub",
     name: "agentic_hub",
     description:
-      "Delegate a bounded multi-specialist plan to approved SEDANCE Agentic Hub agents. Tasks run in isolated, sandbox-required native subagent sessions; dependencies wait for verified successful results. Imported definitions are never executed as code.",
+      "Search the SEDANCE Agentic Hub specialist catalog, inspect hub status, or delegate a bounded multi-specialist plan to approved native agents. Tasks run in isolated, sandbox-required native subagent sessions; dependencies wait for verified successful results. Imported definitions are never executed as code.",
     parameters: AgenticHubSchema,
     interruptible: true,
     execute: async (_toolCallId, rawArgs, signal) => {
