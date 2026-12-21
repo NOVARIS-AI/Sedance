@@ -49,6 +49,12 @@ import {
   withLegacyWorkshopActivity,
 } from "../../src/state/openclaw-state-schema-runtime.js";
 import { OPENCLAW_STATE_SCHEMA_SQL } from "../../src/state/openclaw-state-schema.js";
+import { readFileSync } from "node:fs";
+
+const STATE_BEFORE_V40_HISTORICAL_SCHEMA_SQL = readFileSync(
+  new URL("../../src/state/sqlite-schema-history/state-before-v40.sql", import.meta.url),
+  "utf8",
+);
 
 export type SqliteSchemaInput = {
   id: string;
@@ -63,6 +69,7 @@ export function listSqliteSchemaInputs(): SqliteSchemaInput[] {
     inputs.push({ id, store, sql });
   };
   add("state", "state", OPENCLAW_STATE_SCHEMA_SQL);
+  add("state-before-v40-historical-snapshot", "state", STATE_BEFORE_V40_HISTORICAL_SCHEMA_SQL);
   for (const version of [42, 41, 40, 39, 38, 37, 36, 35, 31, 27, 26]) {
     add(`state-before-v${version}`, "state", getOpenClawStatePredecessorSchema(version - 1));
   }
