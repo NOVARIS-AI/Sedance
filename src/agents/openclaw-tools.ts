@@ -64,6 +64,7 @@ import {
 import { listsFixedToolSet } from "./tool-search-config.js";
 import { createAgentsListTool } from "./tools/agents-list-tool.js";
 import { createAskUserTool } from "./tools/ask-user-tool.js";
+import { createAgenticHubTool } from "./tools/agentic-hub-tool.js";
 import { createChannelQuestionPromptDelivery } from "./tools/channel-question-prompt-delivery.js";
 import type { AnyAgentTool } from "./tools/common.js";
 import { createAndroidUiStepTool } from "./tools/android-ui-step-tool.js";
@@ -763,6 +764,23 @@ function* createOpenClawToolsSteps(
     imageTool,
     pdfTool,
   ].filter((tool): tool is AnyAgentTool => tool !== null && tool !== undefined);
+  const sessionsSpawnTool = tools.find((tool) => tool.name === "sessions_spawn");
+  const agentsWaitTool = tools.find((tool) => tool.name === "agents_wait");
+  const subagentsTool = tools.find((tool) => tool.name === "subagents");
+  if (!embedded && sessionsSpawnTool && agentsWaitTool && subagentsTool) {
+    tools.push(
+      createAgenticHubTool({
+        sessionsSpawnTool,
+        agentsWaitTool,
+        subagentsTool,
+        agentSessionKey: options?.agentSessionKey,
+        runSessionKey: options?.runSessionKey,
+        agentId: sessionAgentId,
+        config: sessionConfig,
+        assertCurrent: options?.assertInvocationCurrent,
+      }),
+    );
+  }
   options?.recordToolPrepStage?.("openclaw-tools:core-tool-list");
   if (!options?.disablePluginTools) {
     tools.push(
