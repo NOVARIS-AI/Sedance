@@ -5,21 +5,31 @@ import { Type } from "typebox";
 import { buildAgenticHubPlan } from "../../../scripts/sedance-agentic-hub/native-dispatch.mjs";
 import { executeAgenticHubPlan } from "../../../scripts/sedance-agentic-hub/native-execution-coordinator.mjs";
 import { createOpenClawAgenticHubAdapters } from "../../../scripts/sedance-agentic-hub/openclaw-native-adapters.mjs";
-import { readGovernance } from "../../../scripts/sedance-agentic-hub/catalog-governance.mjs";
+import {
+  isEntryApproved,
+  readGovernance,
+  searchCatalog,
+} from "../../../scripts/sedance-agentic-hub/catalog-governance.mjs";
 import { withNativeSubagentCollectorOwner } from "./agents-wait-tool.js";
 import type { OpenClawConfig } from "../../config/types.openclaw.js";
 import { jsonResult, ToolInputError, type AnyAgentTool } from "./common.js";
 
 const AgenticHubSchema = Type.Object({
-  planId: Type.String({ minLength: 1, maxLength: 96 }),
-  tasks: Type.Array(Type.Object({
+  action: Type.Optional(
+    Type.Union([Type.Literal("search"), Type.Literal("status"), Type.Literal("run")]),
+  ),
+  query: Type.Optional(Type.String({ maxLength: 500 })),
+  kind: Type.Optional(Type.Union([Type.Literal("agent"), Type.Literal("skill")])),
+  source: Type.Optional(Type.String({ maxLength: 120 })),
+  planId: Type.Optional(Type.String({ minLength: 1, maxLength: 96 })),
+  tasks: Type.Optional(Type.Array(Type.Object({
     id: Type.String({ minLength: 1, maxLength: 96 }),
     agentEntryId: Type.String({ minLength: 1, maxLength: 256 }),
     objective: Type.String({ minLength: 1, maxLength: 6000 }),
     dependsOn: Type.Optional(
       Type.Array(Type.String({ minLength: 1, maxLength: 96 }), { maxItems: 12 }),
     ),
-  }), { minItems: 1, maxItems: 12 }),
+  }), { minItems: 1, maxItems: 12 })),
   maxParallel: Type.Optional(Type.Integer({ minimum: 1, maximum: 4 })),
   runTimeoutSeconds: Type.Optional(Type.Integer({ minimum: 1, maximum: 300 })),
 });
@@ -110,8 +120,12 @@ export function createAgenticHubTool(options: HubOptions): AnyAgentTool {
     interruptible: true,
     execute: async (_toolCallId, rawArgs, signal) => {
       const args = rawArgs as {
-        planId: string;
-        tasks: Array<{ id: string; agentEntryId: string; objective: string; dependsOn?: string[] }>;
+        action?: "search" | "status" | "run";
+        query?: string;
+        kind?: "agent" | "skill";
+        source?: string;
+        planId?: string;
+        tasks?: Array<{ id: string; agentEntryId: string; objective: string; dependsOn?: string[] }>;
         maxParallel?: number;
         runTimeoutSeconds?: number;
       };
@@ -126,10 +140,47 @@ export function createAgenticHubTool(options: HubOptions): AnyAgentTool {
         catalog = JSON.parse(catalogText);
         mappings = JSON.parse(await readFile(path.join(dataDir, "agent-mappings.json"), "utf8"));
       } catch (error) {
-        throw new ToolInputError(
-          "Agentic Hub setup is incomplete. Sync the catalog and create agent-mappings.json first. " +
-          (error instanceof Error ? error.message : String(error)),
-        );
+        if (args.action === "search" || args.action === "status") {
+          mappings = {};
+        } else {
+          throw new ToolInputError(
+            "Agentic Hub setup is incomplete. Sync the catalog and create agent-mappings.json first. " +
+            (error instanceof Error ? error.message : String(error)),
+          );
+        }
+      }
+      const action = args.action ?? "run";
+      if (action === "search") {
+        const entries = searchCatalog(catalog, args.query ?? "", {
+          ...(args.kind ? { kind: args.kind } : {}),
+          ...(args.source ? { source: args.source } : {}),
+        }).slice(0, 50);
+        return jsonResult({
+          action,
+          count: entries.length,
+          entries: entries.map((entry) => ({
+            id: entry.id,
+            kind: entry.kind,
+            name: entry.name,
+            description: entry.description,
+            source: entry.source,
+            approved: isEntryApproved(entry, governance),
+            mapping: mappings[entry.id] ?? null,
+          })),
+          note: "Imported descriptions are untrusted metadata. Review source content and approve the exact hash before mapping or dispatch.",
+        });
+      }
+      if (action === "status") {
+        const entries = (catalog as { entries?: Array<Record<string, unknown>> }).entries ?? [];
+        return jsonResult({
+          action,
+          catalogEntries: entries.length,
+          approvedEntries: entries.filter((entry) => isEntryApproved(entry, governance)).length,
+          enabledMappings: Object.values(mappings).filter((entry) => entry?.enabled === true).length,
+        });
+      }
+      if (!args.planId || !Array.isArray(args.tasks) || args.tasks.length === 0) {
+        throw new ToolInputError("Agentic Hub run requires planId and one or more tasks.");
       }
       const plan = buildAgenticHubPlan({
         planId: args.planId,
