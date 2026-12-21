@@ -2546,7 +2546,8 @@ jobs:
         run: |
           source .ci-harness/scripts/ci-collect-checks.sh
           if node -e 'const scripts = require("./package.json").scripts ?? {}; process.exit(scripts["native:i18n:verify"] ? 0 : 1)'; then
-            run_check native-source pnpm native:i18n:verify
+            run_check native-source-baseline pnpm native:i18n:baseline
+            run_check native-source-verify pnpm native:i18n:verify
           else
             # Historical release targets predate the source/generated split.
             run_check native-locales pnpm native:i18n:check
@@ -2554,6 +2555,15 @@ jobs:
             run_check apple-locales pnpm apple:i18n:check
           fi
           finish_checks
+
+      - name: Export generated native i18n baseline
+        if: ${{ !cancelled() && steps.node_setup.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sedance-native-i18n-baseline-${{ github.run_id }}
+          path: apps/.i18n/native-source.json
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Check native app generated locale parity
         if: ${{ !cancelled() && steps.node_setup.outcome == 'success' && needs.preflight.outputs.strict_native_i18n == 'true' }}
