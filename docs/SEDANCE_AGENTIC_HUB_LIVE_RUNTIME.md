@@ -56,6 +56,9 @@ The parent agent can first discover available specialists and inspect the hub:
 
 ```json
 { "action": "search", "query": "security review", "kind": "agent" }
+```
+
+```json
 { "action": "status" }
 ```
 
