@@ -10,6 +10,8 @@ import type { AnyAgentTool } from "./common.js";
 // The .mjs modules are the same policy-checked planner/coordinator used by the
 // Agentic Hub scripts and CI tests.
 // @ts-ignore -- checked-in ESM implementation; runtime executes it as native ESM.
+import { searchCatalog, isEntryApproved } from "../../../scripts/sedance-agentic-hub/catalog-governance.mjs";
+// @ts-ignore -- checked-in ESM implementation; runtime executes it as native ESM.
 import { buildAgenticHubPlan } from "../../../scripts/sedance-agentic-hub/native-dispatch.mjs";
 // @ts-ignore -- checked-in ESM implementation; runtime executes it as native ESM.
 import { executeAgenticHubPlan } from "../../../scripts/sedance-agentic-hub/native-execution-coordinator.mjs";
@@ -22,6 +24,13 @@ type HubBinding = {
   agentMappings: Record<string, { runtimeAgentId: string; enabled: boolean }>;
 };
 
+const AgenticHubCatalogSchema = Type.Object({
+  query: Type.Optional(Type.String({ maxLength: 160 })),
+  kind: Type.Optional(Type.Union([Type.Literal("agent"), Type.Literal("skill")])),
+  source: Type.Optional(Type.String({ maxLength: 120 })),
+  limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 30 })),
+});
+
 const AgenticHubSchema = Type.Object({
   tasks: Type.Array(Type.Object({
     id: Type.String({ minLength: 1, maxLength: 96 }),
@@ -33,7 +42,7 @@ const AgenticHubSchema = Type.Object({
   runTimeoutSeconds: Type.Optional(Type.Integer({ minimum: 1, maximum: 300 })),
 });
 
-async function readBinding(value: unknown): Promise<HubBinding> {
+export async function readAgenticHubBinding(value: unknown): Promise<HubBinding> {
   let source = value;
   if (!source) {
     const root = join(homedir(), ".openclaw", "agentic-hub");
@@ -135,7 +144,7 @@ export function createAgenticHubTool(options: {
         maxParallel?: number;
         runTimeoutSeconds?: number;
       };
-      const binding = await readBinding(options.binding);
+      const binding = await readAgenticHubBinding(options.binding);
       const plan = buildAgenticHubPlan({
         planId: randomUUID(),
         tasks: params.tasks,
@@ -152,6 +161,57 @@ export function createAgenticHubTool(options: {
         results: execution.results,
         blockedTaskIds: execution.blockedTaskIds,
         ...(execution.deliverable ? { deliverable: execution.deliverable } : {}),
+      });
+    },
+  };
+}
+
+
+/** Search approved/quarantined catalog metadata without exposing imported prompt bodies. */
+export function createAgenticHubCatalogTool(options: { binding?: unknown }): AnyAgentTool {
+  return {
+    label: "Agentic Hub Catalog",
+    name: "agentic_hub_catalog",
+    description:
+      "Search the imported specialist catalog by expertise, source or kind. Returns metadata and approval/mapping readiness only; it never exposes imported instructions or activates an agent.",
+    parameters: AgenticHubCatalogSchema,
+    execute: async (_toolCallId, rawParams) => {
+      const params = rawParams as {
+        query?: string;
+        kind?: "agent" | "skill";
+        source?: string;
+        limit?: number;
+      };
+      const binding = await readAgenticHubBinding(options.binding);
+      const matches = searchCatalog(binding.catalog, params.query ?? "", {
+        ...(params.kind ? { kind: params.kind } : {}),
+        ...(params.source ? { source: params.source } : {}),
+      });
+      const limit = params.limit ?? 20;
+      const entries = matches.slice(0, limit).map((entry) => {
+        const approved = isEntryApproved(entry, binding.governance);
+        const mapping = binding.agentMappings[entry.id];
+        const mapped = Boolean(mapping?.runtimeAgentId);
+        const enabled = mapping?.enabled === true;
+        return {
+          id: entry.id,
+          name: entry.name,
+          description: typeof entry.description === "string" ? entry.description.slice(0, 600) : "",
+          kind: entry.kind,
+          source: entry.source,
+          sourcePath: entry.sourcePath,
+          approved,
+          mapped,
+          enabled,
+          dispatchable: entry.kind === "agent" && approved && mapped && enabled,
+        };
+      });
+      return jsonResult({
+        status: "ok",
+        query: params.query ?? "",
+        totalMatches: matches.length,
+        returned: entries.length,
+        entries,
       });
     },
   };

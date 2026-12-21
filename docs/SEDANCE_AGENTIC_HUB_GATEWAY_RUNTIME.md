@@ -1,6 +1,6 @@
 # SEDANCE Agentic Hub Gateway runtime
 
-The `agentic_hub_run` native tool is registered in the normal OpenClaw tool assembly for non-embedded Gateway sessions. It delegates through `callAgentToolGatewayRequest` to the existing `tools.invoke` Gateway method; it does not call private spawn internals or create an unauthenticated dispatcher.
+The `agentic_hub_catalog` and `agentic_hub_run` native tools are registered in the normal OpenClaw tool assembly for non-embedded Gateway sessions. Use `agentic_hub_catalog` first to discover specialist IDs and see which entries are approved and mapped; it returns metadata only, never imported prompt bodies. It delegates through `callAgentToolGatewayRequest` to the existing `tools.invoke` Gateway method; it does not call private spawn internals or create an unauthenticated dispatcher.
 
 ## Runtime files
 
