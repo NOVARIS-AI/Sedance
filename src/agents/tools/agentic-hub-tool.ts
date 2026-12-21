@@ -68,16 +68,20 @@ export function createAgenticHubTool(options: HubOptions): AnyAgentTool {
     if (!tool) throw new ToolInputError("Agentic Hub native tool is unavailable: " + name);
     const toolCallId = nextCallId(name);
     const execute = () => tool.execute(toolCallId, args, invokeOptions?.signal);
+    const ownerSessionKeys = new Set(
+      [options.runSessionKey, options.agentSessionKey].filter(
+        (key): key is string => Boolean(key?.trim()),
+      ),
+    );
+    if (name === "agents_wait" && ownerSessionKeys.size === 0) {
+      throw new ToolInputError("Agentic Hub cannot collect results without the current parent session identity.");
+    }
     const result = name === "agents_wait"
       ? await withNativeSubagentCollectorOwner(
           options.agentsWaitTool,
           toolCallId,
           {
-            currentSessionKeys: new Set(
-              [options.runSessionKey, options.agentSessionKey].filter(
-                (key): key is string => Boolean(key?.trim()),
-              ),
-            ),
+            currentSessionKeys: ownerSessionKeys,
             currentAgentId: options.agentId,
             config: options.config,
             assertCurrent: () => {
