@@ -17,7 +17,7 @@ SEDANCE should reuse existing software rather than reimplement screen capture, a
 | [ScreenMCP](https://github.com/shimondoodkin/screenmcp) | Device connection, accessibility tree, screenshots and input over MCP | Android and Windows stable; Linux and macOS beta | MIT |
 | [openSkydive](https://github.com/ThinkFlowLab/openSkydive) | Desktop overlay, guided computer use and supervised MCP actions | macOS, Windows and Linux/X11 | Apache-2.0 |
 
-The exact upstream commits are recorded in [device-bridges.lock.json](../scripts/sedance-device-bridges/device-bridges.lock.json). Update pins only after reviewing upstream changes and licenses.
+The exact upstream commits are recorded in `scripts/sedance-device-bridges/device-bridges.lock.json`. Update pins only after reviewing upstream changes and licenses.
 
 ## Clone pinned upstreams
 
@@ -47,6 +47,7 @@ If SEDANCE Gateway is hosted elsewhere, do not expose these endpoints to the pub
 Follow the upstream [self-hosting guide](https://github.com/shimondoodkin/screenmcp#quick-start-self-hosted--open-source) and [architecture notes](https://github.com/shimondoodkin/screenmcp/blob/main/docs/architecture.md).
 
 The self-hosted server uses two different secrets:
+
 - `[user].id`: device registration/connection token for the Android or desktop client.
 - `[auth].api_keys`: controller token used by SEDANCE's MCP connection.
 
@@ -99,6 +100,7 @@ Merge the following entries into the existing `mcp.servers` object in `~/.opencl
 ```
 
 For openSkydive, use the installed executable path for the host OS:
+
 - macOS: `/Applications/openSkydive.app/Contents/MacOS/openskydive`
 - Windows: the full path to `%LOCALAPPDATA%\\openSkydive\\openskydive.exe` (write the expanded absolute path; do not rely on environment-variable expansion).
 - Linux: `/usr/bin/openskydive`

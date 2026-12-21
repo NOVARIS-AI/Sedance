@@ -13,6 +13,7 @@ Imported catalog entries are not runtime identities. An operator must configure 
 ## Native dispatch
 
 `getReadyAgenticHubTasks` emits requests shaped for the existing `sessions_spawn` tool. Each request:
+
 - uses runtime `subagent` and the explicitly mapped native agent ID;
 - requires sandboxing and isolated context;
 - is a bounded one-shot run with a completion handoff to the parent;

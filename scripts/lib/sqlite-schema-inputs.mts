@@ -70,6 +70,24 @@ export function listSqliteSchemaInputs(): SqliteSchemaInput[] {
     getOpenClawStatePredecessorSchema(42),
   );
   add("state-before-subagent-maintenance-protected", "state", beforeSubagentMaintenanceProtected);
+  // Preserve the pre-maintenance-column schemas that older updater generations
+  // may still have loaded when replacing SQLite catalog assets.
+  const beforeSessionInboxWithMaintenanceProtected = withLegacySessionInbox(
+    getOpenClawStatePredecessorSchema(42),
+  );
+  add(
+    "state-before-session-inbox-with-maintenance-protected",
+    "state",
+    beforeSessionInboxWithMaintenanceProtected,
+  );
+  const beforeWorkshopActivityWithMaintenanceProtected = withLegacyWorkshopActivity(
+    beforeSessionInboxWithMaintenanceProtected,
+  );
+  add(
+    "state-before-workshop-activity-with-maintenance-protected",
+    "state",
+    beforeWorkshopActivityWithMaintenanceProtected,
+  );
   const beforeSessionInbox = withLegacySessionInbox(beforeSubagentMaintenanceProtected);
   add("state-before-session-inbox", "state", beforeSessionInbox);
   const beforeWorkshopActivity = withLegacyWorkshopActivity(beforeSessionInbox);
@@ -170,6 +188,8 @@ export function listSqliteSchemaInputs(): SqliteSchemaInput[] {
       );
       for (const [era, schema] of [
         ["before-subagent-maintenance-protected", beforeSubagentMaintenanceProtected],
+        ["before-session-inbox-with-maintenance-protected", beforeSessionInboxWithMaintenanceProtected],
+        ["before-workshop-activity-with-maintenance-protected", beforeWorkshopActivityWithMaintenanceProtected],
         ["before-session-inbox", beforeSessionInbox],
         ["before-workshop-activity", beforeWorkshopActivity],
         ["before-v42", beforeWorkerLoss],
