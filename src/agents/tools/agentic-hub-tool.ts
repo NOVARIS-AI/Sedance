@@ -1,5 +1,8 @@
 import { Type } from "typebox";
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { callAgentToolGatewayRequest } from "./in-process-gateway.js";
 import { jsonResult, ToolInputError } from "./common.js";
 import type { AnyAgentTool } from "./common.js";
@@ -30,11 +33,33 @@ const AgenticHubSchema = Type.Object({
   runTimeoutSeconds: Type.Optional(Type.Integer({ minimum: 1, maximum: 300 })),
 });
 
-function readBinding(value: unknown): HubBinding {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
+async function readBinding(value: unknown): Promise<HubBinding> {
+  let source = value;
+  if (!source) {
+    const root = join(homedir(), ".openclaw", "agentic-hub");
+    const readJson = async (envName: string, fallback: string) =>
+      JSON.parse(await readFile(process.env[envName] || join(root, fallback), "utf8")) as unknown;
+    try {
+      const [catalog, governance, mappings] = await Promise.all([
+        readJson("SEDANCE_AGENTIC_HUB_CATALOG", "catalog.json"),
+        readJson("SEDANCE_AGENTIC_HUB_GOVERNANCE", "governance.json"),
+        readJson("SEDANCE_AGENTIC_HUB_MAPPINGS", "agent-mappings.json"),
+      ]);
+      const mappingRecord = mappings && typeof mappings === "object" && !Array.isArray(mappings)
+        ? mappings as Record<string, unknown>
+        : {};
+      source = { catalog, governance, agentMappings: mappingRecord.agents ?? mappingRecord };
+    } catch (error) {
+      throw new ToolInputError(
+        "Agentic Hub files are not ready. Import agents, review/approve them, and configure native mappings under ~/.openclaw/agentic-hub. " +
+        (error instanceof Error ? error.message : String(error)),
+      );
+    }
+  }
+  if (!source || typeof source !== "object" || Array.isArray(source)) {
     throw new ToolInputError("Agentic Hub is not configured for this SEDANCE runtime.");
   }
-  const binding = value as Partial<HubBinding>;
+  const binding = source as Partial<HubBinding>;
   if (
     binding.catalog?.schemaVersion !== 1 ||
     !Array.isArray(binding.catalog.entries) ||
@@ -73,11 +98,10 @@ function unwrapToolDetails(value: unknown, toolName: string): Record<string, unk
 }
 
 export function createAgenticHubTool(options: {
-  binding: unknown;
+  binding?: unknown;
   agentId: string;
   sessionKey?: string;
 }): AnyAgentTool {
-  const binding = readBinding(options.binding);
   const invokeNativeTool = async (
     name: string,
     args: Record<string, unknown>,
@@ -111,6 +135,7 @@ export function createAgenticHubTool(options: {
         maxParallel?: number;
         runTimeoutSeconds?: number;
       };
+      const binding = await readBinding(options.binding);
       const plan = buildAgenticHubPlan({
         planId: randomUUID(),
         tasks: params.tasks,

@@ -27,7 +27,7 @@ export function createOpenClawAgenticHubAdapters({ invokeNativeTool }) {
         agentId: request.agentId,
         mode: "run",
         runTimeoutSeconds: request.runTimeoutSeconds,
-        expectsCompletionMessage: false,
+        expectsCompletionMessage: true,
         sandbox: "require",
         context: "isolated",
         lightContext: true,

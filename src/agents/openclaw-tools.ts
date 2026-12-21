@@ -658,10 +658,10 @@ function* createOpenClawToolsSteps(
       agentSessionKey: options?.agentSessionKey,
       requesterAgentIdOverride: sessionAgentId,
     }),
-    ...(!embedded && options?.toolBindings?.agentic_hub
+    ...(!embedded
       ? [
           createAgenticHubTool({
-            binding: options.toolBindings.agentic_hub,
+            binding: options?.toolBindings?.agentic_hub,
             agentId: sessionAgentId,
             sessionKey: options?.runSessionKey ?? options?.agentSessionKey,
           }),
