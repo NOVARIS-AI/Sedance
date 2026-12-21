@@ -7451,3 +7451,58 @@ jobs:
       - *verify_built_discord_proof
       - *verify_built_memory_report
       - *verify_built_watch_report
+
+  commit-generated-baselines:
+    name: Commit generated schema and native i18n baselines
+    needs: [preflight, checks-fast, native-i18n]
+    if: >-
+      always() &&
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref == 'sedance/agentic-hub-runtime-planner' &&
+      needs.preflight.result == 'success'
+    permissions:
+      contents: write
+      actions: read
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.head_ref }}
+          token: ${{ github.token }}
+          fetch-depth: 0
+      - name: Download native i18n baseline
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: sedance-native-i18n-baseline-${{ github.run_id }}
+          path: .artifacts/native-i18n
+      - name: Download generated SQLite schema catalogs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: sedance-generated-sqlite-catalogs-${{ github.run_id }}
+          path: .artifacts/sqlite
+      - name: Commit generated baselines to the PR branch
+        shell: bash
+        env:
+          GITHUB_HEAD_REF: ${{ github.head_ref }}
+        run: |
+          set -euo pipefail
+          if [ -f .artifacts/native-i18n/native-source.json ]; then
+            install -D .artifacts/native-i18n/native-source.json apps/.i18n/native-source.json
+          fi
+          if [ -d .artifacts/sqlite ]; then
+            mkdir -p src/state/postgres-schema.generated
+            cp -a .artifacts/sqlite/. src/state/postgres-schema.generated/
+          fi
+          git add apps/.i18n/native-source.json src/state/postgres-schema.generated
+          if git diff --cached --quiet; then
+            echo "No generated baseline changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update generated native i18n and SQLite schema baselines"
+          git push origin "HEAD:${GITHUB_HEAD_REF}"
