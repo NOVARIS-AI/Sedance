@@ -186,7 +186,7 @@ export function createAgenticHubCatalogTool(options: { binding?: unknown }): Any
       const matches = searchCatalog(binding.catalog, params.query ?? "", {
         ...(params.kind ? { kind: params.kind } : {}),
         ...(params.source ? { source: params.source } : {}),
-      });
+      }) as HubCatalogEntry[];
       const limit = params.limit ?? 20;
       const entries = matches.slice(0, limit).map((entry) => {
         const approved = isEntryApproved(entry, binding.governance);

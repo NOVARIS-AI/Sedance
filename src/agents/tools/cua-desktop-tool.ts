@@ -141,10 +141,14 @@ function defaultCreateClient(command: string, args: string[]): () => Promise<Cua
           name: input.name,
           arguments: input.arguments,
         });
+        const isError = typeof result.isError === "boolean" ? result.isError : undefined;
+        const content = Array.isArray(result.content) ? result.content : [];
         return {
-          isError: result.isError,
-          content: result.content,
-          structuredContent: result.structuredContent,
+          ...(isError === undefined ? {} : { isError }),
+          content,
+          ...(result.structuredContent === undefined
+            ? {}
+            : { structuredContent: result.structuredContent }),
         };
       },
       close: async () => {
