@@ -9,3 +9,19 @@ export type AgenticHubGovernance = {
   }>;
 };
 export function readGovernance(file: string): Promise<AgenticHubGovernance>;
+export type AgenticHubCatalogEntry = {
+  id: string;
+  kind: "agent" | "skill";
+  name: string;
+  description: string;
+  source: string;
+  contentSha256: string;
+  trust: "untrusted";
+  reviewRequired: true;
+};
+export function searchCatalog(
+  catalog: unknown,
+  query: string,
+  options?: { kind?: "agent" | "skill"; source?: string },
+): AgenticHubCatalogEntry[];
+export function isEntryApproved(entry: unknown, state: AgenticHubGovernance): boolean;
