@@ -13,6 +13,10 @@ test("requires a current hash approval and an enabled native mapping",()=>{
  assert.throws(()=>buildAgenticHubPlan({planId:"x",catalog,governance:{approvals:{}},agentMappings:mappings,tasks:[{id:"a",agentEntryId:agent.id,objective:"Do work"}]}),/not approved/);
  assert.throws(()=>buildAgenticHubPlan({planId:"x",catalog,governance,agentMappings:{[agent.id]:{runtimeAgentId:"frontend-specialist",enabled:false}},tasks:[{id:"a",agentEntryId:agent.id,objective:"Do work"}]}),/disabled/);
 });
+test("rejects catalog entries that are not quarantined as untrusted review-required content",()=>{
+ const trusted={...agent,trust:"trusted",reviewRequired:false};
+ assert.throws(()=>buildAgenticHubPlan({planId:"x",catalog:{schemaVersion:1,entries:[trusted]},governance,agentMappings:mappings,tasks:[{id:"a",agentEntryId:trusted.id,objective:"x"}]}),/quarantined untrusted entry/);
+});
 test("rejects skill entries, missing mappings, cycles and unsafe bounds",()=>{
  const skill={...agent,id:"agency-agents:skill:design",kind:"skill"};
  assert.throws(()=>buildAgenticHubPlan({planId:"x",catalog:{schemaVersion:1,entries:[skill]},governance,agentMappings:mappings,tasks:[{id:"a",agentEntryId:skill.id,objective:"x"}]}),/agent definition/);
