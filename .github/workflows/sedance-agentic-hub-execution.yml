@@ -11,6 +11,8 @@ on:
     branches: [sedance/agentic-hub-live-runtime]
     paths:
       - "scripts/sedance-agentic-hub/**"
+      - "src/agents/tools/agentic-hub-tool.ts"
+      - "src/agents/openclaw-tools.ts"
       - ".github/workflows/sedance-agentic-hub-execution.yml"
 permissions:
   contents: read
