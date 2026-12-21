@@ -1,12 +1,12 @@
 name: SEDANCE Agentic Hub execution coordinator checks
 on:
   pull_request:
-    branches: [main, sedance/14-stage-ecosystem-sprint, sedance/agentic-hub-integration]
+    branches: [main, sedance/14-stage-ecosystem-sprint, sedance/agentic-hub-integration, sedance/agentic-hub-runtime-planner]
     paths:
       - "scripts/sedance-agentic-hub/**"
       - ".github/workflows/sedance-agentic-hub-execution.yml"
   push:
-    branches: [sedance/agentic-hub-runtime-planner]
+    branches: [sedance/agentic-hub-live-runtime]
     paths:
       - "scripts/sedance-agentic-hub/**"
       - ".github/workflows/sedance-agentic-hub-execution.yml"
@@ -25,4 +25,5 @@ jobs:
           persist-credentials: false
       - run: node --check scripts/sedance-agentic-hub/native-execution-coordinator.mjs
       - run: node --check scripts/sedance-agentic-hub/openclaw-native-adapters.mjs
+      - run: node --check scripts/sedance-agentic-hub/admin.mjs
       - run: node --test scripts/sedance-agentic-hub/catalog-governance.test.mjs scripts/sedance-agentic-hub/native-dispatch.test.mjs scripts/sedance-agentic-hub/native-execution-coordinator.test.mjs scripts/sedance-agentic-hub/openclaw-native-adapters.test.mjs
