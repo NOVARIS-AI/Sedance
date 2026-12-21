@@ -12,7 +12,7 @@ A catalogue entry is not a live connection. An integration is only usable after 
 ## Capability overlap matrix
 
 | Ecosystem requirement | Existing implementation | Evidence in repository | Decision |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | MCP client and server | Gateway-managed outbound MCP server registry plus `openclaw mcp serve` | `docs/tools/mcp.md`, `docs/cli/mcp.md` | Reuse; do not create another generic MCP client |
 | MCP transports | Stdio, SSE and Streamable HTTP; URL-mode elicitation and OAuth support | `docs/tools/mcp.md`, `src/config/zod-schema.mcp-server.ts` | Reuse transport lifecycle |
 | MCP server lifecycle | Config validation, health/probe/doctor, catalog discovery/cache, hot reload, connection retirement, retry/backoff | `docs/tools/mcp.md`, `docs/cli/mcp.md` | Reuse; add SEDANCE catalogue metadata around it |
@@ -44,20 +44,31 @@ A catalogue entry is not a live connection. An integration is only usable after 
 ## Important architectural distinctions
 
 1. **Two MCP directions:** outbound `mcp.servers` lets SEDANCE/OpenClaw consume external servers; `openclaw mcp serve` lets external MCP clients consume Gateway-backed capabilities. They share the MCP domain but are different modes.
+
 2. **More than one MCP registry exists:** the CLI docs distinguish the Gateway-managed `mcp.servers` registry from the separate mcporter registry. The sprint must not silently merge them or claim one inventory covers both.
+
 3. **The CUA Driver MCP client is specialised:** `cua-desktop-tool.ts` starts a specific local driver process and calls a fixed tool allowlist. It is not a replacement for the Gateway's generic MCP connection manager.
+
 4. **Browser control already exists:** the managed browser profile is isolated from the user's personal browser. Playwright MCP should be evaluated as an additional integration, not installed blindly as the browser foundation.
+
 5. **Android control is paired-node based:** mobile UI actions require an eligible connected Android node advertising the required commands and capability. A catalogue entry does not give SEDANCE access to a phone.
+
 6. **Approval semantics differ by tool family:** desktop CUA consequential actions, mobile UI state changes, exec host approvals and Codex MCP approvals have separate enforcement points. A single UI confirmation flag must never be treated as a universal authorization token.
+
 7. **MCP is not media transport:** screen/audio/video streaming belongs in a live media layer; MCP remains the structured tool/resource/prompt protocol.
 
 ## Stage 2 exit criteria
 
 - [x] Existing MCP client/server roles identified.
+
 - [x] Existing transports, OAuth, discovery, health checks, hot reload and retry behavior identified.
+
 - [x] Browser, desktop, Android and paired-node capabilities identified.
+
 - [x] Existing approval, secrets and sandbox policy layers identified.
+
 - [x] Duplicate-runtime risks recorded.
+
 - [ ] Full test and runtime validation of each provider remains part of its implementation stage.
 
 ## Next implementation decision
