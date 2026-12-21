@@ -131,7 +131,26 @@ function defaultCreateClient(command: string, args: string[]): () => Promise<Cua
     const client = new Client({ name: "sedance-desktop", version: "1.0.0" });
     const transport = new StdioClientTransport({ command, args });
     await client.connect(transport);
-    return client as unknown as CuaDesktopMcpClient;
+    return {
+      listTools: async () => {
+        const result = await client.listTools();
+        return { tools: result.tools.map((tool) => ({ name: tool.name })) };
+      },
+      callTool: async (input) => {
+        const result = await client.callTool({
+          name: input.name,
+          arguments: input.arguments,
+        });
+        return {
+          isError: result.isError,
+          content: result.content,
+          structuredContent: result.structuredContent,
+        };
+      },
+      close: async () => {
+        await client.close();
+      },
+    };
   };
 }
 
