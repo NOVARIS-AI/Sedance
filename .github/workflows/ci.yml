@@ -3381,6 +3381,9 @@ jobs:
           OPENCLAW_CI_STARTUP_CORPUS_TEST_FILES_JSON: ${{ needs.preflight.outputs.startup_corpus_test_files_json }}
         run: |
           set -euo pipefail
+          # Generate the SQLite schema catalogs required by state migrations before
+          # preparing the startup-corpus runtime and its isolated test homes.
+          pnpm db:postgres:gen
           # Prepare once before Vitest workers consume the runtime.
           pnpm build qaRuntime
           run_startup_corpus() {
