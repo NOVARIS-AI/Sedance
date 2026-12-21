@@ -24,25 +24,33 @@ export function LiveViewPanel(props: { client: GatewayBrowserClient | null }) {
   const [status, setStatus] = createSignal("Waiting for a paired device to start Live View.");
 
   createEffect(() => {
-      const client = props.client;
-      setFrame(null);
-      setObservation("");
-      setActiveNodeId(null);
-      if (!client) {
-        setStatus("Connect to the SEDANCE Gateway to receive Live View.");
-        return;
-      }
-      setStatus("Connected. Waiting for a paired device to start Live View.");
-      const unsubscribe = client.addEventListener((event) => {
+    const client = props.client;
+    setFrame(null);
+    setObservation("");
+    setActiveNodeId(null);
+    if (!client) {
+      setStatus("Connect to the SEDANCE Gateway to receive Live View.");
+      return;
+    }
+    setStatus("Connected. Waiting for a paired device to start Live View.");
+    const unsubscribe = client.addEventListener((event) => {
         if (event.event === "node.liveview.preview.frame") {
           const payload = event.payload as LiveViewPayload;
           const selectedNodeId = activeNodeId();
+          const previousFrame = frame();
           if (
-            (selectedNodeId !== null && payload?.nodeId !== selectedNodeId) ||
+            selectedNodeId === null ||
+            payload?.nodeId !== selectedNodeId ||
             typeof payload?.nodeId !== "string" ||
             !Number.isSafeInteger(payload.sequence) ||
+            (payload.sequence as number) < 0 ||
+            (previousFrame?.nodeId === payload.nodeId && (payload.sequence as number) <= previousFrame.sequence) ||
             !Number.isSafeInteger(payload.width) ||
             !Number.isSafeInteger(payload.height) ||
+            (payload.width as number) <= 0 ||
+            (payload.height as number) <= 0 ||
+            (payload.width as number) > 16384 ||
+            (payload.height as number) > 16384 ||
             payload.mimeType !== "image/jpeg" ||
             typeof payload.data !== "string" ||
             payload.data.length === 0 ||
@@ -58,8 +66,13 @@ export function LiveViewPanel(props: { client: GatewayBrowserClient | null }) {
           });
           setStatus("Receiving live frames. Frames are not recorded.");
         } else if (event.event === "node.liveview.observation") {
-          const payload = event.payload as { text?: unknown } | undefined;
-          if (typeof payload?.text === "string") setObservation(payload.text.slice(0, 1500));
+          const payload = event.payload as { text?: unknown; nodeId?: unknown } | undefined;
+          const selectedNodeId = activeNodeId();
+          if (
+            selectedNodeId !== null &&
+            (payload?.nodeId === undefined || payload.nodeId === selectedNodeId) &&
+            typeof payload?.text === "string"
+          ) setObservation(payload.text.slice(0, 1500));
         } else if (event.event === "node.liveview.status") {
           const payload = event.payload as { state?: unknown; nodeId?: unknown } | undefined;
           if (payload?.state === "started" && typeof payload.nodeId === "string") {
@@ -74,10 +87,8 @@ export function LiveViewPanel(props: { client: GatewayBrowserClient | null }) {
             setStatus("Live View stopped on the device.");
           }
         }
-      });
-      onCleanup(() => {
-        unsubscribe();
-      });
+    });
+    onCleanup(unsubscribe);
   });
 
   return (
