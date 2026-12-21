@@ -9,6 +9,7 @@ on:
   push:
     branches:
       - main
+      - "sedance/agentic-hub-runtime-planner"
     paths:
       - "scripts/sedance-device-bridges/**"
       - "docs/SEDANCE_SKYDIVE_DEVICE_BRIDGES.md"
