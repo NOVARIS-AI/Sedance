@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Pinned upstream candidates for SEDANCE Skydive-style computer-use adoption",
+  "sources": [
+    {
+      "id": "deskdive-desktop",
+      "repository": "https://github.com/lymvista/DeskDive",
+      "revision": "e80f97468190952895000d6d43c1236844648c64",
+      "license": "MIT OR Apache-2.0 (upstream README); repository metadata reports Apache-2.0",
+      "platforms": ["windows", "macos", "linux"],
+      "integration": "optional stdio MCP server: deskdive mcp",
+      "trust": "third-party-unreviewed",
+      "enabledByDefault": false
+    },
+    {
+      "id": "opendive-android",
+      "repository": "https://github.com/hiteshkumarnehra800-stack/opendive",
+      "revision": "d9455bc23dc7c438ee49c9483a49a73aef63d6ae",
+      "license": "MIT",
+      "platforms": ["android"],
+      "integration": "Kotlin planner and overlay adaptation through the existing supervised Android node bridge; no upstream MCP/remote-control endpoint documented",
+      "trust": "third-party-unreviewed",
+      "enabledByDefault": false,
+      "reviewNotes": [
+        "Android AccessibilityService and overlay permissions are high-impact capabilities.",
+        "Upstream manifest currently enables cleartext traffic; review and restrict before distribution.",
+        "Do not expose an unauthenticated remote-control endpoint."
+      ]
+    }
+  ]
+}
