@@ -51,10 +51,38 @@ import {
 import { OPENCLAW_STATE_SCHEMA_SQL } from "../../src/state/openclaw-state-schema.js";
 import { readFileSync } from "node:fs";
 
-const STATE_BEFORE_V40_HISTORICAL_SCHEMA_SQL = readFileSync(
-  new URL("../../src/state/sqlite-schema-history/state-before-v40.sql", import.meta.url),
-  "utf8",
-);
+type HistoricalSqliteCatalogHistory = {
+  state: Record<string, string>;
+  agent: Record<string, string>;
+};
+
+type HistoricalSqliteCatalogSnapshots = {
+  schemaVersion: 1;
+  state: Record<string, string>;
+  agent: Record<string, string>;
+};
+
+const HISTORICAL_SQLITE_CATALOG_HISTORY = JSON.parse(
+  readFileSync(new URL("./sqlite-schema-catalog-history.json", import.meta.url), "utf8"),
+) as HistoricalSqliteCatalogHistory;
+
+const HISTORICAL_SQLITE_CATALOG_SNAPSHOTS = JSON.parse(
+  readFileSync(new URL("../../src/state/sqlite-schema-history.json", import.meta.url), "utf8"),
+) as HistoricalSqliteCatalogSnapshots;
+
+function addHistoricalSqliteCatalogInputs(
+  store: "state" | "agent",
+  add: (id: string, store: "state" | "agent", sql: string) => void,
+) {
+  const fingerprints = [...new Set(Object.values(HISTORICAL_SQLITE_CATALOG_HISTORY[store]))].sort();
+  for (const fingerprint of fingerprints) {
+    const sql = HISTORICAL_SQLITE_CATALOG_SNAPSHOTS[store][fingerprint];
+    if (!sql) {
+      throw new Error(`Missing preserved ${store} SQLite catalog snapshot for fingerprint ${fingerprint}`);
+    }
+    add(`${store}-historical-${fingerprint}`, store, sql);
+  }
+}
 
 export type SqliteSchemaInput = {
   id: string;
@@ -69,7 +97,7 @@ export function listSqliteSchemaInputs(): SqliteSchemaInput[] {
     inputs.push({ id, store, sql });
   };
   add("state", "state", OPENCLAW_STATE_SCHEMA_SQL);
-  add("state-before-v40-historical-snapshot", "state", STATE_BEFORE_V40_HISTORICAL_SCHEMA_SQL);
+  addHistoricalSqliteCatalogInputs("state", add);
   for (const version of [42, 41, 40, 39, 38, 37, 36, 35, 31, 27, 26]) {
     add(`state-before-v${version}`, "state", getOpenClawStatePredecessorSchema(version - 1));
   }
@@ -106,6 +134,7 @@ export function listSqliteSchemaInputs(): SqliteSchemaInput[] {
   const beforeBootstrap = withLegacyWorkspaceBootstrapDeferred(beforeProvisionSource);
   add("state-before-bootstrap-deferred", "state", beforeBootstrap);
   add("agent", "agent", OPENCLAW_AGENT_SCHEMA_SQL);
+  addHistoricalSqliteCatalogInputs("agent", add);
   add("agent-before-cold-cleanup-marks", "agent", AGENT_SCHEMA_BEFORE_COLD_CLEANUP_MARKS);
   add(
     "agent-before-optional-references-index",
