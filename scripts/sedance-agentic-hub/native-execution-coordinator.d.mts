@@ -11,8 +11,14 @@ export type AgenticHubExecutionResult = {
 };
 export function executeAgenticHubPlan(params: {
   plan: unknown;
-  spawnNative: (request: unknown, options?: { signal?: AbortSignal }) => Promise<unknown>;
-  waitForCompletion: (receipt: unknown, options?: { signal?: AbortSignal }) => Promise<unknown>;
+  spawnNative: (
+    request: { task: string; label: string; agentId: string; runTimeoutSeconds: number },
+    options?: { signal?: AbortSignal },
+  ) => Promise<unknown>;
+  waitForCompletion: (
+    receipt: { runId: string },
+    options?: { signal?: AbortSignal },
+  ) => Promise<unknown>;
   verifyResult: (completion: unknown, context?: unknown) => Promise<boolean>;
   signal?: AbortSignal;
 }): Promise<AgenticHubExecutionResult>;
