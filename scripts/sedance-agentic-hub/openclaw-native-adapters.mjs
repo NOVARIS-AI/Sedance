@@ -41,11 +41,22 @@ export function createOpenClawAgenticHubAdapters({ invokeNativeTool }) {
 
     async waitForCompletion(receipt, { signal } = {}) {
       if (signal?.aborted) throw signal.reason ?? new Error("Agentic Hub cancelled");
-      const details = record(await invokeNativeTool("agents_wait", {
-        ids: [receipt.runId],
-        awaitResults: true,
-        timeoutSeconds: 300,
-      }, { signal }), "agents_wait details");
+      let details;
+      try {
+        details = record(await invokeNativeTool("agents_wait", {
+          ids: [receipt.runId],
+          awaitResults: true,
+          timeoutSeconds: 300,
+        }, { signal }), "agents_wait details");
+      } catch (error) {
+        if (signal?.aborted) {
+          // Use the same authorized parent-session tool scope to stop the child.
+          // Do not forward the aborted signal to the cancellation request.
+          await invokeNativeTool("subagents", { action: "cancel", runId: receipt.runId });
+          throw signal.reason ?? error;
+        }
+        throw error;
+      }
       const completion = Array.isArray(details.completed)
         ? details.completed.find((item) => item?.runId === receipt.runId)
         : undefined;
