@@ -1,0 +1,133 @@
+import { Type } from "typebox";
+import { randomUUID } from "node:crypto";
+import { callAgentToolGatewayRequest } from "./in-process-gateway.js";
+import { jsonResult, ToolInputError } from "./common.js";
+import type { AnyAgentTool } from "./common.js";
+
+// The .mjs modules are the same policy-checked planner/coordinator used by the
+// Agentic Hub scripts and CI tests.
+// @ts-ignore -- checked-in ESM implementation; runtime executes it as native ESM.
+import { buildAgenticHubPlan } from "../../../scripts/sedance-agentic-hub/native-dispatch.mjs";
+// @ts-ignore -- checked-in ESM implementation; runtime executes it as native ESM.
+import { executeAgenticHubPlan } from "../../../scripts/sedance-agentic-hub/native-execution-coordinator.mjs";
+// @ts-ignore -- checked-in ESM implementation; runtime executes it as native ESM.
+import { createOpenClawAgenticHubAdapters } from "../../../scripts/sedance-agentic-hub/openclaw-native-adapters.mjs";
+
+type HubBinding = {
+  catalog: { schemaVersion: number; entries: Array<Record<string, unknown>> };
+  governance: { schemaVersion: number; approvals: Record<string, unknown> };
+  agentMappings: Record<string, { runtimeAgentId: string; enabled: boolean }>;
+};
+
+const AgenticHubSchema = Type.Object({
+  tasks: Type.Array(Type.Object({
+    id: Type.String({ minLength: 1, maxLength: 96 }),
+    agentEntryId: Type.String({ minLength: 1, maxLength: 180 }),
+    objective: Type.String({ minLength: 1, maxLength: 6000 }),
+    dependsOn: Type.Optional(Type.Array(Type.String({ minLength: 1, maxLength: 96 }), { maxItems: 12 })),
+  }), { minItems: 1, maxItems: 12 }),
+  maxParallel: Type.Optional(Type.Integer({ minimum: 1, maximum: 4 })),
+  runTimeoutSeconds: Type.Optional(Type.Integer({ minimum: 1, maximum: 300 })),
+});
+
+function readBinding(value: unknown): HubBinding {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new ToolInputError("Agentic Hub is not configured for this SEDANCE runtime.");
+  }
+  const binding = value as Partial<HubBinding>;
+  if (
+    binding.catalog?.schemaVersion !== 1 ||
+    !Array.isArray(binding.catalog.entries) ||
+    binding.governance?.schemaVersion !== 1 ||
+    !binding.governance.approvals ||
+    typeof binding.governance.approvals !== "object" ||
+    !binding.agentMappings ||
+    typeof binding.agentMappings !== "object"
+  ) {
+    throw new ToolInputError("Agentic Hub catalog, reviewer approvals or native-agent mappings are missing.");
+  }
+  return binding as HubBinding;
+}
+
+function unwrapToolDetails(value: unknown, toolName: string): Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error(toolName + " returned no structured result");
+  }
+  const result = value as Record<string, unknown>;
+  if (result.ok !== true) {
+    const error = result.error;
+    const message = error && typeof error === "object" && "message" in error
+      ? String((error as { message?: unknown }).message)
+      : toolName + " was denied by the Gateway";
+    throw new Error(message);
+  }
+  const output = result.output;
+  if (output && typeof output === "object" && !Array.isArray(output)) {
+    const details = (output as Record<string, unknown>).details;
+    if (details && typeof details === "object" && !Array.isArray(details)) {
+      return details as Record<string, unknown>;
+    }
+    return output as Record<string, unknown>;
+  }
+  throw new Error(toolName + " did not return structured tool details");
+}
+
+export function createAgenticHubTool(options: {
+  binding: unknown;
+  agentId: string;
+  sessionKey?: string;
+}): AnyAgentTool {
+  const binding = readBinding(options.binding);
+  const invokeNativeTool = async (
+    name: string,
+    args: Record<string, unknown>,
+    callOptions?: { signal?: AbortSignal },
+  ) => {
+    if (!options.sessionKey) {
+      throw new ToolInputError("Agentic Hub requires an active Gateway session.");
+    }
+    const response = await callAgentToolGatewayRequest({
+      method: "tools.invoke",
+      params: {
+        name,
+        args,
+        sessionKey: options.sessionKey,
+        agentId: options.agentId,
+      },
+      signal: callOptions?.signal,
+    });
+    return unwrapToolDetails(response, name);
+  };
+  const adapters = createOpenClawAgenticHubAdapters({ invokeNativeTool });
+  return {
+    label: "Agentic Hub",
+    name: "agentic_hub_run",
+    description:
+      "Delegate a bounded multi-specialist task to reviewer-approved imported agents. Each specialist runs as an isolated, sandbox-required native subagent through the current authorized Gateway session. Imported definitions never execute as code.",
+    parameters: AgenticHubSchema,
+    execute: async (_toolCallId, rawParams, signal) => {
+      const params = rawParams as {
+        tasks: Array<{ id: string; agentEntryId: string; objective: string; dependsOn?: string[] }>;
+        maxParallel?: number;
+        runTimeoutSeconds?: number;
+      };
+      const plan = buildAgenticHubPlan({
+        planId: randomUUID(),
+        tasks: params.tasks,
+        maxParallel: params.maxParallel,
+        runTimeoutSeconds: params.runTimeoutSeconds,
+        catalog: binding.catalog,
+        governance: binding.governance,
+        agentMappings: binding.agentMappings,
+      });
+      const execution = await executeAgenticHubPlan({ plan, ...adapters, signal });
+      return jsonResult({
+        status: execution.status,
+        planId: execution.planId,
+        results: execution.results,
+        blockedTaskIds: execution.blockedTaskIds,
+        ...(execution.deliverable ? { deliverable: execution.deliverable } : {}),
+      });
+    },
+  };
+}
