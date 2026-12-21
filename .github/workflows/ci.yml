@@ -7454,7 +7454,7 @@ jobs:
 
   commit-generated-baselines:
     name: Commit generated schema and native i18n baselines
-    needs: [preflight, checks-fast-startup-corpus, native-i18n]
+    needs: [preflight, checks-fast-core, native-i18n]
     if: >-
       always() &&
       github.event_name == 'pull_request' &&
