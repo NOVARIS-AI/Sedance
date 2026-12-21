@@ -49,7 +49,11 @@ function readDetails(result: unknown, label: string): Record<string, unknown> {
 }
 
 export function createAgenticHubTool(options: HubOptions): AnyAgentTool {
-  const dataDir = options.dataDir ?? path.join(homedir(), ".openclaw", "agentic-hub");
+  const dataDir = path.resolve(
+    options.dataDir ??
+      process.env.SEDANCE_AGENTIC_HUB_DIR?.trim() ??
+      path.join(homedir(), ".openclaw", "agentic-hub"),
+  );
   let callSequence = 0;
   const nextCallId = (name: string) => "agentic-hub-" + name + "-" + (++callSequence);
 
