@@ -22,6 +22,8 @@ test("dispatches through injected native adapters and verifies before dependent 
  assert.deepEqual(order,["spawn:Agentic Hub: one","wait:Agentic Hub: one","spawn:Agentic Hub: two","wait:Agentic Hub: two"]);
  assert.match(requests[1].task,/Verified dependency outputs/);
  assert.match(requests[1].task,/evidence from primary sources/);
+ assert.ok(requests[1].task.includes("\n\nVerified dependency outputs"));
+ assert.ok(requests[1].task.includes("### Verified result from two".replace("two", "one") + "\nevidence from primary sources"));
 });
 test("does not dispatch dependent tasks after failed verification",async()=>{
  const plan=makePlan(); let spawned=0;
