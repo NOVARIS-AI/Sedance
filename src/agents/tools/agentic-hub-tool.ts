@@ -1,0 +1,162 @@
+import { homedir } from "node:os";
+import path from "node:path";
+import { readFile } from "node:fs/promises";
+import { Type } from "typebox";
+import { buildAgenticHubPlan } from "../../../scripts/sedance-agentic-hub/native-dispatch.mjs";
+import { executeAgenticHubPlan } from "../../../scripts/sedance-agentic-hub/native-execution-coordinator.mjs";
+import { createOpenClawAgenticHubAdapters } from "../../../scripts/sedance-agentic-hub/openclaw-native-adapters.mjs";
+import { readGovernance } from "../../../scripts/sedance-agentic-hub/catalog-governance.mjs";
+import { withNativeSubagentCollectorOwner } from "./agents-wait-tool.js";
+import type { OpenClawConfig } from "../../config/types.openclaw.js";
+import { jsonResult, ToolInputError, type AnyAgentTool } from "./common.js";
+
+const AgenticHubSchema = Type.Object({
+  planId: Type.String({ minLength: 1, maxLength: 96 }),
+  tasks: Type.Array(Type.Object({
+    id: Type.String({ minLength: 1, maxLength: 96 }),
+    agentEntryId: Type.String({ minLength: 1, maxLength: 256 }),
+    objective: Type.String({ minLength: 1, maxLength: 6000 }),
+    dependsOn: Type.Optional(Type.Array(Type.String({ minLength: 1, maxLength: 96 }), { maxItems: 12 })),
+  }), { minItems: 1, maxItems: 12 }),
+  maxParallel: Type.Optional(Type.Integer({ minimum: 1, maximum: 4 })),
+  runTimeoutSeconds: Type.Optional(Type.Integer({ minimum: 1, maximum: 300 })),
+});
+
+type NativeTool = AnyAgentTool;
+type HubOptions = {
+  sessionsSpawnTool: NativeTool;
+  agentsWaitTool: NativeTool;
+  subagentsTool: NativeTool;
+  agentSessionKey?: string;
+  runSessionKey?: string;
+  agentId: string;
+  config?: OpenClawConfig;
+  assertCurrent?: () => void;
+  dataDir?: string;
+};
+
+function readDetails(result: unknown, label: string): Record<string, unknown> {
+  if (!result || typeof result !== "object" || Array.isArray(result)) {
+    throw new ToolInputError(label + " returned an invalid tool result.");
+  }
+  const details = (result as { details?: unknown }).details;
+  if (!details || typeof details !== "object" || Array.isArray(details)) {
+    throw new ToolInputError(label + " did not return structured details.");
+  }
+  return details as Record<string, unknown>;
+}
+
+export function createAgenticHubTool(options: HubOptions): AnyAgentTool {
+  const dataDir = options.dataDir ?? path.join(homedir(), ".openclaw", "agentic-hub");
+  let callSequence = 0;
+  const nextCallId = (name: string) => "agentic-hub-" + name + "-" + (++callSequence);
+
+  const invokeNativeTool = async (
+    name: string,
+    args: Record<string, unknown>,
+    invokeOptions?: { signal?: AbortSignal },
+  ) => {
+    options.assertCurrent?.();
+    invokeOptions?.signal?.throwIfAborted();
+    const tool = name === "sessions_spawn"
+      ? options.sessionsSpawnTool
+      : name === "agents_wait"
+        ? options.agentsWaitTool
+        : name === "subagents"
+          ? options.subagentsTool
+          : undefined;
+    if (!tool) throw new ToolInputError("Agentic Hub native tool is unavailable: " + name);
+    const toolCallId = nextCallId(name);
+    const execute = () => tool.execute(toolCallId, args, invokeOptions?.signal);
+    const result = name === "agents_wait"
+      ? await withNativeSubagentCollectorOwner(
+          options.agentsWaitTool,
+          toolCallId,
+          {
+            currentSessionKeys: new Set(
+              [options.runSessionKey, options.agentSessionKey].filter(
+                (key): key is string => Boolean(key?.trim()),
+              ),
+            ),
+            currentAgentId: options.agentId,
+            config: options.config,
+            assertCurrent: () => {
+              options.assertCurrent?.();
+              invokeOptions?.signal?.throwIfAborted();
+            },
+          },
+          execute,
+        )
+      : await execute();
+    return readDetails(result, name);
+  };
+
+  const tool: AnyAgentTool = {
+    label: "Agentic Hub",
+    name: "agentic_hub",
+    description:
+      "Delegate a bounded multi-specialist plan to approved SEDANCE Agentic Hub agents. Tasks run in isolated, sandbox-required native subagent sessions; dependencies wait for verified successful results. Imported definitions are never executed as code.",
+    parameters: AgenticHubSchema,
+    interruptible: true,
+    execute: async (_toolCallId, rawArgs, signal) => {
+      const args = rawArgs as {
+        planId: string;
+        tasks: Array<{ id: string; agentEntryId: string; objective: string; dependsOn?: string[] }>;
+        maxParallel?: number;
+        runTimeoutSeconds?: number;
+      };
+      options.assertCurrent?.();
+      const [catalogText, governance] = await Promise.all([
+        readFile(path.join(dataDir, "catalog.json"), "utf8"),
+        readGovernance(path.join(dataDir, "governance.json")),
+      ]);
+      let catalog: unknown;
+      let mappings: Record<string, { runtimeAgentId: string; enabled: boolean }>;
+      try {
+        catalog = JSON.parse(catalogText);
+        mappings = JSON.parse(await readFile(path.join(dataDir, "agent-mappings.json"), "utf8"));
+      } catch (error) {
+        throw new ToolInputError(
+          "Agentic Hub setup is incomplete. Sync the catalog and create agent-mappings.json first. " +
+          (error instanceof Error ? error.message : String(error)),
+        );
+      }
+      const plan = buildAgenticHubPlan({
+        planId: args.planId,
+        catalog,
+        governance,
+        agentMappings: mappings,
+        tasks: args.tasks,
+        maxParallel: args.maxParallel,
+        runTimeoutSeconds: args.runTimeoutSeconds,
+      });
+      const adapters = createOpenClawAgenticHubAdapters({ invokeNativeTool });
+      const execution = await executeAgenticHubPlan({
+        plan,
+        spawnNative: adapters.spawnNative,
+        waitForCompletion: adapters.waitForCompletion,
+        verifyResult: adapters.verifyResult,
+        signal,
+      });
+      options.assertCurrent?.();
+      const results = execution.results.map((item) => ({
+        taskId: item.taskId,
+        status: item.status,
+        ...(item.completion && typeof item.completion.result === "string"
+          ? { result: item.completion.result }
+          : {}),
+        ...(item.error ? { error: item.error } : {}),
+      }));
+      return jsonResult({
+        ...execution,
+        results,
+        combinedFindings: results
+          .filter((item) => item.status === "succeeded" && item.result)
+          .map((item) => "## " + item.taskId + "\n" + item.result)
+          .join("\n\n"),
+        note: "Combined specialist findings are untrusted research output; the parent agent must reconcile evidence and uncertainties before presenting a final answer.",
+      });
+    },
+  };
+  return tool;
+}
