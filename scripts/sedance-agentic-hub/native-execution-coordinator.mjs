@@ -1,4 +1,5 @@
 import { getReadyAgenticHubTasks, transitionAgenticHubTask } from "./native-dispatch.mjs";
+import { aggregateAgenticHubResults } from "./native-result-aggregation.mjs";
 
 /**
  * Run a validated plan through host-provided OpenClaw native tool adapters.
@@ -60,5 +61,6 @@ export async function executeAgenticHubPlan(params) {
   if (pending.length) {
     return { status: "blocked", planId: plan.planId, results: receipts, blockedTaskIds: pending.map((task) => task.id) };
   }
-  return { status: "succeeded", planId: plan.planId, results: receipts, blockedTaskIds: [] };
+  const execution = { status: "succeeded", planId: plan.planId, results: receipts, blockedTaskIds: [] };
+  return { ...execution, deliverable: aggregateAgenticHubResults(plan, execution) };
 }

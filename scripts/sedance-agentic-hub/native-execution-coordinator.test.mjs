@@ -19,6 +19,8 @@ test("dispatches through injected native adapters and verifies before dependent 
   verifyResult:async(value)=>value.sourceCount>=2,
  });
  assert.equal(result.status,"succeeded");
+ assert.equal(result.deliverable.status,"verified");
+ assert.equal(result.deliverable.specialistCount,2);
  assert.deepEqual(order,["spawn:Researcher: one","wait:Researcher: one","spawn:Researcher: two","wait:Researcher: two"]);
 });
 test("does not dispatch dependent tasks after failed verification",async()=>{
