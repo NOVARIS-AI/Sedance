@@ -354,7 +354,7 @@ export function createScreenRelayActionExecutor(
           const headers = new Headers({ "content-type": "application/octet-stream" });
           if (options.token) headers.set("authorization", `Bearer ${options.token}`);
           const inputUrl = new URL(base.toString());
-          inputUrl.pathname = `${inputUrl.pathname.replace(/\\/$/, "")}/input`;
+          inputUrl.pathname = `${inputUrl.pathname.replace(/\/$/, "")}/input`;
           inputUrl.search = "";
           const response = await fetchImpl(inputUrl, {
             method: "POST",
