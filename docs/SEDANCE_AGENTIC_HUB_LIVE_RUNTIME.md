@@ -52,7 +52,16 @@ A mapping is accepted only when the matching catalog entry is an agent and its c
 
 ## Calling the native tool
 
-The parent agent calls `agentic_hub` with a plan ID and one to twelve tasks. Each task includes a unique ID, approved `agentEntryId`, objective, and optional dependency IDs. The planner rejects unknown agents, skills, unapproved hashes, disabled mappings, invalid dependencies, cycles, excessive concurrency and out-of-range timeouts.
+The parent agent can first discover available specialists and inspect the hub:
+
+```json
+{ "action": "search", "query": "security review", "kind": "agent" }
+{ "action": "status" }
+```
+
+Search results include each catalog entry's approval state and native mapping. Imported descriptions are untrusted metadata; the parent should use the entry ID only after checking its source and review state.
+
+The parent agent calls `agentic_hub` with `action: "run"` (or omits action) and a plan ID plus one to twelve tasks. Each task includes a unique ID, approved `agentEntryId`, objective, and optional dependency IDs. The planner rejects unknown agents, skills, unapproved hashes, disabled mappings, invalid dependencies, cycles, excessive concurrency and out-of-range timeouts.
 
 Example tool arguments:
 
