@@ -85,7 +85,7 @@ on:
         default: ""
         type: string
   push:
-    branches: [main]
+    branches: [main, sedance/agentic-hub-runtime-planner]
     paths-ignore:
       - "**/*.md"
       - "docs/**"
@@ -7457,9 +7457,13 @@ jobs:
     needs: [preflight, checks-fast-core, native-i18n]
     if: >-
       always() &&
-      github.event_name == 'pull_request' &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      github.head_ref == 'sedance/agentic-hub-runtime-planner' &&
+      (
+        (github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.head_ref == 'sedance/agentic-hub-runtime-planner') ||
+        (github.event_name == 'push' &&
+          github.ref == 'refs/heads/sedance/agentic-hub-runtime-planner')
+      ) &&
       needs.preflight.result == 'success'
     permissions:
       contents: write
@@ -7469,7 +7473,7 @@ jobs:
       - name: Checkout PR head
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.head_ref }}
+          ref: ${{ github.head_ref || github.ref_name }}
           token: ${{ github.token }}
           fetch-depth: 0
       - name: Download native i18n baseline
@@ -7487,8 +7491,8 @@ jobs:
       - name: Commit generated baselines to the PR branch
         shell: bash
         env:
-          GITHUB_HEAD_REF: ${{ github.head_ref }}
-          EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GITHUB_HEAD_REF: ${{ github.head_ref || github.ref_name }}
+          EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
           if [ "$(git rev-parse HEAD)" != "$EXPECTED_HEAD_SHA" ]; then
