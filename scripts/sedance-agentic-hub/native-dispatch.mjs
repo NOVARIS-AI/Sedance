@@ -39,6 +39,9 @@ export function buildAgenticHubPlan(params) {
     if (byId.has(id)) throw new TypeError("Duplicate task id: " + id);
     const entry = params.catalog?.entries?.find((item) => item.id === task.agentEntryId);
     if (!entry || entry.kind !== "agent") throw new Error("Task " + id + " must reference an imported agent definition");
+    if (entry.trust !== "untrusted" || entry.reviewRequired !== true) {
+      throw new Error("Task " + id + " must reference a quarantined untrusted entry that requires review");
+    }
     if (!isEntryApproved(entry, params.governance)) {
       throw new Error("Agent is not approved for the current content hash: " + entry.id);
     }
