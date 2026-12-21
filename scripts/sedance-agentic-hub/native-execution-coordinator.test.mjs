@@ -12,20 +12,22 @@ const makePlan=()=>buildAgenticHubPlan({planId:"execution-test",catalog:{schemaV
 ]});
 
 test("dispatches through injected native adapters and verifies before dependent work",async()=>{
- const plan=makePlan(), order=[];
+ const plan=makePlan(), order=[], requests=[];
  const result=await executeAgenticHubPlan({plan,
-  spawnNative:async(args)=>{order.push("spawn:"+args.label);return {status:"accepted",runId:args.label};},
-  waitForCompletion:async(receipt)=>{order.push("wait:"+receipt.runId);return {answer:"evidence",sourceCount:2};},
+  spawnNative:async(args)=>{order.push("spawn:"+args.label);requests.push(args);return {status:"accepted",runId:args.label};},
+  waitForCompletion:async(receipt)=>{order.push("wait:"+receipt.runId);return {result:"evidence from primary sources",sourceCount:2};},
   verifyResult:async(value)=>value.sourceCount>=2,
  });
  assert.equal(result.status,"succeeded");
- assert.deepEqual(order,["spawn:Researcher: one","wait:Researcher: one","spawn:Researcher: two","wait:Researcher: two"]);
+ assert.deepEqual(order,["spawn:Agentic Hub: one","wait:Agentic Hub: one","spawn:Agentic Hub: two","wait:Agentic Hub: two"]);
+ assert.match(requests[1].task,/Verified dependency outputs/);
+ assert.match(requests[1].task,/evidence from primary sources/);
 });
 test("does not dispatch dependent tasks after failed verification",async()=>{
  const plan=makePlan(); let spawned=0;
  const result=await executeAgenticHubPlan({plan,
   spawnNative:async()=>{spawned++;return {status:"accepted"};},
-  waitForCompletion:async()=>({answer:"unverified"}),
+  waitForCompletion:async()=>({result:"unverified"}),
   verifyResult:async()=>false,
  });
  assert.equal(result.status,"failed");
@@ -38,7 +40,7 @@ test("requires all three host adapters",async()=>{
 test("returns blocked when dependency is pending but not runnable",async()=>{
  const plan=makePlan();
  plan.tasks[0].status="failed";
- const result=await executeAgenticHubPlan({plan,spawnNative:async()=>({status:"accepted"}),waitForCompletion:async()=>({}),verifyResult:async()=>true});
+ const result=await executeAgenticHubPlan({plan,spawnNative:async()=>({status:"accepted"}),waitForCompletion:async()=>({result:""}),verifyResult:async()=>true});
  assert.equal(result.status,"blocked");
  assert.deepEqual(result.blockedTaskIds,["two"]);
 });
@@ -48,7 +50,7 @@ test("marks aborted native work cancelled and never releases dependent tasks",as
  const controller=new AbortController();
  const result=await executeAgenticHubPlan({plan,signal:controller.signal,
   spawnNative:async()=>({status:"accepted",runId:"cancel-me"}),
-  waitForCompletion:async()=>{controller.abort(new Error("operator cancelled"));return {answer:"partial"};},
+  waitForCompletion:async()=>{controller.abort(new Error("operator cancelled"));return {result:"partial"};},
   verifyResult:async()=>true,
  });
  assert.equal(result.status,"cancelled");
