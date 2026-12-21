@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, onCleanup, Show } from "solid-js";
+import { createEffect, createSignal, onCleanup, Show } from "solid-js";
 import type { GatewayBrowserClient } from "../../api/gateway.ts";
 import { SettingsSection } from "../../components/solid/settings-ui.tsx";
 
@@ -23,9 +23,8 @@ export function LiveViewPanel(props: { client: GatewayBrowserClient | null }) {
   const [activeNodeId, setActiveNodeId] = createSignal<string | null>(null);
   const [status, setStatus] = createSignal("Waiting for a paired device to start Live View.");
 
-  createEffect(
-    createMemo(() => props.client),
-    (client) => {
+  createEffect(() => {
+      const client = props.client;
       setFrame(null);
       setObservation("");
       setActiveNodeId(null);
@@ -79,9 +78,7 @@ export function LiveViewPanel(props: { client: GatewayBrowserClient | null }) {
       onCleanup(() => {
         unsubscribe();
       });
-  
-    },
-  );
+  });
 
   return (
     <SettingsSection
