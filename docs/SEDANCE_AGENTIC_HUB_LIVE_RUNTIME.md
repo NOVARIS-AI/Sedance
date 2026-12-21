@@ -94,7 +94,7 @@ Example tool arguments:
 }
 ```
 
-Tasks without dependencies run in bounded parallel batches. Dependent tasks are released only after the earlier task has an explicit successful, non-empty native completion. Any failed, cancelled or unverifiable task blocks downstream work. The result includes labelled specialist findings; the parent agent remains responsible for reconciling evidence and uncertainty before presenting a final answer.
+Tasks without dependencies run in bounded parallel batches. Dependent tasks receive bounded excerpts of their upstream verified findings as untrusted data and are released only after every dependency has an explicit successful, non-empty native completion. Any failed, cancelled or unverifiable task blocks downstream work. The result includes labelled specialist findings; the parent agent remains responsible for reconciling evidence and uncertainty before presenting a final answer.
 
 ## Security and operational boundaries
 
