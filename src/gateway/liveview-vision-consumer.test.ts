@@ -6,7 +6,8 @@ const mocks = vi.hoisted(() => ({
   runMediaUnderstandingFile: vi.fn(),
 }));
 
-vi.mock("../media-understanding/runtime.js", () => ({
+vi.mock("../media-understanding/runtime.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../media-understanding/runtime.js")>()),
   runMediaUnderstandingFile: mocks.runMediaUnderstandingFile,
 }));
 

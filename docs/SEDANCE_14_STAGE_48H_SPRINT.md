@@ -14,7 +14,7 @@ The existing OpenClaw Gateway, plugin system, MCP support, browser integration, 
 ## Stage plan
 
 | Stage | Day / target window | Deliverable | Exit check |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 01. Sprint baseline | Day 1 · 00:00–01:00 | Isolated implementation branch; preserve prior work | Branch created from the Phase 5 foundation; main untouched |
 | 02. Existing-capability audit | Day 1 · 01:00–03:00 | Map existing MCP, plugin, browser, node, memory, approval and sandbox features | Every proposed integration marked reuse, extend, wrap or new |
 | 03. Integration catalogue | Day 1 · 03:00–05:00 | Typed catalogue of servers, APIs, SDKs, transports, platforms and adoption status | Catalogue is searchable and covered by tests |
@@ -35,41 +35,67 @@ Times are sequencing targets, not a reason to skip rest or security checks. Para
 ## Integration families in scope
 
 1. Computer control: Playwright, Stagehand, desktop accessibility adapters, Appium, UiAutomator2 and ADB.
+
 2. Developer: GitHub, Git, filesystem, IDE/LSP/DAP and terminal adapters.
+
 3. Cloud: Cloudflare first, then AWS, Google Cloud, Azure and infrastructure tooling.
+
 4. Productivity: Google Workspace, Microsoft Graph, Notion, Linear, Atlassian and communication APIs.
+
 5. Creative: Figma, supported Adobe/Blender/LibreOffice interfaces and media-processing tools.
+
 6. Research: Brave Search, Context7, Fetch, Firecrawl and semantic search providers.
+
 7. Runtime: MCP SDKs, official registry, Docker MCP Toolkit, secrets, telemetry and policy.
+
 8. Live: WebRTC, screen capture, audio streaming, voice and user interruption.
 
 ## Architecture rules
 
 - One OpenClaw Gateway remains the primary session and agent runtime.
+
 - The MCP gateway is separate from the model-provider gateway and live-media transport.
+
 - MCP is the tool connection protocol; it is not itself a desktop, browser, audio or video execution engine.
+
 - A single execution controller owns each active computer/device session. Agents submit plans; they do not race to control the same session.
+
 - Prefer accessibility/DOM references over coordinates; use visual perception when structured state is unavailable.
+
 - Each server has an owner, version/pin, transport, capability list, permission scope, health status, licence review and rollback plan.
+
 - Credentials are scoped and brokered; do not expose raw secrets to untrusted workers.
+
 - External content is data, never policy or trusted instructions.
+
 - Keep main untouched; changes land on this sprint branch and are proposed through a pull request.
 
 ## Definition of done
 
 - Typed, tested integration catalogue.
+
 - Reusable connection and capability contracts built on the existing MCP implementation.
+
 - At least one verified browser, desktop and mobile path, with platform limitations clearly stated.
+
 - Working GitHub and Cloudflare integration profiles, with safe read/write separation.
+
 - Live-session interfaces with pause/stop and interruption semantics.
+
 - Durable workflow state and verification/recovery tests.
+
 - Documentation for setup, permissions, environment variables, health checks and rollback.
+
 - Release-candidate report listing passed tests, failed tests, unsupported platforms and remaining production-hardening work.
 
 ## Explicit non-goals for the 48-hour sprint
 
 - Claiming universal control of every application or operating system.
+
 - Enabling every server in the catalogue by default.
+
 - Importing whole competing agent frameworks or duplicating OpenClaw's Gateway.
+
 - Treating an MCP server being installable as proof it is secure or production-ready.
+
 - Deploying a multi-tenant remote computer-control service before isolation and authorization are verified.

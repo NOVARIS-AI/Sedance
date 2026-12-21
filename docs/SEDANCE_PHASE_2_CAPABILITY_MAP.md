@@ -20,17 +20,23 @@ The recursive Git tree endpoint returned truncated=true, so the returned tree is
 The inspected tree and manifests confirm:
 
 - Model/provider extensions: LiteLLM, OpenRouter, Cloudflare AI Gateway, Hugging Face, OpenAI, Anthropic, Google, Groq, Cerebras, DeepSeek, Mistral, NVIDIA, Ollama, vLLM, and others.
+
 - Browser/computer use: browser and cua-computer extensions, plus browser MCP contracts.
+
 - MCP: mcp-relay, mcp-events, Hugging Face's optional Hub MCP server declaration, and platform MCP client/server support.
+
 - Memory/knowledge: memory-core, memory-lancedb, memory-wiki, plus memory host SDK and context packages.
+
 - Operations: OpenTelemetry and Prometheus diagnostics exporters, Vault SecretRef integration, and scheduler/automation support.
+
 - Mobile: Android and iOS companion/node apps, including Android device capability handlers.
+
 - Execution: Docker/Podman, SSH and OpenShell sandbox backend documentation, plus Crabbox-related components.
 
 ## 2. Capability matrix — what SEDANCE already has
 
 | Capability | Existing implementation | Status / decision |
-|---|---|---|
+| --- | --- | --- |
 | Central agent runtime | OpenClaw Gateway, agent core, sessions, routing | Keep as the only core runtime |
 | Model provider routing | Large provider extension catalogue; LiteLLM and OpenRouter | Already present; validate key ownership and routing UX |
 | Cloudflare model gateway | cloudflare-ai-gateway extension | Already present; configure only with user-supplied credentials |
@@ -95,7 +101,7 @@ Decision: implement safe defaults and deployment profiles before adding more inf
 These are candidates for later proof-of-fit review, not approved dependencies.
 
 | Candidate | Potential value | Current decision | Reconsider only if |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Composio | Managed third-party app connector catalogue | Evaluate later | MCP coverage and connector UX are insufficient |
 | Activepieces | Visual workflow automation and integrations | Evaluate later | Native scheduler/MCP Events cannot cover a defined workflow |
 | Browser Use / Stagehand | Specialized browser-agent abstractions | Defer | Built-in browser fails a documented browser-task benchmark |
@@ -109,22 +115,22 @@ Before adoption, record: canonical repository, maintainer activity, exact licenc
 ## 5. Recommended SEDANCE architecture
 
     SEDANCE clients: Android / iOS / Web / Desktop
-                         |
+|  |
                          v
                    SEDANCE Gateway
           identity / pairing / session routing
           approval and policy checks / key routing
                  plugin and MCP registry
-                         |
+|  |
              +-----------+------------+
-             |           |            |
+|  |  |
              v           v            v
           Providers    Tools/MCP     Memory
           LiteLLM      Browser       Memory Core
           OpenRouter   MCP servers   LanceDB optional
           Hugging Face Integrations  Wiki optional
           Cloudflare   CUA gated
-             |
+|  |
              v
        Isolated execution services
        Docker / SSH / OpenShell / approved workers
@@ -139,17 +145,25 @@ The Gateway owns identity, policy, routing, approvals, and capability discovery.
 ### P0 — Before adding external software
 
 1. Establish SEDANCE product identity and configuration without breaking upstream attribution.
+
 2. Build a provider/key registry recording provider, key owner, allowed models, status, limits, and routing eligibility. Never expose secret values in UI or logs.
+
 3. Establish a secure default execution profile: least privilege, sandboxed tool execution where supported, explicit approvals for sensitive actions, and no public Gateway exposure by default.
+
 4. Define one default memory owner and account/session isolation.
+
 5. Verify mobile companion builds and remote Gateway connection path.
 
 ### P1 — First useful integrations
 
 1. Curated MCP connector catalogue with publisher, licence, requested scopes, and trust status.
+
 2. Provider health checks and deterministic fallback rules across already-supported providers.
+
 3. Browser task acceptance tests for read-only research and user-approved actions.
+
 4. Memory recall/forget/export tests across separate user/agent scopes.
+
 5. Observability dashboards with privacy-conscious redaction.
 
 ### P2 — Gap-driven external adoption
@@ -159,12 +173,19 @@ Only after P0/P1 tests show a real shortfall, pilot one external project at a ti
 ## 7. Acceptance criteria for Phase 2
 
 - [x] Inventory core capabilities and existing extension families.
+
 - [x] Identify overlapping candidate software and avoid duplicate runtimes.
+
 - [x] Define integration boundaries and native-plugin trust risks.
+
 - [x] Establish a prioritized gap-driven adoption backlog.
+
 - [ ] Complete full tree pagination / directory inventory; recursive tree endpoint returned a truncated result.
+
 - [ ] Run plugin inventory/doctor commands in a real checkout.
+
 - [ ] Run provider, MCP, browser, memory, Android, and sandbox acceptance tests.
+
 - [ ] Confirm current release licences and dependency health for any external candidate before adoption.
 
 ## 8. Phase 3 recommendation

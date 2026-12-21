@@ -63,6 +63,7 @@ import {
 } from "./tool-construction-preparation.js";
 import { listsFixedToolSet } from "./tool-search-config.js";
 import { createAgentsListTool } from "./tools/agents-list-tool.js";
+import { createAgenticHubCatalogTool, createAgenticHubTool } from "./tools/agentic-hub-tool.js";
 import { createAskUserTool } from "./tools/ask-user-tool.js";
 import { createChannelQuestionPromptDelivery } from "./tools/channel-question-prompt-delivery.js";
 import type { AnyAgentTool } from "./tools/common.js";
@@ -657,6 +658,16 @@ function* createOpenClawToolsSteps(
       agentSessionKey: options?.agentSessionKey,
       requesterAgentIdOverride: sessionAgentId,
     }),
+    ...(!embedded
+      ? [
+          createAgenticHubCatalogTool({ binding: options?.toolBindings?.agentic_hub }),
+          createAgenticHubTool({
+            binding: options?.toolBindings?.agentic_hub,
+            agentId: sessionAgentId,
+            sessionKey: options?.runSessionKey ?? options?.agentSessionKey,
+          }),
+        ]
+      : []),
     ...[createGetGoalTool, createCreateGoalTool, createUpdateGoalTool].map((createTool) =>
       createTool({ ...options, sessionAgentId }),
     ),

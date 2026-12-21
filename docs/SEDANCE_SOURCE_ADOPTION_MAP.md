@@ -11,7 +11,7 @@ SEDANCE keeps its existing OpenClaw Gateway and companion architecture as the ho
 ## Existing SEDANCE capabilities found in source
 
 | Capability | Existing implementation | Current boundary / gap |
-|---|---|---|
+| --- | --- | --- |
 | Android companion | `apps/android`, Gateway pairing, node runtime, device handlers | Companion is present; it is not automatically a universal phone-control agent. |
 | Android UI control | `apps/android/app/src/thirdParty/java/ai/openclaw/app/accessibility/`, `MobileUiHandler.kt`, `OpenClawAccessibilityService.kt`, `AccessibilityActionExecutor.kt`, `AccessibilitySnapshotter.kt` | Full accessibility-backed observe/act implementation exists in the `thirdParty` flavor. The `play` flavor deliberately supplies an unavailable stub. OpenPhoneUse's MIT-licensed Set-of-Mark geometry/drawing component is now adapted into consented Live View frames, labelling actionable nodes as `n0`, `n1`, etc. Preserve explicit user enablement and distribution-policy review. |
 | Mobile protocol | Generated `OpenClawMobileUiCommand` protocol; `InvokeDispatcher` gates the capability on the feature flag and live service connection | Already provides the bridge from Gateway invokes to the Android companion. Test the actual third-party APK on target devices. |
@@ -31,7 +31,7 @@ The entries below are candidates from the research shortlist, not claims that th
 ### Android phone control
 
 | Repository | Intended review |
-|---|---|
+| --- | --- |
 | [Mika](https://github.com/wangzan101/mika) | Compare companion lifecycle, task loop, pairing, scheduling and device interaction with SEDANCE's existing Android node. README licence was identified as Apache-2.0 in the initial review; re-check the exact commit and notices before reuse. |
 | [OpenPhoneUse](https://github.com/joungminsung/OpenPhoneUse) | Compare accessibility-tree actions, confirmation flow and no-PC operation. README licence was identified as MIT in the initial review; re-check before reuse. |
 | [DroidClaw](https://github.com/unitedbyai/droidclaw) | Compare task planning, recovery and UI-action verification. |
@@ -49,7 +49,7 @@ The entries below are candidates from the research shortlist, not claims that th
 ### Desktop and computer use
 
 | Repository | Intended review |
-|---|---|
+| --- | --- |
 | [DeskDive](https://github.com/lymvista/DeskDive) | Compare Skydive-style desktop control and screen interaction. |
 | [AutoCua](https://github.com/ComputerUseAgent/AutoCua) | Compare cross-device computer-use orchestration. |
 | [Agent S](https://github.com/simular-ai/Agent-S) | Compare GUI planning and action verification. |
@@ -64,7 +64,7 @@ The entries below are candidates from the research shortlist, not claims that th
 ### Browser automation
 
 | Repository | Intended review |
-|---|---|
+| --- | --- |
 | [Browser Use](https://github.com/browser-use/browser-use) | Compare persistent browser-agent sessions and task success. |
 | [Stagehand](https://github.com/browserbase/stagehand) | Compare structured browser actions and extraction. |
 | [Skyvern](https://github.com/Skyvern-AI/skyvern) | Compare visual browser workflows; review AGPL obligations before any code reuse. |
@@ -79,7 +79,7 @@ The entries below are candidates from the research shortlist, not claims that th
 ### Agent runtime and orchestration
 
 | Repository | Intended review |
-|---|---|
+| --- | --- |
 | [Hermes Agent](https://github.com/NousResearch/hermes-agent) | Skill learning, session recall and subagent governance patterns. |
 | [NanoClaw](https://github.com/qwibitai/nanoclaw) | Execution-driver, worker isolation and credential-broker patterns. |
 | [ZeroClaw](https://github.com/zeroclaw-labs/zeroclaw) | Durable run lifecycle, approval and audit patterns. |
@@ -94,7 +94,7 @@ The entries below are candidates from the research shortlist, not claims that th
 ### Memory and knowledge
 
 | Repository | Intended review |
-|---|---|
+| --- | --- |
 | [Mem0](https://github.com/mem0ai/mem0) | Memory extraction and scoped recall evaluation. |
 | [Letta](https://github.com/letta-ai/letta) | Inspectable persistent agent-state model. |
 | [Graphiti](https://github.com/getzep/graphiti) | Temporal knowledge-graph retrieval. |
@@ -107,7 +107,7 @@ The entries below are candidates from the research shortlist, not claims that th
 ### Voice and speech
 
 | Repository | Intended review |
-|---|---|
+| --- | --- |
 | [Pipecat](https://github.com/pipecat-ai/pipecat) | Realtime voice pipeline and provider interoperability. |
 | [LiveKit Agents](https://github.com/livekit/agents) | Realtime audio transport and agent orchestration. |
 | [Vocode](https://github.com/vocodedev/vocode-python) | Voice-agent architecture. |
@@ -118,7 +118,7 @@ The entries below are candidates from the research shortlist, not claims that th
 ### Workflow and integrations
 
 | Repository | Intended review |
-|---|---|
+| --- | --- |
 | [LangGraph](https://github.com/langchain-ai/langgraph) | Stateful workflow and human-in-the-loop patterns. |
 | [Temporal](https://github.com/temporalio/temporal) | Durable execution semantics. |
 | [n8n](https://github.com/n8n-io/n8n) | Optional visual workflow product; do not assume its fair-code licence permits embedding. |
@@ -132,7 +132,7 @@ The entries below are candidates from the research shortlist, not claims that th
 ### Visual understanding and OCR
 
 | Repository | Intended review |
-|---|---|
+| --- | --- |
 | [OmniParser](https://github.com/microsoft/OmniParser) | Screen element detection and grounding. |
 | [UI-TARS](https://github.com/bytedance/UI-TARS) | GUI-agent visual reasoning. |
 | [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) | OCR engine and multilingual extraction. |
@@ -144,11 +144,17 @@ The entries below are candidates from the research shortlist, not claims that th
 For each candidate selected for actual code reuse:
 
 1. Pin the upstream repository URL and full commit SHA.
+
 2. Fetch and retain the exact licence and required notices for the pinned commit.
+
 3. Inventory copied files and transitive dependencies; check whether generated code or model weights have separate terms.
+
 4. Prefer a narrow adapter or isolated package over copying an entire competing runtime.
+
 5. Keep secrets out of worker environments; use opaque credential references and existing SEDANCE admission/approval paths.
+
 6. Add tests for normal behavior, denied permissions, stale UI snapshots, cancellation, reconnection, timeouts and failure recovery as applicable.
+
 7. Run the affected build and tests; record the exact commands and results. A source commit is not proof that an APK or runtime works on a real device.
 
 ## Immediate phone-control path
@@ -158,7 +164,11 @@ The existing accessibility implementation is under the Android `thirdParty` sour
 ## Status
 
 - Repository and branch structure inspected.
+
 - Existing Android mobile-UI implementation located; it is not a missing feature in the third-party source set.
+
 - External candidates mapped for source-level review.
+
 - No external repository has been vendored by this document.
+
 - No build or device test is claimed by this document.

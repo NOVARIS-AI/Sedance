@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "description": "Pinned upstream computer-use bridges for SEDANCE. Source is cloned for inspection/build only; no upstream scripts or installers are executed by the sync script.",
+  "bridges": [
+    {
+      "id": "screenmcp",
+      "repository": "https://github.com/shimondoodkin/screenmcp.git",
+      "commit": "db7e8903c0018dc79ea8a0b1f151f8eccc9bf641",
+      "license": "MIT",
+      "role": "cross-platform device transport and MCP tools",
+      "platforms": {
+        "android": "stable",
+        "windows": "stable",
+        "linux": "beta",
+        "macos": "beta"
+      }
+    },
+    {
+      "id": "openSkydive",
+      "repository": "https://github.com/ThinkFlowLab/openSkydive.git",
+      "commit": "7a3bb1bad0d3da11ac48da3ba6bfbf9b1c9b2dbb",
+      "license": "Apache-2.0",
+      "role": "desktop overlay and supervised computer-use MCP",
+      "platforms": {
+        "macos": "stable",
+        "windows": "supported",
+        "linux": "x11"
+      }
+    }
+  ]
+}

@@ -49,6 +49,40 @@ import {
   withLegacyWorkshopActivity,
 } from "../../src/state/openclaw-state-schema-runtime.js";
 import { OPENCLAW_STATE_SCHEMA_SQL } from "../../src/state/openclaw-state-schema.js";
+import { readFileSync } from "node:fs";
+
+type HistoricalSqliteCatalogHistory = {
+  state: Record<string, string>;
+  agent: Record<string, string>;
+};
+
+type HistoricalSqliteCatalogSnapshots = {
+  schemaVersion: 1;
+  state: Record<string, string>;
+  agent: Record<string, string>;
+};
+
+const HISTORICAL_SQLITE_CATALOG_HISTORY = JSON.parse(
+  readFileSync(new URL("./sqlite-schema-catalog-history.json", import.meta.url), "utf8"),
+) as HistoricalSqliteCatalogHistory;
+
+const HISTORICAL_SQLITE_CATALOG_SNAPSHOTS = JSON.parse(
+  readFileSync(new URL("../../src/state/sqlite-schema-history.json", import.meta.url), "utf8"),
+) as HistoricalSqliteCatalogSnapshots;
+
+function addHistoricalSqliteCatalogInputs(
+  store: "state" | "agent",
+  add: (id: string, store: "state" | "agent", sql: string) => void,
+) {
+  const fingerprints = [...new Set(Object.values(HISTORICAL_SQLITE_CATALOG_HISTORY[store]))].sort();
+  for (const fingerprint of fingerprints) {
+    const sql = HISTORICAL_SQLITE_CATALOG_SNAPSHOTS[store][fingerprint];
+    if (!sql) {
+      throw new Error(`Missing preserved ${store} SQLite catalog snapshot for fingerprint ${fingerprint}`);
+    }
+    add(`${store}-historical-${fingerprint}`, store, sql);
+  }
+}
 
 export type SqliteSchemaInput = {
   id: string;
@@ -63,6 +97,7 @@ export function listSqliteSchemaInputs(): SqliteSchemaInput[] {
     inputs.push({ id, store, sql });
   };
   add("state", "state", OPENCLAW_STATE_SCHEMA_SQL);
+  addHistoricalSqliteCatalogInputs("state", add);
   for (const version of [42, 41, 40, 39, 38, 37, 36, 35, 31, 27, 26]) {
     add(`state-before-v${version}`, "state", getOpenClawStatePredecessorSchema(version - 1));
   }
@@ -70,6 +105,24 @@ export function listSqliteSchemaInputs(): SqliteSchemaInput[] {
     getOpenClawStatePredecessorSchema(42),
   );
   add("state-before-subagent-maintenance-protected", "state", beforeSubagentMaintenanceProtected);
+  // Preserve the pre-maintenance-column schemas that older updater generations
+  // may still have loaded when replacing SQLite catalog assets.
+  const beforeSessionInboxWithMaintenanceProtected = withLegacySessionInbox(
+    getOpenClawStatePredecessorSchema(42),
+  );
+  add(
+    "state-before-session-inbox-with-maintenance-protected",
+    "state",
+    beforeSessionInboxWithMaintenanceProtected,
+  );
+  const beforeWorkshopActivityWithMaintenanceProtected = withLegacyWorkshopActivity(
+    beforeSessionInboxWithMaintenanceProtected,
+  );
+  add(
+    "state-before-workshop-activity-with-maintenance-protected",
+    "state",
+    beforeWorkshopActivityWithMaintenanceProtected,
+  );
   const beforeSessionInbox = withLegacySessionInbox(beforeSubagentMaintenanceProtected);
   add("state-before-session-inbox", "state", beforeSessionInbox);
   const beforeWorkshopActivity = withLegacyWorkshopActivity(beforeSessionInbox);
@@ -81,6 +134,7 @@ export function listSqliteSchemaInputs(): SqliteSchemaInput[] {
   const beforeBootstrap = withLegacyWorkspaceBootstrapDeferred(beforeProvisionSource);
   add("state-before-bootstrap-deferred", "state", beforeBootstrap);
   add("agent", "agent", OPENCLAW_AGENT_SCHEMA_SQL);
+  addHistoricalSqliteCatalogInputs("agent", add);
   add("agent-before-cold-cleanup-marks", "agent", AGENT_SCHEMA_BEFORE_COLD_CLEANUP_MARKS);
   add(
     "agent-before-optional-references-index",
@@ -170,6 +224,8 @@ export function listSqliteSchemaInputs(): SqliteSchemaInput[] {
       );
       for (const [era, schema] of [
         ["before-subagent-maintenance-protected", beforeSubagentMaintenanceProtected],
+        ["before-session-inbox-with-maintenance-protected", beforeSessionInboxWithMaintenanceProtected],
+        ["before-workshop-activity-with-maintenance-protected", beforeWorkshopActivityWithMaintenanceProtected],
         ["before-session-inbox", beforeSessionInbox],
         ["before-workshop-activity", beforeWorkshopActivity],
         ["before-v42", beforeWorkerLoss],
