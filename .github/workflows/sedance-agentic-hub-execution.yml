@@ -4,6 +4,8 @@ on:
     branches: [main, sedance/14-stage-ecosystem-sprint, sedance/agentic-hub-integration, sedance/agentic-hub-runtime-planner]
     paths:
       - "scripts/sedance-agentic-hub/**"
+      - "src/agents/tools/agentic-hub-tool.ts"
+      - "src/agents/openclaw-tools.ts"
       - ".github/workflows/sedance-agentic-hub-execution.yml"
   push:
     branches: [sedance/agentic-hub-live-runtime]
