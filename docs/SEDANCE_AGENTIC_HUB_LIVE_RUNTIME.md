@@ -8,7 +8,7 @@ The native `agentic_hub` tool is registered in `src/agents/openclaw-tools.ts` al
 - Run the source importer once:
   `node scripts/sedance-agentic-hub/sync-sources.mjs`
 - The importer writes `~/.openclaw/agentic-hub/catalog.json`.
-- The live tool reads `catalog.json`, `governance.json`, and `agent-mappings.json` from `~/.openclaw/agentic-hub/`. Override the directory for administration commands with `SEDANCE_AGENTIC_HUB_DIR`; runtime uses the default directory unless a host-specific data directory is supplied.
+- The live tool reads `catalog.json`, `governance.json`, and `agent-mappings.json` from `~/.openclaw/agentic-hub/`. Override the directory for both the administration CLI and live runtime with `SEDANCE_AGENTIC_HUB_DIR`.
 
 ## Review and native agent mapping
 
