@@ -1,0 +1,33 @@
+name: SEDANCE Device Bridge Integration
+
+on:
+  pull_request:
+    paths:
+      - "scripts/sedance-device-bridges/**"
+      - "docs/SEDANCE_SKYDIVE_DEVICE_BRIDGES.md"
+      - ".github/workflows/sedance-device-bridges.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "scripts/sedance-device-bridges/**"
+      - "docs/SEDANCE_SKYDIVE_DEVICE_BRIDGES.md"
+      - ".github/workflows/sedance-device-bridges.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check clone script syntax
+        run: node --check scripts/sedance-device-bridges/clone-upstreams.mjs
+      - name: Test pinned upstream lock and clone planning
+        run: node --test scripts/sedance-device-bridges/clone-upstreams.test.mjs
+      - name: Validate lockfile JSON
+        run: node -e "JSON.parse(require('node:fs').readFileSync('scripts/sedance-device-bridges/device-bridges.lock.json', 'utf8'))"
