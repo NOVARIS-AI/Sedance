@@ -15,7 +15,7 @@ test("dispatches through injected native adapters and verifies before dependent 
  const plan=makePlan(), order=[];
  const result=await executeAgenticHubPlan({plan,
   spawnNative:async(args)=>{order.push("spawn:"+args.label);return {status:"accepted",runId:args.label};},
-  waitForCompletion:async(receipt)=>{order.push("wait:"+receipt.runId);return {answer:"evidence",sourceCount:2};},
+  waitForCompletion:async(receipt)=>{order.push("wait:"+receipt.runId);return {result:"Collected evidence with two sources.",sourceCount:2};},
   verifyResult:async(value)=>value.sourceCount>=2,
  });
  assert.equal(result.status,"succeeded");
@@ -27,7 +27,7 @@ test("does not dispatch dependent tasks after failed verification",async()=>{
  const plan=makePlan(); let spawned=0;
  const result=await executeAgenticHubPlan({plan,
   spawnNative:async()=>{spawned++;return {status:"accepted"};},
-  waitForCompletion:async()=>({answer:"unverified"}),
+  waitForCompletion:async()=>({result:"Unverified result"}),
   verifyResult:async()=>false,
  });
  assert.equal(result.status,"failed");
