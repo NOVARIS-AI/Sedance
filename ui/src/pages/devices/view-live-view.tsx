@@ -25,7 +25,8 @@ export function LiveViewPanel(props: { client: GatewayBrowserClient | null }) {
 
   createEffect(
     createMemo(() => props.client),
-    (client) => {\n      setFrame(null);
+    (client) => {
+      setFrame(null);
       setObservation("");
       setActiveNodeId(null);
       if (!client) {
@@ -78,7 +79,9 @@ export function LiveViewPanel(props: { client: GatewayBrowserClient | null }) {
       onCleanup(() => {
         unsubscribe();
       });
-  \n    },\n  );
+  
+    },
+  );
 
   return (
     <SettingsSection
