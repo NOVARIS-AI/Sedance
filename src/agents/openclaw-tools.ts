@@ -20,7 +20,10 @@ import {
   resolveAgentWorkspaceDir,
   resolveSessionAgentIds,
 } from "./agent-scope.js";
-import { gateAgentToolExecution } from "./agent-tool-availability.js";
+import {
+  gateAgentToolExecution,
+  isAgentToolExecutionAvailable,
+} from "./agent-tool-availability.js";
 import { ensureAuthProfileStoreWithoutExternalProfiles } from "./auth-profiles/store-runtime.js";
 import { readGitHubPublicationConfiguration } from "./github-tool-identity-config.js";
 import {
@@ -62,6 +65,7 @@ import {
   type ToolConstructionPreparationOptions,
 } from "./tool-construction-preparation.js";
 import { listsFixedToolSet } from "./tool-search-config.js";
+import { createAgenticHubTool } from "./tools/agentic-hub-tool.js";
 import { createAgentsListTool } from "./tools/agents-list-tool.js";
 import { createAskUserTool } from "./tools/ask-user-tool.js";
 import { createChannelQuestionPromptDelivery } from "./tools/channel-question-prompt-delivery.js";
@@ -785,11 +789,45 @@ function* createOpenClawToolsSteps(
     options?.recordToolPrepStage?.("openclaw-tools:plugin-tools");
   }
 
-  return finalizeOpenClawTools({
+  const finalizedTools = finalizeOpenClawTools({
     tools,
     options,
     config: resolvedConfig,
     hookAgentId: options?.requesterAgentIdOverride ?? sessionAgentId,
     gatewayCallerAccountId,
   });
+  const sessionsSpawnTool = finalizedTools.find((tool) => tool.name === "sessions_spawn");
+  const agentsWaitTool = finalizedTools.find((tool) => tool.name === "agents_wait");
+  const subagentsTool = finalizedTools.find((tool) => tool.name === "subagents");
+  if (
+    !embedded &&
+    sessionsSpawnTool &&
+    agentsWaitTool &&
+    subagentsTool &&
+    isAgentToolExecutionAvailable(sessionsSpawnTool) &&
+    isAgentToolExecutionAvailable(agentsWaitTool) &&
+    isAgentToolExecutionAvailable(subagentsTool)
+  ) {
+    const agenticHubTool = createAgenticHubTool({
+      sessionsSpawnTool,
+      agentsWaitTool,
+      subagentsTool,
+      agentSessionKey: options?.agentSessionKey,
+      runSessionKey: options?.runSessionKey,
+      agentId: sessionAgentId,
+      config: sessionConfig,
+      assertCurrent: options?.assertInvocationCurrent,
+    });
+    const [finalizedHubTool] = finalizeOpenClawTools({
+      tools: [agenticHubTool],
+      options,
+      config: resolvedConfig,
+      hookAgentId: options?.requesterAgentIdOverride ?? sessionAgentId,
+      gatewayCallerAccountId,
+    });
+    if (finalizedHubTool) {
+      return [...finalizedTools, finalizedHubTool];
+    }
+  }
+  return finalizedTools;
 }

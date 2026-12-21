@@ -58,3 +58,18 @@ test("requests native subagent cancellation when the wait is aborted",async()=>{
  assert.equal(calls[2].name,"subagents");
  assert.deepEqual(calls[2].args,{action:"cancel",runId:"cancel-run"});
 });
+
+test("cancels an accepted child when the signal aborts before collection begins",async()=>{
+ const calls=[];
+ const controller=new AbortController();
+ const adapters=createOpenClawAgenticHubAdapters({invokeNativeTool:async(name,args)=>{
+  calls.push({name,args});
+  if(name==="sessions_spawn") return {status:"accepted",runId:"pre-abort-run"};
+  return {status:"ok"};
+ }});
+ const receipt=await adapters.spawnNative({task:"Work",label:"Work",agentId:"worker",runTimeoutSeconds:30});
+ controller.abort(new Error("stopped before wait"));
+ await assert.rejects(()=>adapters.waitForCompletion(receipt,{signal:controller.signal}),/stopped before wait/);
+ assert.equal(calls[1].name,"subagents");
+ assert.deepEqual(calls[1].args,{action:"cancel",runId:"pre-abort-run"});
+});

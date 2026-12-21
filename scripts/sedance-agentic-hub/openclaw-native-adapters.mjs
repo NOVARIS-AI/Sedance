@@ -40,7 +40,10 @@ export function createOpenClawAgenticHubAdapters({ invokeNativeTool }) {
     },
 
     async waitForCompletion(receipt, { signal } = {}) {
-      if (signal?.aborted) throw signal.reason ?? new Error("Agentic Hub cancelled");
+      if (signal?.aborted) {
+        await invokeNativeTool("subagents", { action: "cancel", runId: receipt.runId });
+        throw signal.reason ?? new Error("Agentic Hub cancelled");
+      }
       let details;
       try {
         details = record(await invokeNativeTool("agents_wait", {
