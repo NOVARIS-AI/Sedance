@@ -1,6 +1,6 @@
+import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
-import { readFile } from "node:fs/promises";
 import { Type } from "typebox";
 import { buildAgenticHubPlan } from "../../../scripts/sedance-agentic-hub/native-dispatch.mjs";
 import { executeAgenticHubPlan } from "../../../scripts/sedance-agentic-hub/native-execution-coordinator.mjs";
@@ -16,7 +16,9 @@ const AgenticHubSchema = Type.Object({
     id: Type.String({ minLength: 1, maxLength: 96 }),
     agentEntryId: Type.String({ minLength: 1, maxLength: 256 }),
     objective: Type.String({ minLength: 1, maxLength: 6000 }),
-    dependsOn: Type.Optional(Type.Array(Type.String({ minLength: 1, maxLength: 96 }), { maxItems: 12 })),
+    dependsOn: Type.Optional(
+      Type.Array(Type.String({ minLength: 1, maxLength: 96 }), { maxItems: 12 }),
+    ),
   }), { minItems: 1, maxItems: 12 }),
   maxParallel: Type.Optional(Type.Integer({ minimum: 1, maximum: 4 })),
   runTimeoutSeconds: Type.Optional(Type.Integer({ minimum: 1, maximum: 300 })),
