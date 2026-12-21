@@ -50,8 +50,8 @@ function readDetails(result: unknown, label: string): Record<string, unknown> {
 
 export function createAgenticHubTool(options: HubOptions): AnyAgentTool {
   const dataDir = path.resolve(
-    options.dataDir ??
-      process.env.SEDANCE_AGENTIC_HUB_DIR?.trim() ??
+    options.dataDir?.trim() ||
+      process.env.SEDANCE_AGENTIC_HUB_DIR?.trim() ||
       path.join(homedir(), ".openclaw", "agentic-hub"),
   );
   let callSequence = 0;
