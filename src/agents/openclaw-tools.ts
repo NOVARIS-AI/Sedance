@@ -62,9 +62,9 @@ import {
   type ToolConstructionPreparationOptions,
 } from "./tool-construction-preparation.js";
 import { listsFixedToolSet } from "./tool-search-config.js";
+import { createAgenticHubTool } from "./tools/agentic-hub-tool.js";
 import { createAgentsListTool } from "./tools/agents-list-tool.js";
 import { createAskUserTool } from "./tools/ask-user-tool.js";
-import { createAgenticHubTool } from "./tools/agentic-hub-tool.js";
 import { createChannelQuestionPromptDelivery } from "./tools/channel-question-prompt-delivery.js";
 import type { AnyAgentTool } from "./tools/common.js";
 import { createAndroidUiStepTool } from "./tools/android-ui-step-tool.js";
