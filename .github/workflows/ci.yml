@@ -7488,8 +7488,13 @@ jobs:
         shell: bash
         env:
           GITHUB_HEAD_REF: ${{ github.head_ref }}
+          EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
+          if [ "$(git rev-parse HEAD)" != "$EXPECTED_HEAD_SHA" ]; then
+            echo "PR head advanced while CI ran; refusing to commit stale generated artifacts."
+            exit 0
+          fi
           if [ -f .artifacts/native-i18n/native-source.json ]; then
             install -D .artifacts/native-i18n/native-source.json apps/.i18n/native-source.json
           fi
