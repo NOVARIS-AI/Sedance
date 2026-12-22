@@ -51,10 +51,12 @@ function readDetails(result: unknown, label: string): Record<string, unknown> {
   if (!result || typeof result !== "object" || Array.isArray(result)) {
     throw new ToolInputError(label + " returned an invalid tool result.");
   }
+  // SAFETY: Native tool output is validated as a non-array object before reading details.
   const details = (result as { details?: unknown }).details;
   if (!details || typeof details !== "object" || Array.isArray(details)) {
     throw new ToolInputError(label + " did not return structured details.");
   }
+  // SAFETY: The details value is validated as a non-array object above.
   return details as Record<string, unknown>;
 }
 
@@ -119,6 +121,7 @@ export function createAgenticHubLiveTool(options: HubOptions): AnyAgentTool {
     parameters: AgenticHubSchema,
     interruptible: true,
     execute: async (_toolCallId, rawArgs, signal) => {
+      // SAFETY: The registered TypeBox schema validates rawArgs before execute runs.
       const args = rawArgs as {
         action?: "search" | "status" | "run";
         query?: string;
@@ -171,6 +174,7 @@ export function createAgenticHubLiveTool(options: HubOptions): AnyAgentTool {
         });
       }
       if (action === "status") {
+        // SAFETY: catalog is parsed from the local JSON catalog and entries are consumed as records.
         const entries = (catalog as { entries?: Array<Record<string, unknown>> }).entries ?? [];
         return jsonResult({
           action,
