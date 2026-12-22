@@ -36,7 +36,7 @@ test("creates isolated sandbox-required native subagent requests and respects DA
  assert.equal(ready[0].spawn.sandbox,"require");
  assert.equal(ready[0].spawn.context,"isolated");
  assert.equal(ready[0].spawn.agentId,"frontend-specialist");
- assert.match(ready[0].spawn.task,/Objective \\(user task data\\)/);
+ assert.match(ready[0].spawn.task,/Objective \(user task data\)/);
  assert.doesNotMatch(ready[0].spawn.task,/Build accessible interfaces/);
  assert.equal(ready[0].spawn.label,"Agentic Hub: research");
  transitionAgenticHubTask(plan,"research","started");
