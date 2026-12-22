@@ -8,6 +8,22 @@ export type AgenticHubExecutionResult = {
     error?: string;
   }>;
   blockedTaskIds: string[];
+  deliverable?: {
+    schemaVersion: 1;
+    planId: string;
+    status: "verified";
+    specialistCount: number;
+    specialists: Array<{
+      taskId: string;
+      agentName: string;
+      runtimeAgentId?: string;
+      runId?: string;
+      sessionKey?: string;
+      result: string;
+    }>;
+    combinedResult: string;
+    synthesisPolicy: "source-preserving-no-invented-consensus";
+  };
 };
 export function executeAgenticHubPlan(params: {
   plan: unknown;
