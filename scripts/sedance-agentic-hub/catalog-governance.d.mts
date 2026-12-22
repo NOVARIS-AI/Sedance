@@ -15,6 +15,8 @@ export type AgenticHubCatalogEntry = {
   name: string;
   description: string;
   source: string;
+  sourcePath?: string;
+  slug?: string;
   contentSha256: string;
   trust: "untrusted";
   reviewRequired: true;
