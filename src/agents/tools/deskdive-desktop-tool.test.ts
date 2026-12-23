@@ -140,3 +140,38 @@ it("exposes explicit stop and closes its MCP process at run cleanup", async () =
   await cleanup?.("test-complete");
   expect(client.close).toHaveBeenCalledOnce();
 });
+
+it("sends DeskDive Stop when the parent action signal is cancelled", async () => {
+  const calls: Array<{ name: string; arguments: Record<string, unknown> }> = [];
+  let finishAction: ((value: { content: Array<{ type: string; text: string }> }) => void) | undefined;
+  const client: DeskDiveMcpClient = {
+    listTools: vi.fn(async () => ({
+      tools: ["desktop_observe", "desktop_act", "session_status", "session_stop"].map((name) => ({ name })),
+    })),
+    callTool: vi.fn(async (input) => {
+      calls.push(input);
+      if (input.name === "desktop_observe") {
+        return { content: [{ type: "text", text: JSON.stringify({ envelope: { session_id: "s", generation_id: 1, seq: 1, command_id: "c", scene_revision: 1 } }) }] };
+      }
+      if (input.name === "desktop_act") {
+        return await new Promise<{ content: Array<{ type: string; text: string }> }>((resolve) => {
+          finishAction = resolve;
+        });
+      }
+      return { content: [{ type: "text", text: "{}" }] };
+    }),
+    close: vi.fn(async () => undefined),
+  };
+  const tool = createDeskDiveDesktopTool({ createClient: async () => client });
+  await tool.execute("observe", { action: "observe" });
+  const controller = new AbortController();
+  const pending = tool.execute("act", {
+    action: "act",
+    command: { click: { target: { point: { x: 0.3, y: 0.4 } }, button: "left", count: 1 } },
+  }, controller.signal);
+  await Promise.resolve();
+  controller.abort(new Error("parent cancelled"));
+  await expect(pending).rejects.toThrow(/parent cancelled/);
+  expect(calls.some((call) => call.name === "session_stop")).toBe(true);
+  finishAction?.({ content: [{ type: "text", text: '{"status":"executed"}' }] });
+});
