@@ -186,3 +186,51 @@ it("blocks text injection because the DeskDive observation cannot verify the foc
   })).rejects.toThrow(/exactly one supported/);
   expect(calls.filter((call) => call.name === "desktop_act")).toHaveLength(0);
 });
+
+it("invalidates the previous action envelope when a fresh observation fails", async () => {
+  const calls: Array<{ name: string; arguments: Record<string, unknown> }> = [];
+  let failObserve = false;
+  const client: DeskDiveMcpClient = {
+    listTools: vi.fn(async () => ({
+      tools: ["desktop_observe", "desktop_act", "session_status", "session_stop"].map((name) => ({ name })),
+    })),
+    callTool: vi.fn(async (input) => {
+      calls.push(input);
+      if (input.name === "desktop_observe") {
+        if (failObserve) return { isError: true, content: [{ type: "text", text: "capture failed" }] };
+        return { content: [{ type: "text", text: JSON.stringify({ envelope: { session_id: "s", generation_id: 1, seq: 1, command_id: "c", scene_revision: 1 } }) }] };
+      }
+      return { content: [{ type: "text", text: "{}" }] };
+    }),
+    close: vi.fn(async () => undefined),
+  };
+  const tool = createDeskDiveDesktopTool({ createClient: async () => client });
+  await tool.execute("observe-first", { action: "observe" });
+  failObserve = true;
+  await tool.execute("observe-fails", { action: "observe" });
+  await expect(tool.execute("act-stale", {
+    action: "act",
+    command: { click: { target: { point: { x: 0.5, y: 0.5 } }, button: "left", count: 1 } },
+  })).rejects.toThrow(/Observe the desktop immediately/);
+  expect(calls.filter((call) => call.name === "desktop_act")).toHaveLength(0);
+});
+
+it("closes a client whose MCP tool discovery fails and permits a later retry", async () => {
+  const failedClient: DeskDiveMcpClient = {
+    listTools: vi.fn(async () => { throw new Error("MCP handshake failed"); }),
+    callTool: vi.fn(async () => ({ content: [] })),
+    close: vi.fn(async () => undefined),
+  };
+  const working = fixture();
+  let attempts = 0;
+  const tool = createDeskDiveDesktopTool({
+    createClient: async () => {
+      attempts += 1;
+      return attempts === 1 ? failedClient : working.client;
+    },
+  });
+  await expect(tool.execute("status-fails", { action: "status" })).rejects.toThrow(/MCP handshake failed/);
+  expect(failedClient.close).toHaveBeenCalledOnce();
+  await tool.execute("status-retry", { action: "status" });
+  expect(attempts).toBe(2);
+});
