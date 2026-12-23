@@ -187,10 +187,30 @@ export function createDeskDiveDesktopTool(options: DeskDiveOptions = {}): AnyAge
       signal?.throwIfAborted();
       const observedEnvelope = latestEnvelope;
       latestEnvelope = undefined;
-      const result = await client.callTool({
+      const actionPromise = client.callTool({
         name: "desktop_act",
         arguments: { envelope: observedEnvelope, action: command },
       });
+      let result: DeskDiveResult;
+      if (!signal) {
+        result = await actionPromise;
+      } else {
+        let onAbort: (() => void) | undefined;
+        const aborted = new Promise<never>((_resolve, reject) => {
+          onAbort = () => {
+            // DeskDive's stdio server accepts session_stop while an action is pending.
+            void client.callTool({ name: "session_stop", arguments: {} }).catch(() => undefined);
+            reject(signal.reason ?? new Error("DeskDive action cancelled."));
+          };
+          signal.addEventListener("abort", onAbort, { once: true });
+          if (signal.aborted) onAbort();
+        });
+        try {
+          result = await Promise.race([actionPromise, aborted]);
+        } finally {
+          if (onAbort) signal.removeEventListener("abort", onAbort);
+        }
+      }
       const output = asAgentResult(result);
       const status = output.details && typeof output.details === "object"
         ? (output.details as Record<string, unknown>).status
