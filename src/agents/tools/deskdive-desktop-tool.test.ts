@@ -117,7 +117,7 @@ it("requires a fresh observation and rejects multiple or unsupported action keys
     action: "act",
     command: {
       click: { target: { point: { x: 0.2, y: 0.3 } }, button: "left", count: 1 },
-      text: "unexpected",
+      key: { chord: ["CTRL", "S"] },
     },
   })).rejects.toThrow(/exactly one supported/);
   expect(calls.filter((call) => call.name === "desktop_act")).toHaveLength(0);
@@ -135,7 +135,7 @@ it("exposes explicit stop and closes its MCP process at run cleanup", async () =
   expect(calls.at(-1)).toEqual({ name: "session_stop", arguments: {} });
   await expect(tool.execute("act-after-stop", {
     action: "act",
-    command: { text: "unsafe stale action" },
+    command: { click: { target: { point: { x: 0.1, y: 0.1 } }, button: "left", count: 1 } },
   })).rejects.toThrow(/Observe the desktop/);
   await cleanup?.("test-complete");
   expect(client.close).toHaveBeenCalledOnce();
@@ -174,4 +174,15 @@ it("sends DeskDive Stop when the parent action signal is cancelled", async () =>
   await expect(pending).rejects.toThrow(/parent cancelled/);
   expect(calls.some((call) => call.name === "session_stop")).toBe(true);
   finishAction?.({ content: [{ type: "text", text: '{"status":"executed"}' }] });
+});
+
+it("blocks text injection because the DeskDive observation cannot verify the focused field", async () => {
+  const { client, calls } = fixture();
+  const tool = createDeskDiveDesktopTool({ createClient: async () => client });
+  await tool.execute("observe", { action: "observe" });
+  await expect(tool.execute("type", {
+    action: "act",
+    command: { text: "sample text" },
+  })).rejects.toThrow(/exactly one supported/);
+  expect(calls.filter((call) => call.name === "desktop_act")).toHaveLength(0);
 });
