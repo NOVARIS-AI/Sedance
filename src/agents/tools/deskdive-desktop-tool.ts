@@ -9,7 +9,7 @@ type DeskDiveResult = {
   content?: unknown[];
   structuredContent?: unknown;
 };
-type DeskDiveClient = {
+export type DeskDiveMcpClient = {
   listTools(): Promise<{ tools: Array<{ name: string }> }>;
   callTool(input: { name: string; arguments: Record<string, unknown> }): Promise<DeskDiveResult>;
   close(): Promise<void>;
@@ -17,7 +17,7 @@ type DeskDiveClient = {
 type DeskDiveOptions = {
   command?: string;
   args?: string[];
-  createClient?: () => Promise<DeskDiveClient>;
+  createClient?: () => Promise<DeskDiveMcpClient>;
   registerRunCleanup?: (cleanup: (reason: string) => Promise<void>) => void;
 };
 
@@ -40,7 +40,7 @@ const input = Type.Union([
   }),
 ]);
 
-function defaultCreateClient(command: string, args: string[]): () => Promise<DeskDiveClient> {
+function defaultCreateClient(command: string, args: string[]): () => Promise<DeskDiveMcpClient> {
   return async () => {
     const client = new Client({ name: "sedance-deskdive", version: "1.0.0" });
     const transport = new StdioClientTransport({ command, args });
@@ -98,7 +98,7 @@ export function createDeskDiveDesktopTool(options: DeskDiveOptions = {}): AnyAge
   const command = options.command?.trim() || process.env.SEDANCE_DESKDIVE_BIN?.trim() || "deskdive";
   const args = options.args ?? ["mcp"];
   const createClient = options.createClient ?? defaultCreateClient(command, args);
-  let clientPromise: Promise<DeskDiveClient> | undefined;
+  let clientPromise: Promise<DeskDiveMcpClient> | undefined;
   let latestEnvelope: Record<string, unknown> | undefined;
   let closed = false;
 
