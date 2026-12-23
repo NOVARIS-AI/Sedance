@@ -109,3 +109,22 @@ Tasks without dependencies run in bounded parallel batches. Dependent tasks rece
 ## Validation
 
 The execution workflow checks planner, coordinator, adapter and governance tests and syntax-checks the administration CLI. Full repository CI, CodeQL and OpenGrep remain release gates; passing the focused Agentic Hub workflow alone is not permission to merge the stacked PR chain.
+
+
+## Optional DeskDive desktop engine
+
+SEDANCE can expose the pinned DeskDive MCP host as a separate `deskdive_desktop` tool. This is opt-in and does not replace the existing CUA Driver tool:
+
+- Install DeskDive v0.4.1 from its official release for the host OS, verify the downloaded archive against the release `SHA256SUMS`, and run `deskdive doctor --json`.
+- Ask the desktop owner before installing software or granting Screen Recording / Accessibility permissions. Do not run an unverified remote install script.
+- Set `SEDANCE_DESKDIVE_BIN` to the installed DeskDive executable path in the SEDANCE host environment, then restart the host. The tool is registered only when this variable is configured.
+- The tool supports observe, status, stop and one grounded action per fresh observation. It never sends a remote confirmation field or attempts to approve a DeskDive review.
+- DeskDive's own local confirmation, physical-input takeover, and Stop/Escape controls remain authoritative. A result of `reviewing` or `planned` is not reported as completed.
+
+Pinned upstream: [DeskDive](https://github.com/lymvista/DeskDive), revision `e80f97468190952895000d6d43c1236844648c64`, MIT OR Apache-2.0.
+
+## Android engine boundary
+
+The pinned [OpenDive](https://github.com/hiteshkumarnehra800-stack/opendive) project is a standalone Android AccessibilityService app, not a documented authenticated remote-control MCP server. SEDANCE therefore does not import its APK or expose its AccessibilityService over the network. SEDANCE continues to use its native paired-device bridge and `android_ui_step`, which takes a fresh accessibility snapshot and requires an explicit approval for each individual action. Any future OpenDive-derived Android adapter must be reviewed for cleartext networking, authenticated pairing, per-action consent, permission scope and an immediate user-controlled Stop before it can be enabled.
+
+Pinned upstream: OpenDive revision `d9455bc23dc7c438ee49c9483a49a73aef63d6ae`, MIT.
