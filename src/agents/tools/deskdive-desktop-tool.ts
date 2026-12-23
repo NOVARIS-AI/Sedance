@@ -185,9 +185,11 @@ export function createDeskDiveDesktopTool(options: DeskDiveOptions = {}): AnyAge
         throw new ToolInputError("Observe the desktop immediately before acting; no current DeskDive observation is available.");
       }
       signal?.throwIfAborted();
+      const observedEnvelope = latestEnvelope;
+      latestEnvelope = undefined;
       const result = await client.callTool({
         name: "desktop_act",
-        arguments: { envelope: latestEnvelope, action: command },
+        arguments: { envelope: observedEnvelope, action: command },
       });
       const output = asAgentResult(result);
       const status = output.details && typeof output.details === "object"
