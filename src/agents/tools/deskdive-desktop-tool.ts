@@ -2,7 +2,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { Type } from "typebox";
 import type { AgentToolResult } from "../runtime/index.js";
-import { jsonResult, ToolInputError, type AnyAgentTool } from "./common.js";
+import { ToolInputError, type AnyAgentTool } from "./common.js";
 
 type DeskDiveResult = {
   isError?: boolean;
