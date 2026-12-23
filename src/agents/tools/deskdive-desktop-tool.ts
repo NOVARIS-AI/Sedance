@@ -104,17 +104,26 @@ export function createDeskDiveDesktopTool(options: DeskDiveOptions = {}): AnyAge
 
   const getClient = async () => {
     if (closed) throw new ToolInputError("SEDANCE DeskDive session is closed.");
-    clientPromise ??= (async () => {
-      const client = await createClient();
-      const listed = new Set((await client.listTools()).tools.map((tool) => tool.name));
-      const required = ["desktop_observe", "desktop_act", "session_status", "session_stop"];
-      const missing = required.filter((name) => !listed.has(name));
-      if (missing.length > 0) {
-        await client.close().catch(() => undefined);
-        throw new ToolInputError("DeskDive MCP is missing required tools: " + missing.join(", "));
-      }
-      return client;
-    })();
+    if (!clientPromise) {
+      clientPromise = (async () => {
+        const client = await createClient();
+        try {
+          const listed = new Set((await client.listTools()).tools.map((tool) => tool.name));
+          const required = ["desktop_observe", "desktop_act", "session_status", "session_stop"];
+          const missing = required.filter((name) => !listed.has(name));
+          if (missing.length > 0) {
+            throw new ToolInputError("DeskDive MCP is missing required tools: " + missing.join(", "));
+          }
+          return client;
+        } catch (error) {
+          await client.close().catch(() => undefined);
+          throw error;
+        }
+      })().catch((error) => {
+        clientPromise = undefined;
+        throw error;
+      });
+    }
     return clientPromise;
   };
 
@@ -153,11 +162,13 @@ export function createDeskDiveDesktopTool(options: DeskDiveOptions = {}): AnyAge
         return asAgentResult(result);
       }
       if (args.action === "stop") {
-        const result = await client.callTool({ name: "session_stop", arguments: {} });
         latestEnvelope = undefined;
+        const result = await client.callTool({ name: "session_stop", arguments: {} });
         return asAgentResult(result);
       }
       if (args.action === "observe") {
+        // A failed or malformed refresh must never leave an older action envelope usable.
+        latestEnvelope = undefined;
         const observeArgs: Record<string, unknown> = {};
         if (args.monitorId) observeArgs.monitor_id = args.monitorId;
         if (args.maxSize) observeArgs.max_size = args.maxSize;
