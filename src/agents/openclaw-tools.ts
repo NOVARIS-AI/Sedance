@@ -72,6 +72,7 @@ import { createAndroidUiStepTool } from "./tools/android-ui-step-tool.js";
 import { createComputerGoalTool } from "./tools/computer-goal-tool.js";
 import { createComputerTool } from "./tools/computer-tool.js";
 import { createCuaDesktopTool } from "./tools/cua-desktop-tool.js";
+import { createDeskDiveDesktopTool } from "./tools/deskdive-desktop-tool.js";
 import { createHostedConversationTools } from "./tools/conversation-tools.js";
 import { createCronTool } from "./tools/cron-tool.js";
 import { createDashboardTool } from "./tools/dashboard-tool.js";
@@ -529,6 +530,7 @@ function* createOpenClawToolsSteps(
           ...(mobileUiTool ? [mobileUiTool] : []),
           ...(androidUiStepTool ? [androidUiStepTool] : []),
           createCuaDesktopTool({ registerRunCleanup: options?.registerRunCleanup, askUserTool: androidAskUserTool }),
+          ...(process.env.SEDANCE_DESKDIVE_BIN?.trim() ? [createDeskDiveDesktopTool({ command: process.env.SEDANCE_DESKDIVE_BIN, registerRunCleanup: options?.registerRunCleanup })] : []),
           ...(options?.modelHasVision === false || options?.computerTransport === null
             ? [null]
             : (() => {
