@@ -26,17 +26,23 @@ export function LiveViewPanel(props: { client: GatewayBrowserClient | null }) {
   createEffect(
     createMemo(() => props.client),
     (client) => {
-    setFrame(null);
-    setObservation("");
-    setActiveNodeId(null);
+      // Defer reactive writes until after the effect's owned scope has completed.
+      queueMicrotask(() => {
+        setFrame(null);
+        setObservation("");
+        setActiveNodeId(null);
+        setStatus(
+          client
+            ? "Connected. Waiting for a paired device to start Live View."
+            : "Connect to the SEDANCE Gateway to receive Live View.",
+        );
+      });
 
-    if (!client) {
-      setStatus("Connect to the SEDANCE Gateway to receive Live View.");
-      return;
-    }
+      if (!client || typeof client.addEventListener !== "function") {
+        return;
+      }
 
-    setStatus("Connected. Waiting for a paired device to start Live View.");
-    const unsubscribe = client.addEventListener((event) => {
+      const unsubscribe = client.addEventListener((event) => {
       if (event.event === "node.liveview.preview.frame") {
         // SAFETY: Event payload is checked field-by-field before frame data is used.
         const payload = event.payload as LiveViewPayload;
@@ -105,9 +111,9 @@ export function LiveViewPanel(props: { client: GatewayBrowserClient | null }) {
           setStatus("Live View stopped on the device.");
         }
       }
-    });
+      });
 
-    onCleanup(unsubscribe);
+      onCleanup(unsubscribe);
     },
   );
 
