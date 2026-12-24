@@ -20,7 +20,7 @@ import {
   resolveAgentWorkspaceDir,
   resolveSessionAgentIds,
 } from "./agent-scope.js";
-import { gateAgentToolExecution } from "./agent-tool-availability.js";
+import { gateAgentToolExecution, isAgentToolExecutionAvailable } from "./agent-tool-availability.js";
 import { ensureAuthProfileStoreWithoutExternalProfiles } from "./auth-profiles/store-runtime.js";
 import { readGitHubPublicationConfiguration } from "./github-tool-identity-config.js";
 import {
@@ -63,7 +63,8 @@ import {
 } from "./tool-construction-preparation.js";
 import { listsFixedToolSet } from "./tool-search-config.js";
 import { createAgentsListTool } from "./tools/agents-list-tool.js";
-import { createAgenticHubCatalogTool, createAgenticHubTool } from "./tools/agentic-hub-tool.js";
+import { createAgenticHubCatalogTool } from "./tools/agentic-hub-tool.js";
+import { createAgenticHubLiveTool } from "./tools/agentic-hub-live-tool.js";
 import { createAskUserTool } from "./tools/ask-user-tool.js";
 import { createChannelQuestionPromptDelivery } from "./tools/channel-question-prompt-delivery.js";
 import type { AnyAgentTool } from "./tools/common.js";
@@ -71,6 +72,7 @@ import { createAndroidUiStepTool } from "./tools/android-ui-step-tool.js";
 import { createComputerGoalTool } from "./tools/computer-goal-tool.js";
 import { createComputerTool } from "./tools/computer-tool.js";
 import { createCuaDesktopTool } from "./tools/cua-desktop-tool.js";
+import { createDeskDiveDesktopTool } from "./tools/deskdive-desktop-tool.js";
 import { createHostedConversationTools } from "./tools/conversation-tools.js";
 import { createCronTool } from "./tools/cron-tool.js";
 import { createDashboardTool } from "./tools/dashboard-tool.js";
@@ -528,6 +530,7 @@ function* createOpenClawToolsSteps(
           ...(mobileUiTool ? [mobileUiTool] : []),
           ...(androidUiStepTool ? [androidUiStepTool] : []),
           createCuaDesktopTool({ registerRunCleanup: options?.registerRunCleanup, askUserTool: androidAskUserTool }),
+          ...(process.env.SEDANCE_DESKDIVE_BIN?.trim() ? [createDeskDiveDesktopTool({ command: process.env.SEDANCE_DESKDIVE_BIN, registerRunCleanup: options?.registerRunCleanup })] : []),
           ...(options?.modelHasVision === false || options?.computerTransport === null
             ? [null]
             : (() => {
@@ -661,11 +664,7 @@ function* createOpenClawToolsSteps(
     ...(!embedded
       ? [
           createAgenticHubCatalogTool({ binding: options?.toolBindings?.agentic_hub }),
-          createAgenticHubTool({
-            binding: options?.toolBindings?.agentic_hub,
-            agentId: sessionAgentId,
-            sessionKey: options?.runSessionKey ?? options?.agentSessionKey,
-          }),
+
         ]
       : []),
     ...[createGetGoalTool, createCreateGoalTool, createUpdateGoalTool].map((createTool) =>
@@ -796,11 +795,43 @@ function* createOpenClawToolsSteps(
     options?.recordToolPrepStage?.("openclaw-tools:plugin-tools");
   }
 
-  return finalizeOpenClawTools({
+  const finalizedTools = finalizeOpenClawTools({
     tools,
     options,
     config: resolvedConfig,
     hookAgentId: options?.requesterAgentIdOverride ?? sessionAgentId,
     gatewayCallerAccountId,
   });
+  const sessionsSpawnTool = finalizedTools.find((tool) => tool.name === "sessions_spawn");
+  const agentsWaitTool = finalizedTools.find((tool) => tool.name === "agents_wait");
+  const subagentsTool = finalizedTools.find((tool) => tool.name === "subagents");
+  if (
+    !embedded &&
+    sessionsSpawnTool &&
+    agentsWaitTool &&
+    subagentsTool &&
+    isAgentToolExecutionAvailable(sessionsSpawnTool) &&
+    isAgentToolExecutionAvailable(agentsWaitTool) &&
+    isAgentToolExecutionAvailable(subagentsTool)
+  ) {
+    const agenticHubTool = createAgenticHubLiveTool({
+      sessionsSpawnTool,
+      agentsWaitTool,
+      subagentsTool,
+      agentSessionKey: options?.agentSessionKey,
+      runSessionKey: options?.runSessionKey,
+      agentId: sessionAgentId,
+      config: sessionConfig,
+      assertCurrent: options?.assertInvocationCurrent,
+    });
+    const [finalizedHubTool] = finalizeOpenClawTools({
+      tools: [agenticHubTool],
+      options,
+      config: resolvedConfig,
+      hookAgentId: options?.requesterAgentIdOverride ?? sessionAgentId,
+      gatewayCallerAccountId,
+    });
+    if (finalizedHubTool) return [...finalizedTools, finalizedHubTool];
+  }
+  return finalizedTools;
 }

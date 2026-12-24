@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { callAgentToolGatewayRequest } from "./in-process-gateway.js";
 import { jsonResult, ToolInputError } from "./common.js";
 import type { AnyAgentTool } from "./common.js";
+import type { AgenticHubCatalogEntry, AgenticHubGovernance } from "../../../scripts/sedance-agentic-hub/catalog-governance.mjs";
 
 // The .mjs modules are the same policy-checked planner/coordinator used by the
 // Agentic Hub scripts and CI tests.
@@ -19,8 +20,8 @@ import { executeAgenticHubPlan } from "../../../scripts/sedance-agentic-hub/nati
 import { createOpenClawAgenticHubAdapters } from "../../../scripts/sedance-agentic-hub/openclaw-native-adapters.mjs";
 
 type HubBinding = {
-  catalog: { schemaVersion: number; entries: Array<Record<string, unknown>> };
-  governance: { schemaVersion: number; approvals: Record<string, unknown> };
+  catalog: { schemaVersion: 1; entries: Array<Record<string, unknown>> };
+  governance: AgenticHubGovernance;
   agentMappings: Record<string, { runtimeAgentId: string; enabled: boolean }>;
 };
 
@@ -183,10 +184,10 @@ export function createAgenticHubCatalogTool(options: { binding?: unknown }): Any
         limit?: number;
       };
       const binding = await readAgenticHubBinding(options.binding);
-      const matches = searchCatalog(binding.catalog, params.query ?? "", {
+      const matches: AgenticHubCatalogEntry[] = searchCatalog(binding.catalog, params.query ?? "", {
         ...(params.kind ? { kind: params.kind } : {}),
         ...(params.source ? { source: params.source } : {}),
-      }) as HubCatalogEntry[];
+      });
       const limit = params.limit ?? 20;
       const entries = matches.slice(0, limit).map((entry) => {
         const approved = isEntryApproved(entry, binding.governance);
