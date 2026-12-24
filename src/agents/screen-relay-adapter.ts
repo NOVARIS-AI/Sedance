@@ -164,7 +164,7 @@ export function createScreenRelayRealtimeSource(
     if (options.token) protocols.push(`bearer.${options.token}`);
 
     const factory = options.webSocketFactory ??
-      ((url: string, offered: string[]) => new WebSocket(url, offered) as unknown as RelaySocket);
+      ((url: string, offered: string[]) => new WebSocket(url, offered) as RelaySocket);
     const active = factory(streamUrl.toString(), protocols);
     socket = active;
     active.binaryType = "arraybuffer";
