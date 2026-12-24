@@ -54,7 +54,8 @@ function defaultCreateClient(command: string, args: string[]): () => Promise<Des
         const result = await client.callTool({ name, arguments: args });
         return {
           isError: typeof result.isError === "boolean" ? result.isError : undefined,
-          content: result.content,
+          // MCP SDK result payloads are untrusted at this boundary; only expose array content.
+          content: Array.isArray(result.content) ? result.content : [],
           ...(result.structuredContent === undefined ? {} : { structuredContent: result.structuredContent }),
         };
       },
@@ -65,12 +66,16 @@ function defaultCreateClient(command: string, args: string[]): () => Promise<Des
 
 function parseTextContent(result: DeskDiveResult): Record<string, unknown> | undefined {
   for (const item of result.content ?? []) {
-    if (!item || typeof item !== "object" || (item as { type?: unknown }).type !== "text") continue;
-    const raw = (item as { text?: unknown }).text;
+    if (!item || typeof item !== "object") continue;
+    // SAFETY: MCP content entries are parsed as untrusted records before reading fields.
+    const contentItem = item as { type?: unknown; text?: unknown };
+    if (contentItem.type !== "text") continue;
+    const raw = contentItem.text;
     if (typeof raw !== "string") continue;
     try {
       const value: unknown = JSON.parse(raw);
       if (value && typeof value === "object" && !Array.isArray(value)) {
+        // SAFETY: the object check above excludes null and arrays; keys remain unknown-valued.
         return value as Record<string, unknown>;
       }
     } catch {
@@ -83,9 +88,11 @@ function parseTextContent(result: DeskDiveResult): Record<string, unknown> | und
 function asAgentResult(result: DeskDiveResult): AgentToolResult<unknown> {
   const content = Array.isArray(result.content) ? result.content : [];
   return {
+    // SAFETY: content is normalised to an array before crossing the agent result boundary.
     content: content as AgentToolResult<unknown>["content"],
     details: {
       ...(result.structuredContent && typeof result.structuredContent === "object"
+        // SAFETY: only object-valued structured content is spread into details.
         ? result.structuredContent as Record<string, unknown>
         : {}),
       ...(parseTextContent(result) ?? {}),
@@ -148,6 +155,7 @@ export function createDeskDiveDesktopTool(options: DeskDiveOptions = {}): AnyAge
     parameters: input,
     execute: async (_toolCallId, rawArgs, signal) => {
       signal?.throwIfAborted();
+      // SAFETY: the tool framework validates rawArgs against the TypeBox schema above.
       const args = rawArgs as {
         action: "observe" | "status" | "stop" | "act";
         monitorId?: string;
@@ -180,6 +188,7 @@ export function createDeskDiveDesktopTool(options: DeskDiveOptions = {}): AnyAge
           latestEnvelope = undefined;
           throw new ToolInputError("DeskDive observation did not include a valid action envelope. No action can be sent.");
         }
+        // SAFETY: envelope was checked as a non-null, non-array object immediately above.
         latestEnvelope = envelope as Record<string, unknown>;
         return asAgentResult(result);
       }
@@ -224,6 +233,7 @@ export function createDeskDiveDesktopTool(options: DeskDiveOptions = {}): AnyAge
       }
       const output = asAgentResult(result);
       const status = output.details && typeof output.details === "object"
+        // SAFETY: details is narrowed to an object before reading the status field.
         ? (output.details as Record<string, unknown>).status
         : undefined;
       if (status === "executed" || status === "verified" || status === "applied_unverified") {
