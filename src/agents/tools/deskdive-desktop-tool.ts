@@ -53,7 +53,7 @@ function defaultCreateClient(command: string, args: string[]): () => Promise<Des
       callTool: async ({ name, arguments: args }) => {
         const result = await client.callTool({ name, arguments: args });
         return {
-          isError: result.isError,
+          isError: typeof result.isError === "boolean" ? result.isError : undefined,
           content: result.content,
           ...(result.structuredContent === undefined ? {} : { structuredContent: result.structuredContent }),
         };
