@@ -110,7 +110,6 @@ Tasks without dependencies run in bounded parallel batches. Dependent tasks rece
 
 The execution workflow checks planner, coordinator, adapter and governance tests and syntax-checks the administration CLI. Full repository CI, CodeQL and OpenGrep remain release gates; passing the focused Agentic Hub workflow alone is not permission to merge the stacked PR chain.
 
-
 ## Optional DeskDive desktop engine
 
 SEDANCE can expose the pinned DeskDive MCP host as a separate `deskdive_desktop` tool. This is opt-in and does not replace the existing CUA Driver tool:
