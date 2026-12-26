@@ -119,7 +119,7 @@ export function ScreenRelayLiveView() {
     }
   };
 
-  const disconnect = (message = "Disconnected from Screen Relay.") => {
+  const disconnect = (message = "Disconnected from Screen Relay.", updateUi = true) => {
     const current = socket;
     socket = undefined;
     if (current && current.readyState < WebSocket.CLOSING) {
@@ -127,13 +127,15 @@ export function ScreenRelayLiveView() {
     }
     closeDecoder();
     if (canvas) canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
-    setFrames(0);
-    setDimensions("");
-    setControlsEnabled(false);
-    setAgentCursor(null);
-    setActionStatus("Desktop control is off.");
-    setConnected(false);
-    setStatus(message);
+    if (updateUi) {
+      setFrames(0);
+      setDimensions("");
+      setControlsEnabled(false);
+      setAgentCursor(null);
+      setActionStatus("Desktop control is off.");
+      setConnected(false);
+      setStatus(message);
+    }
   };
 
   const connect = (event: SubmitEvent) => {
@@ -397,8 +399,9 @@ export function ScreenRelayLiveView() {
   };
 
   onCleanup(() => {
-    disconnect("Viewer closed.");
-    setToken("");
+    // Disposal must release host resources without writing to reactive signals.
+    // The socket reference is cleared before close, so its close handler is inert.
+    disconnect("Viewer closed.", false);
   });
 
   return (
