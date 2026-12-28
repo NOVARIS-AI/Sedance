@@ -88,6 +88,16 @@ async function archiveModel(urlValue: unknown, fetcher: typeof fetch, signal?: A
   const saved=await saveMediaBuffer(bytes,"model/gltf-binary","sedance-arial-models",MAX_MODEL_BYTES,"sedance-model.glb");
   return {url,path:saved.path};
 }
+async function uploadTripoImage(input:{buffer:Buffer;mimeType:string;fileName?:string},key:string,fetcher:typeof fetch,signal?:AbortSignal):Promise<string>{
+  if(!["image/png","image/jpeg","image/webp"].includes(input.mimeType)) throw new Error("Arial references must be PNG, JPEG or WebP images.");
+  if(input.buffer.byteLength===0||input.buffer.byteLength>20*1024*1024) throw new Error("Each reference image must be between 1 byte and 20 MB.");
+  const form=new FormData();
+  form.append("file",new Blob([new Uint8Array(input.buffer)],{type:input.mimeType}),input.fileName||"arial-reference.png");
+  const response=await fetcher(API+"/files",{method:"POST",headers:{Authorization:"Bearer "+key},body:form,signal});
+  const data=await envelope<{file_token?:string}>(response);
+  if(!data.file_token) throw new Error("Tripo did not return an image upload token.");
+  return data.file_token;
+}
 function readKey(options:{apiKey?:string}) {
   const key=options.apiKey??process.env.TRIPO_API_KEY;
   if(!key?.trim()) throw new Error("Arial's Tripo provider is not configured. Set TRIPO_API_KEY on the Sedance server.");
@@ -104,11 +114,17 @@ export async function generateTripoTextModel(options:{
   const asset=await archiveModel(task.output?.model_url,fetcher,options.signal);
   return {provider:"tripo",taskId,modelUrl:asset.url,assetPath:asset.path};
 }
+export type TripoImageInput={buffer:Buffer;mimeType:string;fileName?:string};
+async function resolveTripoImageSource(options:{url?:string;image?:TripoImageInput},key:string,fetcher:typeof fetch,signal?:AbortSignal):Promise<string>{
+  if(options.image) return uploadTripoImage(options.image,key,fetcher,signal);
+  if(options.url) return safeHttpsUrl(options.url,"Reference image");
+  throw new Error("Provide a reference image.");
+}
 export async function generateTripoImageModel(options:{
-  imageUrl:string;prompt?:string;apiKey?:string;model?:string;signal?:AbortSignal;fetchImpl?:typeof fetch;timeoutMs?:number;
+  imageUrl?:string;image?:TripoImageInput;prompt?:string;apiKey?:string;model?:string;signal?:AbortSignal;fetchImpl?:typeof fetch;timeoutMs?:number;
 }):Promise<TripoModelResult>{
-  const input=safeHttpsUrl(options.imageUrl,"Reference image");
   const key=readKey(options),fetcher=options.fetchImpl??fetch;
+  const input=await resolveTripoImageSource({url:options.imageUrl,image:options.image},key,fetcher,options.signal);
   const taskId=await createTask("/generation/image-to-model",{
     input,model:options.model??process.env.TRIPO_MODEL??DEFAULT_MODEL,texture:true,pbr:true,
     ...(options.prompt?.trim()?{prompt:options.prompt.trim().slice(0,2000)}:{})
@@ -118,12 +134,19 @@ export async function generateTripoImageModel(options:{
   return {provider:"tripo",taskId,modelUrl:asset.url,assetPath:asset.path};
 }
 export async function generateTripoMultiviewModel(options:{
-  views:Partial<Record<"front"|"left"|"back"|"right",string>>;prompt?:string;apiKey?:string;model?:string;signal?:AbortSignal;fetchImpl?:typeof fetch;timeoutMs?:number;
+  views:Partial<Record<"front"|"left"|"back"|"right",string|TripoImageInput>>;prompt?:string;apiKey?:string;model?:string;signal?:AbortSignal;fetchImpl?:typeof fetch;timeoutMs?:number;
 }):Promise<TripoModelResult>{
-  const entries=Object.entries(options.views).filter((entry):entry is ["front"|"left"|"back"|"right",string]=>Boolean(entry[1]));
+  const entries=Object.entries(options.views).filter((entry)=>Boolean(entry[1]));
   if(!options.views.front||entries.length<2||entries.length>4) throw new Error("Multi-view generation requires a front image and at least one additional view (up to four).");
-  const inputs=entries.map(([view,url])=>({[view]:safeHttpsUrl(url,"Reference "+view+" image")}));
   const key=readKey(options),fetcher=options.fetchImpl??fetch;
+  const inputs=[];
+  for(const [view,source] of entries){
+    if(!source) continue;
+    const resolved=typeof source==="string"
+      ? safeHttpsUrl(source,"Reference "+view+" image")
+      : await uploadTripoImage(source,key,fetcher,options.signal);
+    inputs.push({[view]:resolved});
+  }
   const taskId=await createTask("/generation/multiview-to-model",{
     inputs,model:options.model??process.env.TRIPO_MODEL??DEFAULT_MODEL,texture:true,pbr:true,
     ...(options.prompt?.trim()?{prompt:options.prompt.trim().slice(0,2000)}:{})
