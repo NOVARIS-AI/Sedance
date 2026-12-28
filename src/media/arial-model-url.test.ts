@@ -5,7 +5,7 @@ describe("Arial model media URLs", () => {
   it("builds an assistant-media URL for an inbound asset ID", () => {
     const url = buildArialModelMediaUrl("arial-model---123.glb");
     expect(url).toContain("/__openclaw__/assistant-media?");
-    expect(url).toContain("source=media%3A%2F%2Finbound%2Farial-model---123.glb");
+    expect(url).toContain("source=media%3A%2F%2Farial-models%2Farial-model---123.glb");
     expect(isArialModelMediaUrl(url)).toBe(true);
   });
 
