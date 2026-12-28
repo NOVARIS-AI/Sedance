@@ -5,7 +5,7 @@ const NS = "http://www.w3.org/2000/svg";
 const svg = document.getElementById("board");
 const view = { x: 0, y: 0, k: 1 };
 let selected = null, drag = null;
-const history = [];
+const undoStack = [];
 const byId = (id) => scene.items.find((i) => i.id === id);
 const el = (tag, attrs, parent, text) => {
   const node = document.createElementNS(NS, tag);
@@ -25,8 +25,10 @@ function draw() {
     const from = byId(a.from), to = byId(a.to);
     const [x1, y1] = centre(from), [x2, y2] = centre(to);
     const dx = x2 - x1, dy = y2 - y1;
-    const t = Math.min(to.width / 2 / Math.abs(dx || 1e-6), to.height / 2 / Math.abs(dy || 1e-6), 1);
-    el("line", { x1, y1, x2: x2 - dx * t, y2: y2 - dy * t, class: "arrow", "marker-end": "url(#tip)" }, root);
+    // Start and end on the shape borders so the line does not cross labels.
+    const edge = (shape) => Math.min(shape.width / 2 / Math.abs(dx || 1e-6), shape.height / 2 / Math.abs(dy || 1e-6), 0.5);
+    const s = edge(from), t = edge(to);
+    el("line", { x1: x1 + dx * s, y1: y1 + dy * s, x2: x2 - dx * t, y2: y2 - dy * t, class: "arrow", "marker-end": "url(#tip)" }, root);
   }
   for (const s of scene.items.filter((i) => i.kind !== "arrow")) {
     const g = el("g", { "data-id": s.id, class: s.id === selected ? "item selected" : "item" }, root);
@@ -44,7 +46,7 @@ function draw() {
     if (s.id === selected) el("circle", { cx: s.x + s.width, cy: s.y + s.height, r: 9 / view.k, class: "handle", "data-resize": s.id }, g);
   }
 }
-const remember = () => history.push(JSON.stringify(scene));
+const remember = () => undoStack.push(JSON.stringify(scene));
 const zoom = (factor, x, y) => {
   const k = Math.min(4, Math.max(0.2, view.k * factor));
   view.x = x - ((x - view.x) * k) / view.k;
@@ -92,10 +94,13 @@ const lift = (e) => { pointers.delete(e.pointerId); drag = null; };
 addEventListener("pointerup", lift);
 addEventListener("pointercancel", lift);
 svg.addEventListener("wheel", (e) => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX, e.clientY); }, { passive: false });
+const field = document.getElementById("label");
 document.getElementById("edit").onclick = () => {
   const s = selected && byId(selected);
-  const label = s && prompt("Label", s.label || "");
-  if (typeof label === "string") { remember(); s.label = label; draw(); }
+  if (!s || s.kind === "arrow") return;
+  remember();
+  s.label = field.value;
+  draw();
 };
 document.getElementById("remove").onclick = () => {
   if (!selected) return;
@@ -105,30 +110,37 @@ document.getElementById("remove").onclick = () => {
   draw();
 };
 document.getElementById("undo").onclick = () => {
-  if (history.length) { scene = JSON.parse(history.pop()); selected = null; draw(); }
+  if (undoStack.length) { scene = JSON.parse(undoStack.pop()); selected = null; draw(); }
 };
 draw();
 `;
 
-/** Self-contained interactive board: drag, resize, pan, zoom, relabel, delete, undo. */
-export function renderBoardPage(scene: Scene): string {
+/** Markup for hosts that supply the surrounding document, such as inline chat widgets. */
+export function renderBoardFragment(scene: Scene): string {
   // Escaping "<" keeps labels from closing the script element.
   const data = JSON.stringify(scene).replaceAll("<", "\\u003c");
-  return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sedance Whiteboard</title>
-<style>
-html,body{margin:0;height:100%;background:transparent;color-scheme:light dark;font:14px system-ui,sans-serif}
-svg{width:100%;height:100%;touch-action:none;cursor:grab}
+  return `<style>
+#board{display:block;width:100%;height:480px;touch-action:none;cursor:grab}
 .shape{fill:rgba(90,120,255,.14);stroke:#5a78ff;stroke-width:2}
 .plain{fill:transparent}.selected .shape,.selected .plain{stroke:#ff8a3d;stroke-width:3}
 .bar{fill:#5a78ff}.arrow{stroke:#8a8f98;stroke-width:2}.tip{fill:#8a8f98}.handle{fill:#ff8a3d;cursor:nwse-resize}
-text{fill:CanvasText;text-anchor:middle;user-select:none;pointer-events:none}.small{font-size:11px}
-nav{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:8px}
-button{padding:8px 14px;border-radius:999px;border:1px solid #8884;background:Canvas;color:CanvasText}
-</style></head><body>
+#board text{fill:var(--text,CanvasText);text-anchor:middle;user-select:none;pointer-events:none}#board .small{font-size:11px}
+.tools{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:8px}
+.tools button,.tools input{padding:8px 14px;border-radius:999px;border:1px solid #8884;background:var(--card,Canvas);color:var(--text,CanvasText)}
+.tools input{min-width:0;width:10em}
+</style>
 <svg id="board" aria-label="Whiteboard"></svg>
-<nav><button id="edit">Label</button><button id="remove">Delete</button><button id="undo">Undo</button></nav>
-<script>let scene = ${data};${CLIENT}</script>
+<div class="tools"><input id="label" aria-label="New label" placeholder="New label"><button id="edit">Rename</button><button id="remove">Delete</button><button id="undo">Undo</button></div>
+<script>let scene = ${data};${CLIENT}</script>`;
+}
+
+/** Self-contained interactive board: drag, resize, pan, zoom, relabel, delete, undo. */
+export function renderBoardPage(scene: Scene): string {
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sedance Whiteboard</title>
+<style>html,body{margin:0;background:transparent;color-scheme:light dark;font:14px system-ui,sans-serif}</style>
+</head><body>
+${renderBoardFragment(scene)}
 </body></html>`;
 }

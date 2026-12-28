@@ -96,6 +96,7 @@ const CORE_TOOL_DESCRIPTIONS = {
   portal: "Expose local web apps through the gateway",
   canvas: "Control node Canvas surfaces when the Canvas plugin is enabled",
   show_widget: "Show an interactive widget on chat or an auto-fitting dashboard",
+  whiteboard: "Draw diagrams and charts on an interactive board",
   message: "Send messages",
   [AUTOMATIONS_TOOL_NAME]: CRON_TOOL_DISPLAY_SUMMARY,
   gateway: "Update OpenClaw; read Gateway config/schema when permitted",

@@ -113,6 +113,7 @@ import { createThemeTool } from "./tools/theme-tool.js";
 import { createTtsTool } from "./tools/tts-tool.js";
 import { createVideoGenerateTool } from "./tools/video-generate-tool.js";
 import { createWebFetchTool, createWebSearchTool } from "./tools/web-tools.js";
+import { createWhiteboardTool } from "./tools/whiteboard-tool.js";
 import { resolveWorkspaceRoot } from "./workspace-dir.js";
 
 export async function createOpenClawToolsAsync(
@@ -592,20 +593,32 @@ function* createOpenClawToolsSteps(
     includeMessageTool && (messageToolAvailable || options?.retainUnavailableMessageTool)
       ? messageTool
       : null,
-    !isCoreCanvasHostEnabled(resolvedConfig) && !currentChannelWidgetPresenter
-      ? null
-      : createShowWidgetTool({
-          sessionId: options?.sessionId,
-          agentId: sessionAgentId,
-          agentSessionKey: widgetBoardSessionKey,
-          assertTargetCurrent: scheduledTargets?.assertCurrent,
-          inlineHostEnabled: isCoreCanvasHostEnabled(resolvedConfig),
-          inlineClientAvailable: inlineWidgetClientAvailable,
-          pinnedOnly: pinnedWidgetOnly,
-          pinWithoutInlineClient: pinWidgetWithoutInlineClient,
-          presenters: widgetPresenters,
-          presenterContext: widgetPresenterContext,
-        }),
+    ...(!isCoreCanvasHostEnabled(resolvedConfig) && !currentChannelWidgetPresenter
+      ? [null]
+      : (() => {
+          const showWidgetTool = createShowWidgetTool({
+            sessionId: options?.sessionId,
+            agentId: sessionAgentId,
+            agentSessionKey: widgetBoardSessionKey,
+            assertTargetCurrent: scheduledTargets?.assertCurrent,
+            inlineHostEnabled: isCoreCanvasHostEnabled(resolvedConfig),
+            inlineClientAvailable: inlineWidgetClientAvailable,
+            pinnedOnly: pinnedWidgetOnly,
+            pinWithoutInlineClient: pinWidgetWithoutInlineClient,
+            presenters: widgetPresenters,
+            presenterContext: widgetPresenterContext,
+          });
+          // The board is drawn inline, so it needs a surface that runs widget HTML.
+          return isCoreCanvasHostEnabled(resolvedConfig) && !pinnedWidgetOnly
+            ? [
+                showWidgetTool,
+                createWhiteboardTool({
+                  showWidget: showWidgetTool,
+                  boardKey: widgetBoardSessionKey ?? options?.sessionId ?? sessionAgentId,
+                }),
+              ]
+            : [showWidgetTool];
+        })()),
     createDecisionTool(sessionAgentId, options),
     createTtsTool({ ...options, agentId: sessionAgentId }),
     options?.githubPublicationAvailable !== undefined

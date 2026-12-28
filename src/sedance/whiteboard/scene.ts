@@ -21,6 +21,9 @@ const KINDS = new Set(["rect", "ellipse", "text", "bars", "arrow"]);
 const MAX_ITEMS = 500;
 
 function checkShape(shape: Shape): void {
+  if (shape.label !== undefined && typeof shape.label !== "string") {
+    throw new Error(`${shape.id}: label must be text`);
+  }
   if (
     ![shape.x, shape.y, shape.width, shape.height].every(Number.isFinite) ||
     shape.width <= 0 ||
@@ -30,7 +33,7 @@ function checkShape(shape: Shape): void {
   }
   if (
     shape.kind === "bars" &&
-    !shape.data?.every((d) => Number.isFinite(d.value) && d.value >= 0)
+    !(shape.data?.length && shape.data.every((d) => Number.isFinite(d.value) && d.value >= 0))
   ) {
     throw new Error(`${shape.id}: bars need non-negative numeric data`);
   }
@@ -57,6 +60,9 @@ export function applyOp(scene: Scene, op: SceneOp): Scene {
       checkShape(item);
     }
     return { items: [...scene.items, item] };
+  }
+  if (op.op !== "update" && op.op !== "remove") {
+    throw new Error("op must be add, update or remove");
   }
   const target = scene.items.find((item) => item.id === op.id);
   if (!target) {
