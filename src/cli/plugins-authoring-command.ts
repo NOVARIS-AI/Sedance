@@ -359,7 +359,7 @@ export async function runPluginsInitCommand(
         test: "vitest run --config ./vitest.config.ts",
         validate: "npm run build && clawhub package validate . --out .clawhub-validation",
       },
-      files: ["dist", "openclaw.plugin.json", "README.md"],
+      files: ["dist", "openclaw.plugin.json", "README.md", "assets/icon.png"],
       peerDependencies: {
         openclaw: `>=${VERSION}`,
       },
@@ -609,6 +609,14 @@ jobs:
     fs.writeFileSync(path.join(rootDir, "src/index.ts"), indexSource);
     fs.writeFileSync(path.join(rootDir, "src/index.test.ts"), testSource);
     fs.writeFileSync(path.join(rootDir, "README.md"), readmeSource);
+    fs.mkdirSync(path.join(rootDir, "assets"), { recursive: true });
+    fs.writeFileSync(
+      path.join(rootDir, "assets/icon.png"),
+      Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j2ioAAAAASUVORK5CYII=",
+        "base64",
+      ),
+    );
     fs.mkdirSync(path.join(rootDir, ".github/workflows"), { recursive: true });
     fs.writeFileSync(path.join(rootDir, ".github/workflows/clawhub-publish.yml"), workflowSource);
     writeJsonFile(path.join(rootDir, PLUGIN_MANIFEST_FILENAME), {
