@@ -46,16 +46,35 @@ function draw() {
       }, g);
       const host = document.createElement("div");
       host.setAttribute("class", "model-host");
+      host.style.cssText = "display:flex;flex-direction:column;width:100%;height:100%;overflow:hidden;border-radius:8px";
       const viewer = document.createElement("model-viewer");
-      viewer.setAttribute("src", s.modelUrl || "");
+      const animationList = Array.isArray(s.animationUrls) ? s.animationUrls : [];
+      viewer.setAttribute("src", animationList[0]?.modelUrl || s.modelUrl || "");
       viewer.setAttribute("camera-controls", "");
       viewer.setAttribute("loading", "lazy");
       viewer.setAttribute("shadow-intensity", "1");
       viewer.setAttribute("interaction-prompt", "none");
       viewer.setAttribute("alt", s.label || "Generated 3D model");
-      viewer.style.cssText = "display:block;width:100%;height:100%;background:transparent";
+      if (animationList.length) viewer.setAttribute("autoplay", "");
+      viewer.style.cssText = "display:block;flex:1;min-height:0;width:100%;background:transparent";
       viewer.textContent = "Loading 3D preview…";
       host.appendChild(viewer);
+      if (animationList.length > 1) {
+        const selector = document.createElement("select");
+        selector.setAttribute("aria-label", "Character animation");
+        selector.style.cssText = "width:100%;min-height:28px;background:Canvas;color:CanvasText;border:1px solid #8888;border-radius:6px";
+        animationList.forEach((animation, index) => {
+          const option = document.createElement("option");
+          option.value = animation.modelUrl;
+          option.textContent = animation.name || "Animation " + (index + 1);
+          selector.appendChild(option);
+        });
+        selector.addEventListener("change", () => {
+          viewer.setAttribute("src", selector.value);
+          viewer.setAttribute("autoplay", "");
+        });
+        host.appendChild(selector);
+      }
       frame.appendChild(host);
     } else if (s.kind === "ellipse") el("ellipse", { cx: s.x + s.width / 2, cy: s.y + s.height / 2, rx: s.width / 2, ry: s.height / 2, class: "shape" }, g);
     else el("rect", { x: s.x, y: s.y, width: s.width, height: s.height, rx: 10, class: s.kind === "text" ? "plain" : "shape" }, g);
