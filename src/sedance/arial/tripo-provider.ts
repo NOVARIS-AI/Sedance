@@ -115,11 +115,17 @@ export async function generateTripoTextModel(options: {
     }
     if (pollIntervalMs > 0) {
       await new Promise<void>((resolve, reject) => {
-        const timer = setTimeout(resolve, pollIntervalMs);
-        options.signal?.addEventListener("abort", () => {
+        let onAbort: (() => void) | undefined;
+        const timer = setTimeout(() => {
+          if (onAbort) options.signal?.removeEventListener("abort", onAbort);
+          resolve();
+        }, pollIntervalMs);
+        onAbort = () => {
           clearTimeout(timer);
+          if (onAbort) options.signal?.removeEventListener("abort", onAbort);
           reject(options.signal?.reason ?? new Error("3D generation was cancelled."));
-        }, { once: true });
+        };
+        options.signal?.addEventListener("abort", onAbort, { once: true });
       });
     }
   }
