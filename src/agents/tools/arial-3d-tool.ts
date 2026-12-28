@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import path from "node:path";
 import { Type } from "typebox";
 import {
   generateTripoImageModel,
@@ -9,6 +10,7 @@ import {
   type TripoModelResult,
 } from "../../sedance/arial/tripo-provider.js";
 import { renderBoardFragment } from "../../sedance/whiteboard/page.js";
+import { buildArialModelMediaUrl } from "../../media/arial-model-url.js";
 import { addGeneratedModelToWhiteboard } from "./whiteboard-tool.js";
 import {
   loadMediaToolReferences,
@@ -158,13 +160,22 @@ export function createArial3DTool(options: {
         width: 420,
         height: 360,
         label: args.label?.trim() || prompt.slice(0, 72) || "Arial 3D model",
-        modelUrl: generated.modelUrl,
+        modelUrl: generated.assetPath
+          ? buildArialModelMediaUrl(path.basename(generated.assetPath))
+          : generated.modelUrl,
         provider: generated.provider,
         taskId: generated.taskId,
         ...(generated.assetPath ? { assetPath: generated.assetPath } : {}),
         ...(generated.rigTaskId ? { rigTaskId: generated.rigTaskId } : {}),
         ...(generated.rigType ? { rigType: generated.rigType } : {}),
-        ...(generated.animations?.length ? { animationUrls: generated.animations } : {}),
+        ...(generated.animations?.length ? {
+          animationUrls: generated.animations.map((animation) => ({
+            ...animation,
+            modelUrl: animation.assetPath
+              ? buildArialModelMediaUrl(path.basename(animation.assetPath))
+              : animation.modelUrl,
+          })),
+        } : {}),
       });
       return await showWidget.execute(
         toolCallId,
