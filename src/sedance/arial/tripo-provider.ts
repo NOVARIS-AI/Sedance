@@ -104,7 +104,7 @@ function readKey(options:{apiKey?:string}) {
   return key.trim();
 }
 export async function generateTripoTextModel(options:{
-  prompt:string;apiKey?:string;model?:string;signal?:AbortSignal;fetchImpl?:typeof fetch;timeoutMs?:number;pollIntervalMs?:number;
+  prompt:string;apiKey?:string;model?:string;signal?:AbortSignal;fetchImpl?:typeof fetch;timeoutMs?:number;pollIntervalMs?:number;pollIntervalMs?:number;
 }):Promise<TripoModelResult>{
   const prompt=options.prompt.trim();
   if(!prompt||prompt.length>2000) throw new Error("Prompt must contain 1-2000 characters.");
@@ -121,7 +121,7 @@ async function resolveTripoImageSource(options:{url?:string;image?:TripoImageInp
   throw new Error("Provide a reference image.");
 }
 export async function generateTripoImageModel(options:{
-  imageUrl?:string;image?:TripoImageInput;prompt?:string;apiKey?:string;model?:string;signal?:AbortSignal;fetchImpl?:typeof fetch;timeoutMs?:number;
+  imageUrl?:string;image?:TripoImageInput;prompt?:string;apiKey?:string;model?:string;signal?:AbortSignal;fetchImpl?:typeof fetch;timeoutMs?:number;pollIntervalMs?:number;
 }):Promise<TripoModelResult>{
   const key=readKey(options),fetcher=options.fetchImpl??fetch;
   const input=await resolveTripoImageSource({url:options.imageUrl,image:options.image},key,fetcher,options.signal);
@@ -134,7 +134,7 @@ export async function generateTripoImageModel(options:{
   return {provider:"tripo",taskId,modelUrl:asset.url,assetPath:asset.path};
 }
 export async function generateTripoMultiviewModel(options:{
-  views:Partial<Record<"front"|"left"|"back"|"right",string|TripoImageInput>>;prompt?:string;apiKey?:string;model?:string;signal?:AbortSignal;fetchImpl?:typeof fetch;timeoutMs?:number;
+  views:Partial<Record<"front"|"left"|"back"|"right",string|TripoImageInput>>;prompt?:string;apiKey?:string;model?:string;signal?:AbortSignal;fetchImpl?:typeof fetch;timeoutMs?:number;pollIntervalMs?:number;
 }):Promise<TripoModelResult>{
   const entries=Object.entries(options.views).filter((entry)=>Boolean(entry[1]));
   if(!options.views.front||entries.length<2||entries.length>4) throw new Error("Multi-view generation requires a front image and at least one additional view (up to four).");
@@ -156,7 +156,7 @@ export async function generateTripoMultiviewModel(options:{
   return {provider:"tripo",taskId,modelUrl:asset.url,assetPath:asset.path};
 }
 export async function rigAndAnimateTripoModel(options:{
-  taskId:string;animations?:string[];apiKey?:string;signal?:AbortSignal;fetchImpl?:typeof fetch;timeoutMs?:number;
+  taskId:string;animations?:string[];apiKey?:string;signal?:AbortSignal;fetchImpl?:typeof fetch;timeoutMs?:number;pollIntervalMs?:number;
 }):Promise<Pick<TripoModelResult,"modelUrl"|"assetPath"|"rigTaskId"|"rigType"|"animations">>{
   const key=readKey(options),fetcher=options.fetchImpl??fetch;
   if(!options.taskId.trim()) throw new Error("A completed generation task ID is required for rigging.");
