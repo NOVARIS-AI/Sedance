@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createBoard } from "./scene.js";
+import { buildArialModelMediaUrl } from "../../media/arial-model-url.js";
 
 const model = {
   id: "generated-1",
@@ -22,6 +23,24 @@ const model = {
 };
 
 describe("Whiteboard 3D scene items", () => {
+  it("accepts authenticated local URLs for archived Arial models and animations", () => {
+    const board = createBoard();
+    const localModelUrl = buildArialModelMediaUrl("sedance-model---123e4567-e89b-12d3-a456-426614174000.glb");
+    const scene = board.apply([{
+      op: "add",
+      item: {
+        ...model,
+        modelUrl: localModelUrl,
+        animationUrls: [{
+          name: "idle",
+          modelUrl: buildArialModelMediaUrl("sedance-model---123e4567-e89b-12d3-a456-426614174001.glb"),
+        }],
+      },
+    }]);
+    expect(scene.items).toHaveLength(1);
+  });
+
+
   it("accepts a completed, archived and animated Tripo model", () => {
     const board = createBoard();
     expect(board.apply([{ op: "add", item: model }]).items).toHaveLength(1);
