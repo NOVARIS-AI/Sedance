@@ -78,12 +78,12 @@ async function waitTask(taskId: string, key: string, fetcher: typeof fetch, sign
   throw new Error("Tripo task timed out. The provider may still be processing it.");
 }
 async function archiveModel(urlValue: unknown, fetcher: typeof fetch, signal?: AbortSignal): Promise<{url:string;path:string}> {
-  const url=safeHttpsUrl(urlValue,"Generated model URL");
-  const host=url.hostname.toLowerCase();
+  const safeUrl=safeHttpsUrl(urlValue,"Generated model URL");
+  const host=new URL(safeUrl).hostname.toLowerCase();
   if (!(host === "tripo3d.ai" || host.endsWith(".tripo3d.ai"))) {
     throw new Error("Generated model URL came from an untrusted host.");
   }
-  const response=await fetcher(url,{method:"GET",signal,redirect:"error"});
+  const response=await fetcher(safeUrl,{method:"GET",signal,redirect:"error"});
   if(!response.ok) throw new Error("Could not download the generated GLB for permanent storage.");
   const declared=Number(response.headers.get("content-length")||0);
   if(declared>MAX_MODEL_BYTES) throw new Error("Generated model exceeds the 80 MB archive limit.");
@@ -110,7 +110,7 @@ async function archiveModel(urlValue: unknown, fetcher: typeof fetch, signal?: A
   if(bytes.byteLength===0) throw new Error("Generated model is empty.");
   if(bytes.byteLength<4 || bytes.subarray(0,4).toString("ascii")!=="glTF") throw new Error("Tripo returned a file that is not a binary GLB model.");
   const saved=await saveMediaBuffer(bytes,"model/gltf-binary","arial-models",MAX_MODEL_BYTES,"sedance-model.glb");
-  return {url,path:saved.path};
+  return {url:safeUrl,path:saved.path};
 }
 async function uploadTripoImage(input:{buffer:Buffer;mimeType:string;fileName?:string},key:string,fetcher:typeof fetch,signal?:AbortSignal):Promise<string>{
   if(!["image/png","image/jpeg","image/webp"].includes(input.mimeType)) throw new Error("Arial references must be PNG, JPEG or WebP images.");
