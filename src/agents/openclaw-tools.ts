@@ -639,6 +639,9 @@ function* createOpenClawToolsSteps(
                 createArial3DTool({
                   showWidget: showWidgetTool,
                   boardKey: widgetBoardSessionKey ?? options?.sessionId ?? sessionAgentId,
+                  workspaceDir,
+                  cwd: options?.cwd,
+                  sandbox: sandbox ?? null,
                 }),
               ]
             : [showWidgetTool];
