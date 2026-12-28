@@ -58,7 +58,7 @@ async function createTask(path: string, body: Record<string, unknown>, key: stri
   if (!data.task_id) throw new Error("Tripo did not return a task ID.");
   return data.task_id;
 }
-async function waitTask(taskId: string, key: string, fetcher: typeof fetch, signal?: AbortSignal, timeoutMs=300_000): Promise<Task> {
+async function waitTask(taskId: string, key: string, fetcher: typeof fetch, signal?: AbortSignal, timeoutMs=300_000, pollIntervalMs=2_000): Promise<Task> {
   const deadline=Date.now()+timeoutMs;
   while(Date.now()<=deadline) {
     signal?.throwIfAborted();
@@ -70,7 +70,7 @@ async function waitTask(taskId: string, key: string, fetcher: typeof fetch, sign
     if(task.status!=="queued" && task.status!=="running") throw new Error("Tripo returned an unknown task status.");
     await new Promise<void>((resolve,reject)=>{
       let onAbort:(()=>void)|undefined;
-      const timer=setTimeout(()=>{if(onAbort)signal?.removeEventListener("abort",onAbort);resolve();},2000);
+      const timer=setTimeout(()=>{if(onAbort)signal?.removeEventListener("abort",onAbort);resolve();},pollIntervalMs);
       onAbort=()=>{clearTimeout(timer);if(onAbort)signal?.removeEventListener("abort",onAbort);reject(signal?.reason??new Error("Generation cancelled."));};
       signal?.addEventListener("abort",onAbort,{once:true});
     });
@@ -104,13 +104,13 @@ function readKey(options:{apiKey?:string}) {
   return key.trim();
 }
 export async function generateTripoTextModel(options:{
-  prompt:string;apiKey?:string;model?:string;signal?:AbortSignal;fetchImpl?:typeof fetch;timeoutMs?:number;
+  prompt:string;apiKey?:string;model?:string;signal?:AbortSignal;fetchImpl?:typeof fetch;timeoutMs?:number;pollIntervalMs?:number;
 }):Promise<TripoModelResult>{
   const prompt=options.prompt.trim();
   if(!prompt||prompt.length>2000) throw new Error("Prompt must contain 1-2000 characters.");
   const key=readKey(options), fetcher=options.fetchImpl??fetch;
   const taskId=await createTask("/generation/text-to-model",{prompt,model:options.model??process.env.TRIPO_MODEL??DEFAULT_MODEL,texture:true,pbr:true},key,fetcher,options.signal);
-  const task=await waitTask(taskId,key,fetcher,options.signal,options.timeoutMs);
+  const task=await waitTask(taskId,key,fetcher,options.signal,options.timeoutMs,options.pollIntervalMs);
   const asset=await archiveModel(task.output?.model_url,fetcher,options.signal);
   return {provider:"tripo",taskId,modelUrl:asset.url,assetPath:asset.path};
 }
@@ -129,7 +129,7 @@ export async function generateTripoImageModel(options:{
     input,model:options.model??process.env.TRIPO_MODEL??DEFAULT_MODEL,texture:true,pbr:true,
     ...(options.prompt?.trim()?{prompt:options.prompt.trim().slice(0,2000)}:{})
   },key,fetcher,options.signal);
-  const task=await waitTask(taskId,key,fetcher,options.signal,options.timeoutMs);
+  const task=await waitTask(taskId,key,fetcher,options.signal,options.timeoutMs,options.pollIntervalMs);
   const asset=await archiveModel(task.output?.model_url,fetcher,options.signal);
   return {provider:"tripo",taskId,modelUrl:asset.url,assetPath:asset.path};
 }
@@ -151,7 +151,7 @@ export async function generateTripoMultiviewModel(options:{
     inputs,model:options.model??process.env.TRIPO_MODEL??DEFAULT_MODEL,texture:true,pbr:true,
     ...(options.prompt?.trim()?{prompt:options.prompt.trim().slice(0,2000)}:{})
   },key,fetcher,options.signal);
-  const task=await waitTask(taskId,key,fetcher,options.signal,options.timeoutMs);
+  const task=await waitTask(taskId,key,fetcher,options.signal,options.timeoutMs,options.pollIntervalMs);
   const asset=await archiveModel(task.output?.model_url,fetcher,options.signal);
   return {provider:"tripo",taskId,modelUrl:asset.url,assetPath:asset.path};
 }
@@ -161,7 +161,7 @@ export async function rigAndAnimateTripoModel(options:{
   const key=readKey(options),fetcher=options.fetchImpl??fetch;
   if(!options.taskId.trim()) throw new Error("A completed generation task ID is required for rigging.");
   const checkId=await createTask("/animations/rig-check",{input:options.taskId},key,fetcher,options.signal);
-  const check=await waitTask(checkId,key,fetcher,options.signal,options.timeoutMs);
+  const check=await waitTask(checkId,key,fetcher,options.signal,options.timeoutMs,options.pollIntervalMs);
   if(check.output?.riggable!==true) throw new Error("Arial could not rig this model. Try a clear, neutral-pose character model.");
   const rigType=check.output.rig_type;
   if(!rigType||!ALLOWED_RIG_TYPES.has(rigType)) throw new Error("Tripo returned an unsupported rig type.");
@@ -169,7 +169,7 @@ export async function rigAndAnimateTripoModel(options:{
   const rigTaskId=await createTask("/animations/rig",{
     input:options.taskId,model:rigModel,rig_type:rigType,spec:"tripo",out_format:"glb"
   },key,fetcher,options.signal);
-  const rigged=await waitTask(rigTaskId,key,fetcher,options.signal,options.timeoutMs);
+  const rigged=await waitTask(rigTaskId,key,fetcher,options.signal,options.timeoutMs,options.pollIntervalMs);
   const base=await archiveModel(rigged.output?.model_url,fetcher,options.signal);
   const requested=(options.animations??["idle","walk"]).slice(0,5);
   if(requested.length===0) return {modelUrl:base.url,assetPath:base.path,rigTaskId,rigType,animations:[]};
@@ -182,7 +182,7 @@ export async function rigAndAnimateTripoModel(options:{
   const animationTaskId=await createTask("/animations/retarget",{
     input:rigTaskId,animations:animationIds,out_format:"glb",export_with_geometry:true
   },key,fetcher,options.signal);
-  const animated=await waitTask(animationTaskId,key,fetcher,options.signal,options.timeoutMs);
+  const animated=await waitTask(animationTaskId,key,fetcher,options.signal,options.timeoutMs,options.pollIntervalMs);
   const urls=animated.output?.model_urls??(animated.output?.model_url?[animated.output.model_url]:[]);
   const animations:TripoAnimationAsset[]=[];
   for(const [index,url] of urls.entries()){
