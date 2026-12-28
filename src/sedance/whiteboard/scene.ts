@@ -13,7 +13,7 @@ export type Shape = {
   assetPath?: string;
   rigTaskId?: string;
   rigType?: string;
-  animationUrls?: { name: string; modelUrl: string }[];
+  animationUrls?: { name: string; modelUrl: string; assetPath?: string }[];
 };
 export type Connector = { id: string; kind: "arrow"; from: string; to: string };
 export type Item = Shape | Connector;
@@ -77,7 +77,8 @@ function checkShape(shape: Shape): void {
       }
       for (const animation of shape.animationUrls) {
         if (!animation || typeof animation.name !== "string" || animation.name.length > 64 ||
-            typeof animation.modelUrl !== "string" || animation.modelUrl.length > 4096) {
+            typeof animation.modelUrl !== "string" || animation.modelUrl.length > 4096 ||
+            (animation.assetPath !== undefined && (typeof animation.assetPath !== "string" || animation.assetPath.length > 4096))) {
           throw new Error(`${shape.id}: animation entry is invalid`);
         }
         let animationUrl: URL;
