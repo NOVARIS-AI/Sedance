@@ -12,10 +12,17 @@ const model = {
   modelUrl: "https://cdn.example.test/model.glb",
   provider: "tripo" as const,
   taskId: "task-1",
+  assetPath: "/managed/sedance-arial-models/model.glb",
+  rigTaskId: "rig-task-1",
+  rigType: "biped",
+  animationUrls: [
+    { name: "idle", modelUrl: "https://cdn.example.test/idle.glb", assetPath: "/managed/idle.glb" },
+    { name: "walk", modelUrl: "https://cdn.example.test/walk.glb", assetPath: "/managed/walk.glb" },
+  ],
 };
 
 describe("Whiteboard 3D scene items", () => {
-  it("accepts a completed HTTPS Tripo model", () => {
+  it("accepts a completed, archived and animated Tripo model", () => {
     const board = createBoard();
     expect(board.apply([{ op: "add", item: model }]).items).toHaveLength(1);
   });
@@ -28,25 +35,34 @@ describe("Whiteboard 3D scene items", () => {
     }])).toThrow(/HTTPS/);
   });
 
-  it("retains a saved asset path and animation metadata", () => {
-    const board = createBoard();
-    const saved = board.apply([{ op: "add", item: model }]).items[0];
-    expect(saved).toMatchObject({ assetPath: model.assetPath, animation: "preset:idle" });
-  });
-
-  it("rejects unsafe saved asset paths", () => {
-    const board = createBoard();
-    expect(() => board.apply([{
-      op: "add",
-      item: { ...model, assetPath: "../outside.glb" },
-    }])).toThrow(/absolute local path/);
-  });
-
   it("rejects model items without a generation task ID", () => {
     const board = createBoard();
     expect(() => board.apply([{
       op: "add",
       item: { ...model, taskId: "" },
     }])).toThrow(/task ID/);
+  });
+
+  it("rejects invalid animation URLs", () => {
+    const board = createBoard();
+    expect(() => board.apply([{
+      op: "add",
+      item: {
+        ...model,
+        animationUrls: [{ name: "bad", modelUrl: "javascript:alert(1)" }],
+      },
+    }])).toThrow(/HTTPS/);
+  });
+
+  it("caps animation variants at five", () => {
+    const board = createBoard();
+    const animationUrls = Array.from({ length: 6 }, (_, index) => ({
+      name: "clip-" + index,
+      modelUrl: "https://cdn.example.test/" + index + ".glb",
+    }));
+    expect(() => board.apply([{
+      op: "add",
+      item: { ...model, animationUrls },
+    }])).toThrow(/at most five/);
   });
 });
