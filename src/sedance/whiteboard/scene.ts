@@ -14,7 +14,6 @@ export type Shape = {
   animation?: string;
   rigTaskId?: string;
   rigType?: string;
-  animation?: string;
   animationUrls?: { name: string; modelUrl: string; assetPath?: string }[];
 };
 export type Connector = { id: string; kind: "arrow"; from: string; to: string };
