@@ -1,22 +1,50 @@
 # Arial 3D generation
 
-Arial is Sedance's 3D asset-generation interface. The first live provider adapter is Tripo API v3.
+Arial is Sedance's 3D asset-generation interface. The first production adapter is Tripo API v3. API credentials remain server-side in `TRIPO_API_KEY`; never put them in browser code, app configuration, prompts, or committed files.
 
-## Server configuration
+## Supported creation modes
 
-Set `TRIPO_API_KEY` as a server-side environment secret for the Sedance Gateway. Never put this key in browser code, app configuration, a committed file, or a model prompt.
+- Text-to-3D: a prompt creates a textured GLB model.
+- Image-to-3D: Arial reads a permitted workspace/media reference, uploads it to Tripo's file API, then generates a GLB.
+- Multi-view-to-3D: front plus at least one of left, back, or right (up to four views) are uploaded and submitted together.
+- References accept PNG, JPEG, and WebP. Each image is limited to 20 MB. Remote references are fetched through Sedance's media-reference loader and its network/file access policies before upload.
 
-Optional: set `TRIPO_MODEL` to a Tripo model identifier supported by the account. The default is `v3.5-20261108`.
+## Persistent assets
 
-## Current workflow
+Completed GLB outputs are downloaded immediately and archived under Sedance's managed media directory at `sedance-arial-models/`. The archive is capped at 80 MB per model. The Whiteboard scene retains the managed asset path as well as the provider URL/task reference. The provider's signed output URL is still used for the current in-widget preview; the archived copy protects the asset from Tripo's seven-day generated-output retention expiry.
 
-1. The agent calls `arial_generate_3d` with a text prompt.
-2. The server creates a Tripo text-to-model task and polls its task status with a bounded timeout.
-3. On success, Arial inserts the returned HTTPS GLB URL into the active session's Whiteboard.
-4. Whiteboard loads the model through the pinned Google model-viewer web component. Users can orbit and zoom the preview; the model frame can be moved and resized using the existing Whiteboard controls.
+## Rigging and animation
 
-Generation requires an active Tripo API account and available provider credits. The integration does not bundle a key or silently purchase credits.
+When `rig=true`, Arial:
+1. Runs Tripo rig-check on the completed generation task.
+2. Stops with a clear message if the model is not riggable.
+3. Creates a GLB skeleton rig using the recommended biped or creature rig family.
+4. Retargets up to five supported preset animations.
+5. Archives each returned animated GLB and adds the animation variants to the current Whiteboard item.
 
-## Scope of this first integration
+Supported v3 biped presets currently exposed: `idle`, `walk`, `run`, `dive`, `climb`, `jump`, `slash`, `shoot`, `hurt`, `fall`, and `turn`. Creature presets are limited to the currently documented quadruped, hexapod, octopod, serpentine, and aquatic walk/march variants. The Whiteboard viewer exposes a selector when more than one animation is available.
 
-This first end-to-end path supports text-to-3D. Image and multi-view reference uploads, rigging/animation jobs, durable model-file storage, and offline model-viewer packaging remain follow-up work. Tripo's model URLs are temporary provider URLs, so production persistence should download and store generated GLB files in Sedance's approved asset storage before the provider retention window expires.
+## Tool examples
+
+Text:
+```json
+{"prompt":"A friendly compact robot with a soft blue shell","rig":true,"animations":["idle","walk","run"]}
+```
+
+Single image:
+```json
+{"image":"media://inbound/<image-id>","prompt":"Preserve the reference silhouette","rig":true}
+```
+
+Multiple views:
+```json
+{"front":"./references/front.png","left":"./references/left.png","back":"./references/back.png","prompt":"Reconstruct this character consistently","rig":true}
+```
+
+## Provider requirements and limits
+
+Set `TRIPO_API_KEY` as a server-side secret. `TRIPO_MODEL` is optional; default is `v3.5-20261108`. Tripo API usage consumes provider credits according to the account and operation. Sedance does not auto-purchase credits or auto-top-up. Generation tasks use bounded polling and can be cancelled through the agent's AbortSignal. The gateway archives GLBs up to 80 MB and rejects non-GLB, oversized, or non-HTTPS outputs.
+
+## Not yet included
+
+The current Tripo workflow uses image files rather than raw video files; a video reference must first be converted into selected still frames by a separate media-ingest step. Facial blend-shape generation, live lip-sync, custom motion capture uploads, and a dedicated Avatar Studio editor remain later work. The Whiteboard animation selector switches between generated animation GLBs; it does not yet blend clips in real time.
