@@ -33,7 +33,7 @@ describe("Tripo provider", () => {
   it("creates a text model, archives the GLB and returns a managed asset path", async () => {
     const fetchImpl = vi.fn()
       .mockResolvedValueOnce(json({ task_id: "task-text" }))
-      .mockResolvedValueOnce(completed("task-text", { model_url: "https://cdn.example.test/model.glb?sig=abc" }))
+      .mockResolvedValueOnce(completed("task-text", { model_url: "https://cdn.tripo3d.ai/model.glb?sig=abc" }))
       .mockResolvedValueOnce(glb());
     const result = await generateTripoTextModel({
       prompt: "A friendly small robot with a blue ceramic shell",
@@ -44,7 +44,7 @@ describe("Tripo provider", () => {
     expect(result).toMatchObject({
       provider: "tripo",
       taskId: "task-text",
-      modelUrl: "https://cdn.example.test/model.glb?sig=abc",
+      modelUrl: "https://cdn.tripo3d.ai/model.glb?sig=abc",
       assetPath: "/managed/sedance-arial-models/model.glb",
     });
     expect(fetchImpl).toHaveBeenCalledTimes(3);
@@ -97,7 +97,7 @@ describe("Tripo provider", () => {
     const fetchImpl = vi.fn()
       .mockResolvedValueOnce(json({ file_token: "file-image-1" }))
       .mockResolvedValueOnce(json({ task_id: "task-image" }))
-      .mockResolvedValueOnce(completed("task-image", { model_url: "https://cdn.example.test/image-model.glb" }))
+      .mockResolvedValueOnce(completed("task-image", { model_url: "https://cdn.tripo3d.ai/image-model.glb" }))
       .mockResolvedValueOnce(glb());
     const result = await generateTripoImageModel({
       image: { buffer: Buffer.from([1, 2, 3]), mimeType: "image/png", fileName: "front.png" },
@@ -117,7 +117,7 @@ describe("Tripo provider", () => {
       .mockResolvedValueOnce(json({ file_token: "front-token" }))
       .mockResolvedValueOnce(json({ file_token: "left-token" }))
       .mockResolvedValueOnce(json({ task_id: "task-multi" }))
-      .mockResolvedValueOnce(completed("task-multi", { model_url: "https://cdn.example.test/multi.glb" }))
+      .mockResolvedValueOnce(completed("task-multi", { model_url: "https://cdn.tripo3d.ai/multi.glb" }))
       .mockResolvedValueOnce(glb());
     const result = await generateTripoMultiviewModel({
       views: {
@@ -138,11 +138,11 @@ describe("Tripo provider", () => {
       .mockResolvedValueOnce(json({ task_id: "check-task" }))
       .mockResolvedValueOnce(completed("check-task", { riggable: true, rig_type: "biped" }))
       .mockResolvedValueOnce(json({ task_id: "rig-task" }))
-      .mockResolvedValueOnce(completed("rig-task", { model_url: "https://cdn.example.test/rigged.glb" }))
+      .mockResolvedValueOnce(completed("rig-task", { model_url: "https://cdn.tripo3d.ai/rigged.glb" }))
       .mockResolvedValueOnce(glb())
       .mockResolvedValueOnce(json({ task_id: "animation-task" }))
       .mockResolvedValueOnce(completed("animation-task", {
-        model_urls: ["https://cdn.example.test/idle.glb", "https://cdn.example.test/walk.glb"],
+        model_urls: ["https://cdn.tripo3d.ai/idle.glb", "https://cdn.tripo3d.ai/walk.glb"],
       }))
       .mockResolvedValueOnce(glb())
       .mockResolvedValueOnce(glb());
@@ -157,8 +157,8 @@ describe("Tripo provider", () => {
       rigTaskId: "rig-task",
       rigType: "biped",
       animations: [
-        { name: "idle", modelUrl: "https://cdn.example.test/idle.glb" },
-        { name: "walk", modelUrl: "https://cdn.example.test/walk.glb" },
+        { name: "idle", modelUrl: "https://cdn.tripo3d.ai/idle.glb" },
+        { name: "walk", modelUrl: "https://cdn.tripo3d.ai/walk.glb" },
       ],
     });
     expect(JSON.parse(String(fetchImpl.mock.calls[2]?.[1]?.body))).toMatchObject({
@@ -174,7 +174,7 @@ describe("Tripo provider", () => {
       .mockResolvedValueOnce(json({ task_id: "check-task" }))
       .mockResolvedValueOnce(completed("check-task", { riggable: true, rig_type: "biped" }))
       .mockResolvedValueOnce(json({ task_id: "rig-task" }))
-      .mockResolvedValueOnce(completed("rig-task", { model_url: "https://cdn.example.test/rigged.glb" }))
+      .mockResolvedValueOnce(completed("rig-task", { model_url: "https://cdn.tripo3d.ai/rigged.glb" }))
       .mockResolvedValueOnce(glb());
     await expect(rigAndAnimateTripoModel({
       taskId: "source-task",
