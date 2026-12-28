@@ -1,6 +1,6 @@
 import { saveMediaBuffer } from "../../media/store.js";
 
-export type TripoAnimationAsset = { name: string; modelUrl: string };
+export type TripoAnimationAsset = { name: string; modelUrl: string; assetPath?: string };
 export type TripoModelResult = {
   provider: "tripo";
   taskId: string;
@@ -85,6 +85,7 @@ async function archiveModel(urlValue: unknown, fetcher: typeof fetch, signal?: A
   if(declared>MAX_MODEL_BYTES) throw new Error("Generated model exceeds the 80 MB archive limit.");
   const bytes=Buffer.from(await response.arrayBuffer());
   if(bytes.byteLength===0 || bytes.byteLength>MAX_MODEL_BYTES) throw new Error("Generated model is empty or exceeds the 80 MB archive limit.");
+  if(bytes.byteLength<4 || bytes.subarray(0,4).toString("ascii")!=="glTF") throw new Error("Tripo returned a file that is not a binary GLB model.");
   const saved=await saveMediaBuffer(bytes,"model/gltf-binary","sedance-arial-models",MAX_MODEL_BYTES,"sedance-model.glb");
   return {url,path:saved.path};
 }
@@ -187,7 +188,7 @@ export async function rigAndAnimateTripoModel(options:{
   const animations:TripoAnimationAsset[]=[];
   for(const [index,url] of urls.entries()){
     const asset=await archiveModel(url,fetcher,options.signal);
-    animations.push({name:requested[index]??animationIds[index]??"animation-"+(index+1),modelUrl:asset.url});
+    animations.push({name:requested[index]??animationIds[index]??"animation-"+(index+1),modelUrl:asset.url,assetPath:asset.path});
   }
   return {modelUrl:animations[0]?.modelUrl??base.url,assetPath:base.path,rigTaskId,rigType,animations};
 }
