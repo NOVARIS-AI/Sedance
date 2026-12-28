@@ -23,6 +23,7 @@ describe("Arial 3D Whiteboard integration", () => {
     const html = renderBoardFragment(scene);
     expect(html).toContain("model-viewer");
     expect(html).toContain("camera-controls");
+    expect(html).toContain("/vendor/model-viewer-4.0.0.min.js");
     expect(html).toContain("model-viewer.min.js");
     expect(html).toContain("https://cdn.example.test/robot.glb");
   });
