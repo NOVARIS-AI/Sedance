@@ -11,7 +11,7 @@ Arial is Sedance's 3D asset-generation interface. The first production adapter i
 
 ## Persistent assets
 
-Completed GLB outputs are downloaded immediately and archived under Sedance's managed media directory at `arial-models/`. The archive is capped at 80 MB per model. The Whiteboard scene retains the managed asset path as well as the provider URL/task reference. The provider's signed output URL is still used for the current in-widget preview; the archived copy protects the asset from Tripo's seven-day generated-output retention expiry. The saved asset path is indexed by Arial's asset-library tool for later retrieval.
+Completed GLB outputs are downloaded immediately and archived under Sedance's managed media directory at `arial-models/`. The archive is capped at 80 MB per model. The Whiteboard scene retains the managed asset path as well as the provider URL/task reference. The archived GLB is served to the Whiteboard through Sedance's existing authenticated assistant-media endpoint using an opaque `media://arial-models/<asset-id>` reference. The same local-media route is used for each saved animation variant, so previews do not depend on Tripo's seven-day signed URL retention.
 
 ## Rigging and animation
 
@@ -49,4 +49,4 @@ Set `TRIPO_API_KEY` as a server-side secret. `TRIPO_MODEL` is optional; default 
 
 The Whiteboard build prepackages the pinned Google model-viewer 4.0.0 component and its Apache 2.0 license through the repository's `prebuild` step. A remote fallback is retained if the local asset is unavailable. The Whiteboard animation selector switches between generated animation GLBs; it does not blend clips in real time.
 
-The current Tripo workflow uses image files rather than raw video files; a video reference must first be converted into selected still frames by a separate media-ingest step. Facial blend-shape generation, live lip-sync, custom motion-capture uploads, and a dedicated Avatar Studio editor remain later work. The archived GLB is retained locally, but the current viewer still loads the provider URL; a future media-serving route is needed to make expired-provider previews load directly from the local archive.
+The current Tripo workflow uses image files rather than raw video files; a video reference must first be converted into selected still frames by a separate media-ingest step. Facial blend-shape generation, live lip-sync, custom motion-capture uploads, and a dedicated Avatar Studio editor remain later work. The local archive is served through the authenticated assistant-media route; clients do not receive raw server filesystem paths.
