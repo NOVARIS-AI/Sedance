@@ -66,7 +66,18 @@ export function createCuaAdapters(options: { act: ComputerAct; windowRef: string
         return { ok: false, reason: "error", detail: `action "${action.kind}" is not supported by the desktop adapter` };
       }
       if (params.action === "wait") {
-        await new Promise((resolve) => { setTimeout(resolve, Number(params.ms) || 0); });
+        await new Promise<void>((resolve, reject) => {
+          const timer = setTimeout(() => {
+            signal?.removeEventListener("abort", onAbort);
+            resolve();
+          }, Number(params.ms) || 0);
+          const onAbort = () => {
+            clearTimeout(timer);
+            reject(signal?.reason ?? new Error("Desktop action aborted."));
+          };
+          signal?.addEventListener("abort", onAbort, { once: true });
+        });
+        signal?.throwIfAborted();
         return { ok: true };
       }
       try {
@@ -74,6 +85,7 @@ export function createCuaAdapters(options: { act: ComputerAct; windowRef: string
         signal?.throwIfAborted();
         return { ok: true };
       } catch (error) {
+        if (signal?.aborted) throw error;
         const detail = error instanceof Error ? error.message : String(error);
         return { ok: false, reason: STALE.test(detail) ? "stale_ref" : "error", detail };
       }
