@@ -1,3 +1,4 @@
+import { isArialModelMediaUrl } from "../../media/arial-model-url.js";
 export type Shape = {
   id: string;
   kind: "rect" | "ellipse" | "text" | "bars" | "model3d";
@@ -43,11 +44,14 @@ function checkShape(shape: Shape): void {
     if (shape.provider !== "tripo" || typeof shape.modelUrl !== "string" || shape.modelUrl.length > 4096) {
       throw new Error(`${shape.id}: model3d needs a Tripo model URL`);
     }
-    let modelUrl: URL;
-    try { modelUrl = new URL(shape.modelUrl); }
-    catch { throw new Error(`${shape.id}: model URL must be valid`); }
-    if (modelUrl.protocol !== "https:" || modelUrl.username || modelUrl.password) {
-      throw new Error(`${shape.id}: model URL must use HTTPS`);
+    const isLocalArialAsset = isArialModelMediaUrl(shape.modelUrl);
+    let modelUrl: URL | undefined;
+    if (!isLocalArialAsset) {
+      try { modelUrl = new URL(shape.modelUrl); }
+      catch { throw new Error(`${shape.id}: model URL must be valid`); }
+      if (modelUrl.protocol !== "https:" || modelUrl.username || modelUrl.password) {
+        throw new Error(`${shape.id}: model URL must use HTTPS or an authenticated local Arial asset URL`);
+      }
     }
     if (typeof shape.taskId !== "string" || !shape.taskId) {
       throw new Error(`${shape.id}: model3d needs a generation task ID`);
@@ -76,11 +80,13 @@ function checkShape(shape: Shape): void {
               (typeof animation.assetPath !== "string" || animation.assetPath.length > 4096 || !animation.assetPath.startsWith("/")))) {
           throw new Error(`${shape.id}: animation entry is invalid`);
         }
-        let animationUrl: URL;
-        try { animationUrl = new URL(animation.modelUrl); }
-        catch { throw new Error(`${shape.id}: animation URL must be valid`); }
-        if (animationUrl.protocol !== "https:" || animationUrl.username || animationUrl.password) {
-          throw new Error(`${shape.id}: animation URL must use HTTPS`);
+        if (!isArialModelMediaUrl(animation.modelUrl)) {
+          let animationUrl: URL;
+          try { animationUrl = new URL(animation.modelUrl); }
+          catch { throw new Error(`${shape.id}: animation URL must be valid`); }
+          if (animationUrl.protocol !== "https:" || animationUrl.username || animationUrl.password) {
+            throw new Error(`${shape.id}: animation URL must use HTTPS or an authenticated local Arial asset URL`);
+          }
         }
       }
     }
