@@ -2,6 +2,7 @@ import type { Scene } from "./scene.js";
 
 const CLIENT = String.raw`
 const NS = "http://www.w3.org/2000/svg";
+const HTML_NS = "http://www.w3.org/1999/xhtml";
 const svg = document.getElementById("board");
 const view = { x: 0, y: 0, k: 1 };
 let selected = null, drag = null;
@@ -32,7 +33,26 @@ function draw() {
   }
   for (const s of scene.items.filter((i) => i.kind !== "arrow")) {
     const g = el("g", { "data-id": s.id, class: s.id === selected ? "item selected" : "item" }, root);
-    if (s.kind === "ellipse") el("ellipse", { cx: s.x + s.width / 2, cy: s.y + s.height / 2, rx: s.width / 2, ry: s.height / 2, class: "shape" }, g);
+    if (s.kind === "model3d") {
+      el("rect", { x: s.x, y: s.y, width: s.width, height: s.height, rx: 10, class: "shape model-shell" }, g);
+      el("text", { x: s.x + s.width / 2, y: s.y + 17, class: "model-title" }, g, s.label || "3D model");
+      const frame = el("foreignObject", {
+        x: s.x + 4, y: s.y + 26, width: Math.max(40, s.width - 8), height: Math.max(40, s.height - 30)
+      }, g);
+      const host = document.createElementNS(HTML_NS, "div");
+      host.setAttribute("class", "model-host");
+      const viewer = document.createElementNS(HTML_NS, "model-viewer");
+      viewer.setAttribute("src", s.modelUrl);
+      viewer.setAttribute("camera-controls", "");
+      viewer.setAttribute("loading", "lazy");
+      viewer.setAttribute("shadow-intensity", "1");
+      viewer.setAttribute("interaction-prompt", "none");
+      viewer.setAttribute("alt", s.label || "Generated 3D model");
+      viewer.style.cssText = "display:block;width:100%;height:100%;background:transparent";
+      viewer.textContent = "Loading 3D preview…";
+      host.appendChild(viewer);
+      frame.appendChild(host);
+    } else if (s.kind === "ellipse") el("ellipse", { cx: s.x + s.width / 2, cy: s.y + s.height / 2, rx: s.width / 2, ry: s.height / 2, class: "shape" }, g);
     else el("rect", { x: s.x, y: s.y, width: s.width, height: s.height, rx: 10, class: s.kind === "text" ? "plain" : "shape" }, g);
     if (s.kind === "bars") {
       const max = Math.max(1, ...s.data.map((d) => d.value)), slot = s.width / s.data.length;
@@ -42,7 +62,7 @@ function draw() {
         el("text", { x: s.x + n * slot + slot / 2, y: s.y + s.height - 6, class: "small" }, g, d.label);
       });
     }
-    if (s.label) el("text", { x: s.x + s.width / 2, y: s.kind === "bars" ? s.y + 16 : s.y + s.height / 2 + 5 }, g, s.label);
+    if (s.label && s.kind !== "model3d") el("text", { x: s.x + s.width / 2, y: s.kind === "bars" ? s.y + 16 : s.y + s.height / 2 + 5 }, g, s.label);
     if (s.id === selected) el("circle", { cx: s.x + s.width, cy: s.y + s.height, r: 9 / view.k, class: "handle", "data-resize": s.id }, g);
   }
 }
@@ -56,6 +76,7 @@ const zoom = (factor, x, y) => {
 };
 const pointers = new Map();
 svg.addEventListener("pointerdown", (e) => {
+  if (e.target.closest?.("model-viewer")) return;
   pointers.set(e.pointerId, [e.clientX, e.clientY]);
   // Redrawing removes the touched node, so keep the pointer on the board itself.
   svg.setPointerCapture(e.pointerId);
@@ -93,7 +114,7 @@ svg.addEventListener("pointermove", (e) => {
 const lift = (e) => { pointers.delete(e.pointerId); drag = null; };
 addEventListener("pointerup", lift);
 addEventListener("pointercancel", lift);
-svg.addEventListener("wheel", (e) => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX, e.clientY); }, { passive: false });
+svg.addEventListener("wheel", (e) => { if (e.target.closest?.("model-viewer")) return; e.preventDefault(); zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX, e.clientY); }, { passive: false });
 const field = document.getElementById("label");
 document.getElementById("edit").onclick = () => {
   const s = selected && byId(selected);
@@ -121,6 +142,7 @@ export function renderBoardFragment(scene: Scene): string {
   const data = JSON.stringify(scene).replaceAll("<", "\\u003c");
   return `<style>
 #board{display:block;width:100%;height:480px;touch-action:none;cursor:grab}
+#board .model-title{font-size:12px;font-weight:600}#board .model-host{width:100%;height:100%;overflow:hidden;border-radius:8px}#board model-viewer{--poster-color:transparent}
 .shape{fill:rgba(90,120,255,.14);stroke:#5a78ff;stroke-width:2}
 .plain{fill:transparent}.selected .shape,.selected .plain{stroke:#ff8a3d;stroke-width:3}
 .bar{fill:#5a78ff}.arrow{stroke:#8a8f98;stroke-width:2}.tip{fill:#8a8f98}.handle{fill:#ff8a3d;cursor:nwse-resize}
@@ -131,6 +153,7 @@ export function renderBoardFragment(scene: Scene): string {
 </style>
 <svg id="board" aria-label="Whiteboard"></svg>
 <div class="tools"><input id="label" aria-label="New label" placeholder="New label"><button id="edit">Rename</button><button id="remove">Delete</button><button id="undo">Undo</button></div>
+${scene.items.some((item) => item.kind === "model3d") ? '<${"script"} type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></${"script"}>' : ""}
 <script>let scene = ${data};${CLIENT}</script>`;
 }
 
