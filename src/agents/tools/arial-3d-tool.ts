@@ -1,11 +1,15 @@
 import { randomUUID } from "node:crypto";
+import path from "node:path";
 import { Type } from "typebox";
+import { sniffImageMimeType } from "../../image-generation/image-assets.js";
+import { loadMediaToolReferences } from "./media-tool-shared.js";
 import { generateTripoTextModel } from "../../sedance/arial/tripo-provider.js";
 import {
   generateArialImage,
   generateArialMultiview,
   persistArialGlb,
   rigAndAnimateArial,
+  uploadArialReference,
 } from "../../sedance/arial/advanced-workflows.js";
 import { renderBoardFragment } from "../../sedance/whiteboard/page.js";
 import { addGeneratedModelToWhiteboard } from "./whiteboard-tool.js";
@@ -14,6 +18,9 @@ import type { AnyAgentTool } from "./common.js";
 export function createArial3DTool(options: {
   showWidget: AnyAgentTool;
   boardKey: string;
+  workspaceDir?: string;
+  cwd?: string;
+  sandbox?: Parameters<typeof loadMediaToolReferences>[0]["sandbox"];
 }): AnyAgentTool {
   const { showWidget, boardKey } = options;
   return {
@@ -27,14 +34,19 @@ export function createArial3DTool(options: {
       mode: Type.Optional(Type.String({ enum: ["text", "image", "multiview", "rig-animate"], default: "text" })),
       prompt: Type.Optional(Type.String({ maxLength: 2000 })),
       label: Type.Optional(Type.String({ maxLength: 80 })),
+      image: Type.Optional(Type.String({ maxLength: 4096, description: "Reference image path, file URL, data URL or HTTPS URL." })),
       imageUrl: Type.Optional(Type.String({ maxLength: 4096 })),
       imageFileToken: Type.Optional(Type.String({ maxLength: 256 })),
+      front: Type.Optional(Type.String({ maxLength: 4096, description: "Front reference image path or URL." })),
       frontUrl: Type.Optional(Type.String({ maxLength: 4096 })),
       frontFileToken: Type.Optional(Type.String({ maxLength: 256 })),
+      left: Type.Optional(Type.String({ maxLength: 4096 })),
       leftUrl: Type.Optional(Type.String({ maxLength: 4096 })),
       leftFileToken: Type.Optional(Type.String({ maxLength: 256 })),
+      back: Type.Optional(Type.String({ maxLength: 4096 })),
       backUrl: Type.Optional(Type.String({ maxLength: 4096 })),
       backFileToken: Type.Optional(Type.String({ maxLength: 256 })),
+      right: Type.Optional(Type.String({ maxLength: 4096 })),
       rightUrl: Type.Optional(Type.String({ maxLength: 4096 })),
       rightFileToken: Type.Optional(Type.String({ maxLength: 256 })),
       sourceTaskId: Type.Optional(Type.String({ maxLength: 256 })),
@@ -45,28 +57,64 @@ export function createArial3DTool(options: {
     execute: async (toolCallId, rawArgs, signal) => {
       const args = rawArgs as {
         mode?: "text" | "image" | "multiview" | "rig-animate";
-        prompt?: string; label?: string; imageUrl?: string; imageFileToken?: string;
-        frontUrl?: string; frontFileToken?: string; leftUrl?: string; leftFileToken?: string;
-        backUrl?: string; backFileToken?: string; rightUrl?: string; rightFileToken?: string;
+        prompt?: string; label?: string; image?: string; imageUrl?: string; imageFileToken?: string;
+        front?: string; frontUrl?: string; frontFileToken?: string; left?: string; leftUrl?: string; leftFileToken?: string;
+        back?: string; backUrl?: string; backFileToken?: string; right?: string; rightUrl?: string; rightFileToken?: string;
         sourceTaskId?: string; rigType?: "biped" | "quadruped" | "hexapod" | "octopod" | "avian" | "serpentine" | "aquatic" | "others";
         animation?: string;
       };
       const mode = args.mode ?? "text";
+      const resolveReference = async (raw: string): Promise<{ url?: string; fileToken?: string }> => {
+        const loaded = await loadMediaToolReferences({
+          inputs: [raw],
+          toolName: "image_generate",
+          expectedKind: "image",
+          sandbox: options.sandbox ?? null,
+          workspaceDir: options.workspaceDir,
+          cwd: options.cwd,
+          maxBytes: 20 * 1024 * 1024,
+          signal,
+          mapRemote: (url) => ({ url }),
+          mapMedia: (media) => ({
+            buffer: media.buffer,
+            mimeType: ("contentType" in media && media.contentType) || ("mimeType" in media && media.mimeType) || "image/png",
+          }),
+        });
+        const source = loaded[0]?.source as { url?: string; buffer?: Buffer; mimeType?: string } | undefined;
+        if (!source) throw new Error("Reference image could not be loaded.");
+        if (source.url) return { url: source.url };
+        if (!source.buffer) throw new Error("Reference image has no readable bytes.");
+        const detected = sniffImageMimeType(source.buffer, source.mimeType ?? "image/png");
+        if (!["image/png", "image/jpeg", "image/webp"].includes(detected.mimeType)) {
+          throw new Error("Arial accepts PNG, JPEG and WebP reference images.");
+        }
+        const extension = detected.mimeType === "image/jpeg" ? "jpg" : detected.mimeType.split("/")[1];
+        const filename = "arial-reference-" + randomUUID() + "." + extension;
+        const fileToken = await uploadArialReference({
+          bytes: source.buffer,
+          mimeType: detected.mimeType as "image/png" | "image/jpeg" | "image/webp",
+          filename,
+          ...(signal ? { signal } : {}),
+        });
+        return { fileToken };
+      };
       let generated: { provider: "tripo"; taskId: string; modelUrl: string; rigged?: boolean; animation?: string };
       if (mode === "image") {
-        if (!args.imageUrl && !args.imageFileToken) throw new Error("image mode requires imageUrl or imageFileToken.");
+        const reference = args.imageFileToken
+          ? { fileToken: args.imageFileToken }
+          : await resolveReference(args.image ?? args.imageUrl ?? "");
         generated = await generateArialImage({
-          image: { ...(args.imageUrl ? { url: args.imageUrl } : {}), ...(args.imageFileToken ? { fileToken: args.imageFileToken } : {}) },
+          image: reference,
           ...(args.prompt ? { prompt: args.prompt } : {}),
           ...(signal ? { signal } : {}),
         });
       } else if (mode === "multiview") {
         generated = await generateArialMultiview({
           views: {
-            ...(args.frontUrl || args.frontFileToken ? { front: { ...(args.frontUrl ? { url: args.frontUrl } : {}), ...(args.frontFileToken ? { fileToken: args.frontFileToken } : {}) } } : {}),
-            ...(args.leftUrl || args.leftFileToken ? { left: { ...(args.leftUrl ? { url: args.leftUrl } : {}), ...(args.leftFileToken ? { fileToken: args.leftFileToken } : {}) } } : {}),
-            ...(args.backUrl || args.backFileToken ? { back: { ...(args.backUrl ? { url: args.backUrl } : {}), ...(args.backFileToken ? { fileToken: args.backFileToken } : {}) } } : {}),
-            ...(args.rightUrl || args.rightFileToken ? { right: { ...(args.rightUrl ? { url: args.rightUrl } : {}), ...(args.rightFileToken ? { fileToken: args.rightFileToken } : {}) } } : {}),
+            ...(args.frontFileToken ? { front: { fileToken: args.frontFileToken } } : (args.front || args.frontUrl) ? { front: await resolveReference(args.front ?? args.frontUrl!) } : {}),
+            ...(args.leftFileToken ? { left: { fileToken: args.leftFileToken } } : (args.left || args.leftUrl) ? { left: await resolveReference(args.left ?? args.leftUrl!) } : {}),
+            ...(args.backFileToken ? { back: { fileToken: args.backFileToken } } : (args.back || args.backUrl) ? { back: await resolveReference(args.back ?? args.backUrl!) } : {}),
+            ...(args.rightFileToken ? { right: { fileToken: args.rightFileToken } } : (args.right || args.rightUrl) ? { right: await resolveReference(args.right ?? args.rightUrl!) } : {}),
           },
           ...(args.prompt ? { prompt: args.prompt } : {}),
           ...(signal ? { signal } : {}),
