@@ -40,17 +40,31 @@ export function createAndroidAdapters(options: { invoke: AndroidInvoke }): {
     async execute(action: ComputerAction): Promise<ExecResult> {
       const call = toCall(action);
       if (!call) {
-        return { ok: false, reason: "error", detail: `action "${action.kind}" is not supported on Android` };
+        return {
+          ok: false,
+          reason: "error",
+          detail: `action "${action.kind}" is not supported on Android`,
+        };
       }
       try {
-        const result = (await invoke(call.op, call.args)) as { ok?: boolean; code?: string; error?: string } | undefined;
+        const result = (await invoke(call.op, call.args)) as
+          | { ok?: boolean; code?: string; error?: string }
+          | undefined;
         if (result && result.ok === false) {
           const stale = /stale|not_found|node_gone/i.test(result.code ?? result.error ?? "");
-          return { ok: false, reason: stale ? "stale_ref" : "error", detail: result.error ?? result.code };
+          return {
+            ok: false,
+            reason: stale ? "stale_ref" : "error",
+            detail: result.error ?? result.code,
+          };
         }
         return { ok: true };
       } catch (error) {
-        return { ok: false, reason: "error", detail: error instanceof Error ? error.message : String(error) };
+        return {
+          ok: false,
+          reason: "error",
+          detail: error instanceof Error ? error.message : String(error),
+        };
       }
     },
   };
@@ -62,9 +76,14 @@ function toCall(action: ComputerAction): { op: string; args: Record<string, unkn
     case "click":
       return { op: "activate", args: { ref: action.ref } };
     case "type":
-      return action.ref ? { op: "setText", args: { ref: action.ref, text: action.text } } : undefined;
+      return action.ref
+        ? { op: "setText", args: { ref: action.ref, text: action.text } }
+        : undefined;
     case "scroll":
-      return { op: "scroll", args: { direction: action.direction, amount: action.amount, ref: action.ref } };
+      return {
+        op: "scroll",
+        args: { direction: action.direction, amount: action.amount, ref: action.ref },
+      };
     case "key": {
       const global = GLOBAL_KEYS[action.keys.toLowerCase()];
       return global ? { op: "globalAction", args: { action: global } } : undefined;

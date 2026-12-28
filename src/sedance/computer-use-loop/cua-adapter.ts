@@ -1,4 +1,11 @@
-import type { ComputerAction, ExecResult, Executor, Observation, Perceiver, UiElement } from "./types.js";
+import type {
+  ComputerAction,
+  ExecResult,
+  Executor,
+  Observation,
+  Perceiver,
+  UiElement,
+} from "./types.js";
 
 export type ComputerAct = (params: Record<string, unknown>) => Promise<unknown>;
 
@@ -28,8 +35,10 @@ export function parseCuaElements(result: unknown): UiElement[] {
       out.push({
         ref,
         role: str(record.role) ?? "element",
-        label: str(record.label) ?? str(record.title) ?? str(record.name) ?? str(record.description),
+        label:
+          str(record.label) ?? str(record.title) ?? str(record.name) ?? str(record.description),
         value: str(record.value),
+        ...(isBounds(record.bounds) ? { bounds: record.bounds } : {}),
         enabled: typeof record.enabled === "boolean" ? record.enabled : undefined,
       });
     }
@@ -41,31 +50,66 @@ export function parseCuaElements(result: unknown): UiElement[] {
   return out;
 }
 
+function isBounds(value: unknown): value is NonNullable<UiElement["bounds"]> {
+  const b = value as Record<string, unknown> | null;
+  return Boolean(b) && ["x", "y", "width", "height"].every((key) => typeof b?.[key] === "number");
+}
+
+/** The computer tool nests results under `details.result`; direct transports do not. */
+function unwrap(result: unknown): Record<string, unknown> {
+  const outer = (result ?? {}) as Record<string, unknown>;
+  return outer.result && typeof outer.result === "object"
+    ? (outer.result as Record<string, unknown>)
+    : outer;
+}
+
+function readObservationId(result: unknown): string | undefined {
+  const inner = unwrap(result);
+  const observation = inner.observation as Record<string, unknown> | undefined;
+  return str(observation?.observationId) ?? str(inner.observationId);
+}
+
 export function createCuaAdapters(options: { act: ComputerAct; windowRef: string }): {
   perceiver: Perceiver;
   executor: Executor;
 } {
   let counter = 0;
+  let observationId: string | undefined;
   const { act, windowRef } = options;
   const perceiver: Perceiver = {
     async observe() {
       const result = await act({ action: "get_window_state", windowRef });
-      const id = (result as { observationId?: string } | null)?.observationId ?? `cua-${++counter}`;
-      return { id, elements: parseCuaElements(result) } satisfies Observation;
+      observationId = readObservationId(result);
+      return {
+        id: observationId ?? `cua-${++counter}`,
+        elements: parseCuaElements(unwrap(result)),
+      } satisfies Observation;
     },
   };
   const executor: Executor = {
     async execute(action: ComputerAction): Promise<ExecResult> {
-      const params = toActParams(action, windowRef);
-      if (!params) {
-        return { ok: false, reason: "error", detail: `action "${action.kind}" is not supported by the desktop adapter` };
-      }
-      if (params.action === "wait") {
-        await new Promise((resolve) => setTimeout(resolve, Number(params.ms) || 0));
+      if (action.kind === "wait") {
+        await new Promise((resolve) => {
+          setTimeout(resolve, action.ms);
+        });
         return { ok: true };
       }
+      const params = toActParams(action, windowRef);
+      if (!params) {
+        return {
+          ok: false,
+          reason: "error",
+          detail: `action "${action.kind}" is not supported by the desktop adapter`,
+        };
+      }
       try {
-        await act(params);
+        const result = await act({ ...params, ...(observationId ? { observationId } : {}) });
+        const inner = unwrap(result);
+        const refused = (result as { status?: unknown } | null)?.status === "refused";
+        if (inner.ok === false || refused) {
+          const detail = JSON.stringify(inner.details ?? inner);
+          return { ok: false, reason: STALE.test(detail) ? "stale_ref" : "error", detail };
+        }
         return { ok: true };
       } catch (error) {
         const detail = error instanceof Error ? error.message : String(error);
@@ -76,14 +120,23 @@ export function createCuaAdapters(options: { act: ComputerAct; windowRef: string
   return { perceiver, executor };
 }
 
-function toActParams(action: ComputerAction, windowRef: string): Record<string, unknown> | undefined {
+/** Maps a planner action onto the `computer` tool's argument names. */
+function toActParams(
+  action: ComputerAction,
+  windowRef: string,
+): Record<string, unknown> | undefined {
   switch (action.kind) {
     case "click":
-      return { action: "click", windowRef, elementRef: action.ref };
+      return { action: "left_click", windowRef, elementRef: action.ref };
     case "type":
-      return { action: "type", windowRef, text: action.text, ...(action.ref ? { elementRef: action.ref } : {}) };
+      return {
+        action: "type",
+        windowRef,
+        text: action.text,
+        ...(action.ref ? { elementRef: action.ref } : {}),
+      };
     case "key":
-      return { action: "key", windowRef, keys: action.keys };
+      return { action: "key", windowRef, text: action.keys };
     case "scroll":
       return {
         action: "scroll",
@@ -92,8 +145,6 @@ function toActParams(action: ComputerAction, windowRef: string): Record<string, 
         scrollAmount: action.amount ?? 3,
         ...(action.ref ? { elementRef: action.ref } : {}),
       };
-    case "wait":
-      return { action: "wait", ms: action.ms };
     default:
       return undefined;
   }

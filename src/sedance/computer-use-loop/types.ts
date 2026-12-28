@@ -44,7 +44,9 @@ export type HistoryEntry = {
   detail?: string;
 };
 
-export type ExecResult = { ok: true } | { ok: false; reason: "stale_ref" | "error"; detail?: string };
+export type ExecResult =
+  | { ok: true }
+  | { ok: false; reason: "stale_ref" | "error"; detail?: string };
 
 export type Perceiver = { observe(signal?: AbortSignal): Promise<Observation> };
 
@@ -58,7 +60,11 @@ export type Planner = {
 };
 
 export type Executor = {
-  execute(action: ComputerAction, observation: Observation, signal?: AbortSignal): Promise<ExecResult>;
+  execute(
+    action: ComputerAction,
+    observation: Observation,
+    signal?: AbortSignal,
+  ): Promise<ExecResult>;
 };
 
 export type ApprovalGate = (action: ComputerAction, observation: Observation) => Promise<boolean>;
@@ -71,6 +77,8 @@ export type RunOptions = {
   onPlan?: (step: PlanStep, observation: Observation) => void | Promise<void>;
   requiresApproval?: (action: ComputerAction, observation: Observation) => boolean;
   approve?: ApprovalGate;
+  /** Blocks while paused; resolves true if it had to wait. */
+  holdIfPaused?: () => Promise<boolean>;
   maxSteps?: number;
   maxStaleRetries?: number;
   maxNoProgress?: number;

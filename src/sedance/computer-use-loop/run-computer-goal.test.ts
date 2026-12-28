@@ -10,7 +10,9 @@ const screen = (labels: string[]): Observation => ({
 
 describe("llm planner", () => {
   it("parses fenced JSON and rejects bad actions", () => {
-    const ok = parsePlanStep('```json\n{"action":{"kind":"click","ref":"e1"},"expect":{"changed":true}}\n```');
+    const ok = parsePlanStep(
+      '```json\n{"action":{"kind":"click","ref":"e1"},"expect":{"changed":true}}\n```',
+    );
     expect(typeof ok === "string").toBe(false);
     expect(parsePlanStep('{"action":{"kind":"click"}}')).toBe('invalid action "click"');
     expect(parsePlanStep("nope")).toBe("no JSON object found");

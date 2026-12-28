@@ -12,7 +12,10 @@ function matches(element: UiElement, matcher: ElementMatcher): boolean {
 
 export function fingerprint(observation: Observation): string {
   return observation.elements
-    .map((element) => `${element.role}|${element.label ?? ""}|${element.value ?? ""}|${element.enabled ?? true}`)
+    .map(
+      (element) =>
+        `${element.role}|${element.label ?? ""}|${element.value ?? ""}|${element.enabled ?? true}`,
+    )
     .join("\n");
 }
 
@@ -30,7 +33,10 @@ export function verifyExpectation(
   if (expect.disappears && after.elements.some((element) => matches(element, expect.disappears!))) {
     return false;
   }
-  if (expect.changed !== undefined && (fingerprint(before) !== fingerprint(after)) !== expect.changed) {
+  if (
+    expect.changed !== undefined &&
+    (fingerprint(before) !== fingerprint(after)) !== expect.changed
+  ) {
     return false;
   }
   return true;

@@ -14,7 +14,9 @@ const obs = (label: string): Observation => ({
 
 describe("cua adapter", () => {
   it("parses nested accessibility refs", () => {
-    const elements = parseCuaElements({ tree: { children: [{ elementRef: "a", role: "button", title: "OK" }] } });
+    const elements = parseCuaElements({
+      tree: { children: [{ elementRef: "a", role: "button", title: "OK" }] },
+    });
     expect(elements).toHaveLength(1);
     expect(elements[0]?.label).toBe("OK");
   });
@@ -32,10 +34,13 @@ describe("cua adapter", () => {
       },
     });
     expect(await executor.execute({ kind: "click", ref: "e1" }, obs("x"))).toEqual({ ok: true });
-    expect(calls[0]).toEqual({ action: "click", windowRef: "w1", elementRef: "e1" });
+    expect(calls[0]).toEqual({ action: "left_click", windowRef: "w1", elementRef: "e1" });
     const stale = await executor.execute({ kind: "click", ref: "old" }, obs("x"));
     expect(stale.ok === false && stale.reason).toBe("stale_ref");
-    const unsupported = await executor.execute({ kind: "drag", fromRef: "a", toRef: "b" }, obs("x"));
+    const unsupported = await executor.execute(
+      { kind: "drag", fromRef: "a", toRef: "b" },
+      obs("x"),
+    );
     expect(unsupported.ok).toBe(false);
   });
 });
@@ -46,7 +51,9 @@ describe("android adapter", () => {
     const { perceiver, executor } = createAndroidAdapters({
       invoke: async (op, args) => {
         calls.push([op, args]);
-        return op === "snapshot" ? { id: "s1", nodes: [{ ref: "n1", role: "button", text: "Save" }] } : { ok: true };
+        return op === "snapshot"
+          ? { id: "s1", nodes: [{ ref: "n1", role: "button", text: "Save" }] }
+          : { ok: true };
       },
     });
     const observation = await perceiver.observe();

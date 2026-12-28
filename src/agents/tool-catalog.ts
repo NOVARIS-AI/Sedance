@@ -103,6 +103,7 @@ const CORE_TOOL_DESCRIPTIONS = {
   openclaw: "Delegate OpenClaw setup and repair",
   nodes: "Nodes + devices",
   computer: "Control the Gateway desktop or a paired computer",
+  computer_goal: "Complete a goal on a desktop window, verifying each step",
   mobile_ui: "Observe and control a paired Android app",
   agents_list: "List agents",
   get_goal: "Get current thread goal",

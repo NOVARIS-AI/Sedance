@@ -32,7 +32,9 @@ export function parsePlanStep(raw: string): PlanStep | string {
       action = str(a.ref) ? { kind: "click", ref: a.ref } : undefined;
       break;
     case "type":
-      action = str(a.text) ? { kind: "type", text: a.text, ...(str(a.ref) ? { ref: a.ref } : {}) } : undefined;
+      action = str(a.text)
+        ? { kind: "type", text: a.text, ...(str(a.ref) ? { ref: a.ref } : {}) }
+        : undefined;
       break;
     case "key":
       action = str(a.keys) ? { kind: "key", keys: a.keys } : undefined;
@@ -49,13 +51,19 @@ export function parsePlanStep(raw: string): PlanStep | string {
           : undefined;
       break;
     case "drag":
-      action = str(a.fromRef) && str(a.toRef) ? { kind: "drag", fromRef: a.fromRef, toRef: a.toRef } : undefined;
+      action =
+        str(a.fromRef) && str(a.toRef)
+          ? { kind: "drag", fromRef: a.fromRef, toRef: a.toRef }
+          : undefined;
       break;
     case "navigate":
       action = str(a.target) ? { kind: "navigate", target: a.target } : undefined;
       break;
     case "wait":
-      action = typeof a.ms === "number" ? { kind: "wait", ms: Math.min(Math.max(a.ms, 0), 10_000) } : undefined;
+      action =
+        typeof a.ms === "number"
+          ? { kind: "wait", ms: Math.min(Math.max(a.ms, 0), 10_000) }
+          : undefined;
       break;
     case "done":
       action = str(a.summary) ? { kind: "done", summary: a.summary } : undefined;
@@ -67,13 +75,19 @@ export function parsePlanStep(raw: string): PlanStep | string {
   if (!action) {
     return `invalid action "${String(a.kind)}"`;
   }
-  return { action, ...(record.expect && typeof record.expect === "object" ? { expect: record.expect } : {}) };
+  return {
+    action,
+    ...(record.expect && typeof record.expect === "object" ? { expect: record.expect } : {}),
+  };
 }
 
 function renderElements(observation: Observation, max: number): string {
   return observation.elements
     .slice(0, max)
-    .map((e) => `${e.ref} | ${e.role} | ${e.label ?? ""}${e.value ? ` = ${e.value}` : ""}${e.enabled === false ? " (disabled)" : ""}`)
+    .map(
+      (e) =>
+        `${e.ref} | ${e.role} | ${e.label ?? ""}${e.value ? ` = ${e.value}` : ""}${e.enabled === false ? " (disabled)" : ""}`,
+    )
     .join("\n");
 }
 
@@ -88,7 +102,10 @@ export function createLlmPlanner(options: {
     async plan({ goal, observation, history, hint }) {
       const recent = history
         .slice(-maxHistory)
-        .map((h) => `${h.step}. ${JSON.stringify(h.action)} -> ${h.outcome}${h.detail ? ` (${h.detail})` : ""}`)
+        .map(
+          (h) =>
+            `${h.step}. ${JSON.stringify(h.action)} -> ${h.outcome}${h.detail ? ` (${h.detail})` : ""}`,
+        )
         .join("\n");
       const base = `Goal: ${goal}\n${hint ? `Hint: ${hint}\n` : ""}Recent actions:\n${recent || "(none)"}\nElements (ref | role | label):\n${renderElements(observation, maxElements)}`;
       let user = base;

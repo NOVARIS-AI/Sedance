@@ -28,6 +28,9 @@ export async function runGoal(options: RunOptions): Promise<RunResult> {
     hint = undefined;
     const { action } = planned;
     await options.onPlan?.(planned, observation);
+    if (options.signal?.aborted) {
+      return { status: "aborted", summary: "Aborted before completion.", history };
+    }
 
     if (action.kind === "done") {
       return { status: "done", summary: action.summary, history };
@@ -45,13 +48,25 @@ export async function runGoal(options: RunOptions): Promise<RunResult> {
       }
     }
 
+    if (await options.holdIfPaused?.()) {
+      observation = await options.perceiver.observe(options.signal);
+      hint = "Execution was paused. Re-read the screen before acting.";
+      continue;
+    }
+    if (options.signal?.aborted) {
+      return { status: "aborted", summary: "Aborted before completion.", history };
+    }
     const result = await options.executor.execute(action, observation, options.signal);
 
     if (!result.ok && result.reason === "stale_ref") {
       history.push({ step, action, outcome: "stale", detail: result.detail });
       staleRetries++;
       if (staleRetries > maxStale) {
-        return { status: "failed", summary: "Interface kept changing; element references went stale.", history };
+        return {
+          status: "failed",
+          summary: "Interface kept changing; element references went stale.",
+          history,
+        };
       }
       observation = await options.perceiver.observe(options.signal);
       hint = "Element references changed. Re-read the new observation before acting.";
@@ -80,5 +95,9 @@ export async function runGoal(options: RunOptions): Promise<RunResult> {
     observation = after;
   }
 
-  return { status: "step_limit", summary: "Step limit reached before the goal was completed.", history };
+  return {
+    status: "step_limit",
+    summary: "Step limit reached before the goal was completed.",
+    history,
+  };
 }

@@ -508,7 +508,25 @@ function* createOpenClawToolsSteps(
                   computerTool,
                   createComputerGoalTool({
                     computerTool,
-                    resolveComplete: options?.resolveComputerGoalComplete ?? (async () => undefined),
+                    resolveComplete:
+                      options?.resolveComputerGoalComplete ??
+                      (async () => async (request) => {
+                        const { createRuntimeLlm } =
+                          await import("../plugins/runtime/runtime-llm.runtime.js");
+                        const goalSessionKey = options?.runSessionKey ?? options?.agentSessionKey;
+                        return await createRuntimeLlm({
+                          getConfig: () => resolvedConfig,
+                          authority: {
+                            caller: { kind: "host", id: "computer_goal" },
+                            requiresBoundAgent: true,
+                            ...(goalSessionKey ? { sessionKey: goalSessionKey } : {}),
+                            agentId: sessionAgentId,
+                            allowAgentIdOverride: false,
+                            allowModelOverride: false,
+                            allowComplete: true,
+                          },
+                        }).complete(request);
+                      }),
                   }),
                 ];
               })()),

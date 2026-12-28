@@ -2,7 +2,11 @@ import type { ComputerAction, Observation } from "./types.js";
 
 export type OverlayMessage =
   | { kind: "text"; text: string }
-  | { kind: "circle"; bounds: { x: number; y: number; width: number; height: number }; label?: string }
+  | {
+      kind: "circle";
+      bounds: { x: number; y: number; width: number; height: number };
+      label?: string;
+    }
   | { kind: "clear" };
 
 export type OverlaySink = (message: OverlayMessage) => void | Promise<void>;
