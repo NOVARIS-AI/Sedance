@@ -54,6 +54,12 @@ function checkShape(shape: Shape): void {
     if (typeof shape.taskId !== "string" || !shape.taskId) {
       throw new Error(`${shape.id}: model3d needs a generation task ID`);
     }
+    if (shape.assetPath !== undefined && (typeof shape.assetPath !== "string" || !shape.assetPath.startsWith("/"))) {
+      throw new Error(`${shape.id}: saved asset path must be an absolute local path`);
+    }
+    if (shape.animation !== undefined && (typeof shape.animation !== "string" || shape.animation.length > 80)) {
+      throw new Error(`${shape.id}: invalid animation name`);
+    }
   }
   if (shape.kind === "model3d") {
     if (shape.assetPath !== undefined && (typeof shape.assetPath !== "string" || shape.assetPath.length > 4096)) {
