@@ -28,6 +28,20 @@ describe("Whiteboard 3D scene items", () => {
     }])).toThrow(/HTTPS/);
   });
 
+  it("retains a saved asset path and animation metadata", () => {
+    const board = createBoard();
+    const saved = board.apply([{ op: "add", item: model }]).items[0];
+    expect(saved).toMatchObject({ assetPath: model.assetPath, animation: "preset:idle" });
+  });
+
+  it("rejects unsafe saved asset paths", () => {
+    const board = createBoard();
+    expect(() => board.apply([{
+      op: "add",
+      item: { ...model, assetPath: "../outside.glb" },
+    }])).toThrow(/absolute local path/);
+  });
+
   it("rejects model items without a generation task ID", () => {
     const board = createBoard();
     expect(() => board.apply([{
