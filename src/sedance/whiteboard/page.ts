@@ -2,7 +2,6 @@ import type { Scene } from "./scene.js";
 
 const CLIENT = String.raw`
 const NS = "http://www.w3.org/2000/svg";
-const HTML_NS = "http://www.w3.org/1999/xhtml";
 const svg = document.getElementById("board");
 const view = { x: 0, y: 0, k: 1 };
 let selected = null, drag = null;
@@ -39,10 +38,10 @@ function draw() {
       const frame = el("foreignObject", {
         x: s.x + 4, y: s.y + 26, width: Math.max(40, s.width - 8), height: Math.max(40, s.height - 30)
       }, g);
-      const host = document.createElementNS(HTML_NS, "div");
+      const host = document.createElement("div");
       host.setAttribute("class", "model-host");
-      const viewer = document.createElementNS(HTML_NS, "model-viewer");
-      viewer.setAttribute("src", s.modelUrl);
+      const viewer = document.createElement("model-viewer");
+      viewer.setAttribute("src", s.modelUrl || "");
       viewer.setAttribute("camera-controls", "");
       viewer.setAttribute("loading", "lazy");
       viewer.setAttribute("shadow-intensity", "1");
