@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { Type } from "typebox";
 import { getMediaDir } from "../../media/store-path.js";
+import { buildArialModelMediaUrl } from "../../media/arial-model-url.js";
 import { textResult } from "./tool-results.js";
 import type { AnyAgentTool } from "./common.js";
 
@@ -26,13 +27,19 @@ export function createArialAssetLibraryTool(): AnyAgentTool {
         .map(async (entry) => {
           const absolutePath = path.join(directory, entry.name);
           const stat = await fs.stat(absolutePath);
-          return { id: entry.name, path: absolutePath, sizeBytes: stat.size, updatedAt: stat.mtime.toISOString() };
+          return {
+            id: entry.name,
+            path: absolutePath,
+            url: buildArialModelMediaUrl(entry.name),
+            sizeBytes: stat.size,
+            updatedAt: stat.mtime.toISOString(),
+          };
         }));
       assets.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
       const result = assets.slice(0, limit);
       return textResult(
         result.length
-          ? "Arial's saved 3D assets:\n" + result.map((asset) => `- ${asset.id} · ${(asset.sizeBytes / (1024 * 1024)).toFixed(2)} MB · ${asset.path}`).join("\n")
+          ? "Arial's saved 3D assets:\n" + result.map((asset) => `- ${asset.id} · ${(asset.sizeBytes / (1024 * 1024)).toFixed(2)} MB · ${asset.url}`).join("\n")
           : "Arial's saved 3D asset library is empty.",
         { assets: result, total: assets.length },
       );
