@@ -1,6 +1,6 @@
 import type { ComputerAction, ExecResult, Executor, Observation, Perceiver } from "./types.js";
 
-export type AndroidInvoke = (op: string, args: Record<string, unknown>) => Promise<unknown>;
+export type AndroidInvoke = (op: string, args: Record<string, unknown>, signal?: AbortSignal) => Promise<unknown>;
 
 type SnapshotNode = {
   ref: string;
@@ -23,8 +23,9 @@ export function createAndroidAdapters(options: { invoke: AndroidInvoke }): {
 } {
   const { invoke } = options;
   const perceiver: Perceiver = {
-    async observe(): Promise<Observation> {
-      const snapshot = (await invoke("snapshot", {})) as { id: string; nodes?: SnapshotNode[] };
+    async observe(signal?: AbortSignal): Promise<Observation> {
+      signal?.throwIfAborted();
+      const snapshot = (await invoke("snapshot", {}, signal)) as { id: string; nodes?: SnapshotNode[] };
       return {
         id: snapshot.id,
         elements: (snapshot.nodes ?? []).map((node) => ({
@@ -37,13 +38,14 @@ export function createAndroidAdapters(options: { invoke: AndroidInvoke }): {
     },
   };
   const executor: Executor = {
-    async execute(action: ComputerAction): Promise<ExecResult> {
+    async execute(action: ComputerAction, _observation, signal?: AbortSignal): Promise<ExecResult> {
+      signal?.throwIfAborted();
       const call = toCall(action);
       if (!call) {
         return { ok: false, reason: "error", detail: `action "${action.kind}" is not supported on Android` };
       }
       try {
-        const result = (await invoke(call.op, call.args)) as { ok?: boolean; code?: string; error?: string } | undefined;
+        const result = (await invoke(call.op, call.args, signal)) as { ok?: boolean; code?: string; error?: string } | undefined;
         if (result && result.ok === false) {
           const stale = /stale|not_found|node_gone/i.test(result.code ?? result.error ?? "");
           return { ok: false, reason: stale ? "stale_ref" : "error", detail: result.error ?? result.code };
