@@ -4,6 +4,19 @@ import { createBoard, type SceneOp } from "../../sedance/whiteboard/scene.js";
 import type { AnyAgentTool } from "./common.js";
 
 const MAX_BOARDS = 50;
+
+export type GeneratedWhiteboardModel = {
+  id: string;
+  kind: "model3d";
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  label: string;
+  modelUrl: string;
+  provider: "tripo";
+  taskId: string;
+};
 // Boards live for the life of the process, so follow-up calls can edit what was drawn.
 const boards = new Map<string, ReturnType<typeof createBoard>>();
 
@@ -19,6 +32,11 @@ function boardFor(key: string): ReturnType<typeof createBoard> {
     boards.delete(oldest);
   }
   return board;
+}
+
+/** Adds a completed Arial model to the same session board used by the Whiteboard tool. */
+export function addGeneratedModelToWhiteboard(boardKey: string, model: GeneratedWhiteboardModel) {
+  return boardFor(boardKey).apply([{ op: "add", item: model }]);
 }
 
 /** Draws on the Sedance Whiteboard and shows it through the existing widget surface. */
