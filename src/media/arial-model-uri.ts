@@ -33,7 +33,8 @@ export function parseArialModelMediaUri(source: string) {
     id.includes("\\") ||
     id.includes("\0") ||
     id.length > 255 ||
-    !id.toLowerCase().endsWith(".glb")
+    id.includes("%") ||
+    !/^[\\p{L}\\p{N}._-]+---[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.glb$/iu.test(id)
   ) {
     throw new MediaReferenceError("invalid-path", "Invalid Arial model media URI.");
   }
