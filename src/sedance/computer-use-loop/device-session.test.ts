@@ -87,8 +87,9 @@ describe("unified Sedance device session", () => {
           if (op === "snapshot") {
             return { id: "snapshot-abort", nodes: [{ ref: "button-1", role: "button", text: "Open", enabled: true }] };
           }
-          expect(signal).toBe(controller.signal);
+          expect(signal).toBeDefined();
           controller.abort();
+          expect(signal?.aborted).toBe(true);
           return { ok: true };
         },
       },
