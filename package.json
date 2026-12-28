@@ -2472,7 +2472,8 @@
     "static:validators:gen": "node --import ./scripts/tsx.mjs scripts/generate-static-validators.mts",
     "static:validators:check": "node --import ./scripts/tsx.mjs scripts/generate-static-validators.mts --check",
     "validators:check": "pnpm gateway:validators:check && pnpm ui:validators:check && pnpm codex-app-server:validators:check && pnpm static:validators:check && pnpm lobster:validators:check",
-    "verify": "node --import ./scripts/tsx.mjs scripts/verify.mts"
+    "verify": "node --import ./scripts/tsx.mjs scripts/verify.mts",
+    "prebuild": "node scripts/vendor-model-viewer.mjs"
   },
   "bundleDependencies": [
     "@homebridge/ciao",
