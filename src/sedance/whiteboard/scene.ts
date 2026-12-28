@@ -1,12 +1,15 @@
 export type Shape = {
   id: string;
-  kind: "rect" | "ellipse" | "text" | "bars";
+  kind: "rect" | "ellipse" | "text" | "bars" | "model3d";
   x: number;
   y: number;
   width: number;
   height: number;
   label?: string;
   data?: { label: string; value: number }[];
+  modelUrl?: string;
+  provider?: "tripo";
+  taskId?: string;
 };
 export type Connector = { id: string; kind: "arrow"; from: string; to: string };
 export type Item = Shape | Connector;
@@ -17,7 +20,7 @@ export type SceneOp =
   | { op: "update"; id: string; patch: Partial<Omit<Shape, "id" | "kind">> }
   | { op: "remove"; id: string };
 
-const KINDS = new Set(["rect", "ellipse", "text", "bars", "arrow"]);
+const KINDS = new Set(["rect", "ellipse", "text", "bars", "model3d", "arrow"]);
 const MAX_ITEMS = 500;
 
 function checkShape(shape: Shape): void {
@@ -30,6 +33,23 @@ function checkShape(shape: Shape): void {
     shape.height <= 0
   ) {
     throw new Error(`${shape.id}: position and size must be finite and positive`);
+  }
+  if (shape.kind === "model3d") {
+    if (shape.provider !== "tripo" || typeof shape.modelUrl !== "string" || shape.modelUrl.length > 4096) {
+      throw new Error(`${shape.id}: model3d needs a Tripo model URL`);
+    }
+    let modelUrl: URL;
+    try {
+      modelUrl = new URL(shape.modelUrl);
+    } catch {
+      throw new Error(`${shape.id}: model URL must be valid`);
+    }
+    if (modelUrl.protocol !== "https:" || modelUrl.username || modelUrl.password) {
+      throw new Error(`${shape.id}: model URL must use HTTPS`);
+    }
+    if (typeof shape.taskId !== "string" || !shape.taskId) {
+      throw new Error(`${shape.id}: model3d needs a generation task ID`);
+    }
   }
   if (
     shape.kind === "bars" &&
