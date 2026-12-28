@@ -1,19 +1,20 @@
 import { randomUUID } from "node:crypto";
-import path from "node:path";
 import { Type } from "typebox";
-import { sniffImageMimeType } from "../../image-generation/image-assets.js";
-import { loadMediaToolReferences } from "./media-tool-shared.js";
-import { generateTripoTextModel } from "../../sedance/arial/tripo-provider.js";
 import {
-  generateArialImage,
-  generateArialMultiview,
-  persistArialGlb,
-  rigAndAnimateArial,
-  uploadArialReference,
-} from "../../sedance/arial/advanced-workflows.js";
+  generateTripoImageModel,
+  generateTripoMultiviewModel,
+  generateTripoTextModel,
+  rigAndAnimateTripoModel,
+  type TripoImageInput,
+  type TripoModelResult,
+} from "../../sedance/arial/tripo-provider.js";
 import { renderBoardFragment } from "../../sedance/whiteboard/page.js";
 import { addGeneratedModelToWhiteboard } from "./whiteboard-tool.js";
+import { loadMediaToolReferences } from "./media-tool-shared.js";
 import type { AnyAgentTool } from "./common.js";
+
+const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
+type LoadedImage = TripoImageInput;
 
 export function createArial3DTool(options: {
   showWidget: AnyAgentTool;
@@ -23,115 +24,127 @@ export function createArial3DTool(options: {
   sandbox?: Parameters<typeof loadMediaToolReferences>[0]["sandbox"];
 }): AnyAgentTool {
   const { showWidget, boardKey } = options;
+  async function loadImage(reference: string, signal?: AbortSignal): Promise<LoadedImage> {
+    const [loaded] = await loadMediaToolReferences({
+      inputs: [reference],
+      toolName: "image_generate",
+      expectedKind: "image",
+      maxBytes: MAX_IMAGE_BYTES,
+      workspaceDir: options.workspaceDir ?? process.cwd(),
+      cwd: options.cwd ?? process.cwd(),
+      sandbox: options.sandbox ?? null,
+      signal,
+      mapMedia: (media) => ({
+        buffer: media.buffer,
+        mimeType:
+          ("contentType" in media && media.contentType) ||
+          ("mimeType" in media && media.mimeType) ||
+          "image/png",
+        ...("fileName" in media && media.fileName ? { fileName: media.fileName } : {}),
+      }),
+    });
+    if (!loaded) throw new Error("Could not load the Arial reference image.");
+    return loaded.source;
+  }
   return {
     label: "Arial 3D Generator",
     name: "arial_generate_3d",
     description:
-      "Arial creates 3D assets from text, one reference image, or 2-4 reference views; it can also rig and animate a prior Tripo task. " +
-      "Generated GLBs are copied into Sedance's persistent arial-models media library before being added to Whiteboard. " +
-      "For multi-view, provide a front view and at least one of left/back/right. References must be public HTTPS URLs or Tripo file tokens.",
+      "Create real 3D GLB models from text, a reference image, or front/left/back/right reference views. " +
+      "Optionally rig compatible characters and create up to five animation variants. " +
+      "Images are read through Sedance's permitted media access, uploaded to Tripo, and generated GLBs are archived in Sedance's Arial asset library.",
     parameters: Type.Object({
-      mode: Type.Optional(Type.String({ enum: ["text", "image", "multiview", "rig-animate"], default: "text" })),
+      mode: Type.Optional(Type.String({
+        enum: ["text", "image", "multiview", "rig-animate"],
+        description: "Choose text, one image, multiple named views, or rig-animate an earlier task.",
+      })),
       prompt: Type.Optional(Type.String({ maxLength: 2000 })),
+      image: Type.Optional(Type.String({ description: "Permitted image path, media reference, data URL, or HTTPS URL." })),
+      front: Type.Optional(Type.String({ description: "Front reference image (required for multiview)." })),
+      left: Type.Optional(Type.String({ description: "Left reference image." })),
+      back: Type.Optional(Type.String({ description: "Back reference image." })),
+      right: Type.Optional(Type.String({ description: "Right reference image." })),
+      sourceTaskId: Type.Optional(Type.String({ maxLength: 256, description: "Completed Tripo task ID for mode=rig-animate." })),
       label: Type.Optional(Type.String({ maxLength: 80 })),
-      image: Type.Optional(Type.String({ maxLength: 4096, description: "Reference image path, file URL, data URL or HTTPS URL." })),
-      imageUrl: Type.Optional(Type.String({ maxLength: 4096 })),
-      imageFileToken: Type.Optional(Type.String({ maxLength: 256 })),
-      front: Type.Optional(Type.String({ maxLength: 4096, description: "Front reference image path or URL." })),
-      frontUrl: Type.Optional(Type.String({ maxLength: 4096 })),
-      frontFileToken: Type.Optional(Type.String({ maxLength: 256 })),
-      left: Type.Optional(Type.String({ maxLength: 4096 })),
-      leftUrl: Type.Optional(Type.String({ maxLength: 4096 })),
-      leftFileToken: Type.Optional(Type.String({ maxLength: 256 })),
-      back: Type.Optional(Type.String({ maxLength: 4096 })),
-      backUrl: Type.Optional(Type.String({ maxLength: 4096 })),
-      backFileToken: Type.Optional(Type.String({ maxLength: 256 })),
-      right: Type.Optional(Type.String({ maxLength: 4096 })),
-      rightUrl: Type.Optional(Type.String({ maxLength: 4096 })),
-      rightFileToken: Type.Optional(Type.String({ maxLength: 256 })),
-      sourceTaskId: Type.Optional(Type.String({ maxLength: 256 })),
-      rigType: Type.Optional(Type.String({ enum: ["biped", "quadruped", "hexapod", "octopod", "avian", "serpentine", "aquatic", "others"] })),
-      animation: Type.Optional(Type.String({ maxLength: 80 })),
+      rig: Type.Optional(Type.Boolean({ description: "Run rig-check, create a skeleton, and generate animation variants after model generation." })),
+      animations: Type.Optional(Type.Array(Type.String(), { maxItems: 5 })),
     }),
     executionMode: "sequential",
     execute: async (toolCallId, rawArgs, signal) => {
       const args = rawArgs as {
         mode?: "text" | "image" | "multiview" | "rig-animate";
-        prompt?: string; label?: string; image?: string; imageUrl?: string; imageFileToken?: string;
-        front?: string; frontUrl?: string; frontFileToken?: string; left?: string; leftUrl?: string; leftFileToken?: string;
-        back?: string; backUrl?: string; backFileToken?: string; right?: string; rightUrl?: string; rightFileToken?: string;
-        sourceTaskId?: string; rigType?: "biped" | "quadruped" | "hexapod" | "octopod" | "avian" | "serpentine" | "aquatic" | "others";
-        animation?: string;
+        prompt?: string;
+        image?: string;
+        front?: string;
+        left?: string;
+        back?: string;
+        right?: string;
+        sourceTaskId?: string;
+        label?: string;
+        rig?: boolean;
+        animations?: string[];
       };
       const mode = args.mode ?? "text";
-      const resolveReference = async (raw: string): Promise<{ url?: string; fileToken?: string }> => {
-        const loaded = await loadMediaToolReferences({
-          inputs: [raw],
-          toolName: "image_generate",
-          expectedKind: "image",
-          sandbox: options.sandbox ?? null,
-          workspaceDir: options.workspaceDir,
-          cwd: options.cwd,
-          maxBytes: 20 * 1024 * 1024,
-          signal,
-          mapRemote: (url) => ({ url }),
-          mapMedia: (media) => ({
-            buffer: media.buffer,
-            mimeType: ("contentType" in media && media.contentType) || ("mimeType" in media && media.mimeType) || "image/png",
-          }),
-        });
-        const source = loaded[0]?.source as { url?: string; buffer?: Buffer; mimeType?: string } | undefined;
-        if (!source) throw new Error("Reference image could not be loaded.");
-        if (source.url) return { url: source.url };
-        if (!source.buffer) throw new Error("Reference image has no readable bytes.");
-        const detected = sniffImageMimeType(source.buffer, source.mimeType ?? "image/png");
-        if (!["image/png", "image/jpeg", "image/webp"].includes(detected.mimeType)) {
-          throw new Error("Arial accepts PNG, JPEG and WebP reference images.");
-        }
-        const extension = detected.mimeType === "image/jpeg" ? "jpg" : detected.mimeType.split("/")[1];
-        const filename = "arial-reference-" + randomUUID() + "." + extension;
-        const fileToken = await uploadArialReference({
-          bytes: source.buffer,
-          mimeType: detected.mimeType as "image/png" | "image/jpeg" | "image/webp",
-          filename,
-          ...(signal ? { signal } : {}),
-        });
-        return { fileToken };
-      };
-      let generated: { provider: "tripo"; taskId: string; modelUrl: string; rigged?: boolean; animation?: string };
-      if (mode === "image") {
-        const reference = args.imageFileToken
-          ? { fileToken: args.imageFileToken }
-          : await resolveReference(args.image ?? args.imageUrl ?? "");
-        generated = await generateArialImage({
-          image: reference,
-          ...(args.prompt ? { prompt: args.prompt } : {}),
-          ...(signal ? { signal } : {}),
-        });
-      } else if (mode === "multiview") {
-        generated = await generateArialMultiview({
-          views: {
-            ...(args.frontFileToken ? { front: { fileToken: args.frontFileToken } } : (args.front || args.frontUrl) ? { front: await resolveReference(args.front ?? args.frontUrl!) } : {}),
-            ...(args.leftFileToken ? { left: { fileToken: args.leftFileToken } } : (args.left || args.leftUrl) ? { left: await resolveReference(args.left ?? args.leftUrl!) } : {}),
-            ...(args.backFileToken ? { back: { fileToken: args.backFileToken } } : (args.back || args.backUrl) ? { back: await resolveReference(args.back ?? args.backUrl!) } : {}),
-            ...(args.rightFileToken ? { right: { fileToken: args.rightFileToken } } : (args.right || args.rightUrl) ? { right: await resolveReference(args.right ?? args.rightUrl!) } : {}),
-          },
-          ...(args.prompt ? { prompt: args.prompt } : {}),
-          ...(signal ? { signal } : {}),
-        });
-      } else if (mode === "rig-animate") {
-        if (!args.sourceTaskId?.trim()) throw new Error("rig-animate mode requires sourceTaskId from a previous Arial generation.");
-        generated = await rigAndAnimateArial({
+      const prompt = args.prompt?.trim() ?? "";
+      let generated: TripoModelResult;
+      if (mode === "rig-animate") {
+        if (!args.sourceTaskId?.trim()) throw new Error("rig-animate mode requires sourceTaskId from an earlier Arial generation.");
+        const rigged = await rigAndAnimateTripoModel({
           taskId: args.sourceTaskId.trim(),
-          ...(args.rigType ? { rigType: args.rigType } : {}),
-          ...(args.animation ? { animation: args.animation } : {}),
+          animations: args.animations?.length ? args.animations : ["idle", "walk"],
+          ...(signal ? { signal } : {}),
+        });
+        generated = {
+          provider: "tripo",
+          taskId: args.sourceTaskId.trim(),
+          modelUrl: rigged.modelUrl,
+          ...(rigged.assetPath ? { assetPath: rigged.assetPath } : {}),
+          ...(rigged.rigTaskId ? { rigTaskId: rigged.rigTaskId } : {}),
+          ...(rigged.rigType ? { rigType: rigged.rigType } : {}),
+          ...(rigged.animations?.length ? { animations: rigged.animations } : {}),
+        };
+      } else if (mode === "image" || args.image) {
+        if (!args.image) throw new Error("Image mode requires an image reference.");
+        generated = await generateTripoImageModel({
+          image: await loadImage(args.image, signal),
+          ...(prompt ? { prompt } : {}),
+          ...(signal ? { signal } : {}),
+        });
+      } else if (mode === "multiview" || args.front || args.left || args.back || args.right) {
+        const viewRefs = { front: args.front, left: args.left, back: args.back, right: args.right };
+        const viewCount = Object.values(viewRefs).filter(Boolean).length;
+        if (!args.front || viewCount < 2 || viewCount > 4) {
+          throw new Error("Multi-view requires a front image and at least one of left, back or right (up to four total).");
+        }
+        generated = await generateTripoMultiviewModel({
+          views: {
+            front: await loadImage(args.front, signal),
+            ...(args.left ? { left: await loadImage(args.left, signal) } : {}),
+            ...(args.back ? { back: await loadImage(args.back, signal) } : {}),
+            ...(args.right ? { right: await loadImage(args.right, signal) } : {}),
+          },
+          ...(prompt ? { prompt } : {}),
           ...(signal ? { signal } : {}),
         });
       } else {
-        if (!args.prompt?.trim()) throw new Error("text mode requires a prompt.");
-        generated = await generateTripoTextModel({ prompt: args.prompt, ...(signal ? { signal } : {}) });
+        if (!prompt) throw new Error("Text mode requires a prompt.");
+        generated = await generateTripoTextModel({ prompt, ...(signal ? { signal } : {}) });
       }
-      const saved = await persistArialGlb({ modelUrl: generated.modelUrl, ...(signal ? { signal } : {}) });
+      if (args.rig && mode !== "rig-animate") {
+        const rigged = await rigAndAnimateTripoModel({
+          taskId: generated.taskId,
+          animations: args.animations?.length ? args.animations : ["idle", "walk"],
+          ...(signal ? { signal } : {}),
+        });
+        generated = {
+          ...generated,
+          modelUrl: rigged.modelUrl,
+          ...(rigged.assetPath ? { assetPath: rigged.assetPath } : {}),
+          ...(rigged.rigTaskId ? { rigTaskId: rigged.rigTaskId } : {}),
+          ...(rigged.rigType ? { rigType: rigged.rigType } : {}),
+          ...(rigged.animations?.length ? { animations: rigged.animations } : {}),
+        };
+      }
       const scene = addGeneratedModelToWhiteboard(boardKey, {
         id: randomUUID(),
         kind: "model3d",
@@ -139,19 +152,18 @@ export function createArial3DTool(options: {
         y: 32,
         width: 420,
         height: 360,
-        label: args.label?.trim() || args.prompt?.slice(0, 72) || "Arial 3D model",
+        label: args.label?.trim() || prompt.slice(0, 72) || "Arial 3D model",
         modelUrl: generated.modelUrl,
         provider: generated.provider,
         taskId: generated.taskId,
-        assetPath: saved.path,
-        ...(generated.animation ? { animation: generated.animation } : {}),
+        ...(generated.assetPath ? { assetPath: generated.assetPath } : {}),
+        ...(generated.rigTaskId ? { rigTaskId: generated.rigTaskId } : {}),
+        ...(generated.rigType ? { rigType: generated.rigType } : {}),
+        ...(generated.animations?.length ? { animationUrls: generated.animations } : {}),
       });
-      return await options.showWidget.execute(
+      return await showWidget.execute(
         toolCallId,
-        {
-          title: generated.rigged ? "Arial · Rigged & animated 3D model" : "Arial · 3D model",
-          widget_code: renderBoardFragment(scene),
-        },
+        { title: generated.rigTaskId ? "Arial · Rigged & animated 3D model" : "Arial · 3D model", widget_code: renderBoardFragment(scene) },
         signal,
       );
     },
