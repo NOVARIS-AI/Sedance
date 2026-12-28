@@ -8,7 +8,7 @@ import {
 } from "./tripo-provider.js";
 
 vi.mock("../../media/store.js", () => ({
-  saveMediaBuffer: vi.fn(async () => ({ path: "/managed/sedance-arial-models/model.glb" })),
+  saveMediaBuffer: vi.fn(async () => ({ path: "/managed/arial-models/model.glb" })),
 }));
 
 function json(data: unknown) {
@@ -45,7 +45,7 @@ describe("Tripo provider", () => {
       provider: "tripo",
       taskId: "task-text",
       modelUrl: "https://cdn.tripo3d.ai/model.glb?sig=abc",
-      assetPath: "/managed/sedance-arial-models/model.glb",
+      assetPath: "/managed/arial-models/model.glb",
     });
     expect(fetchImpl).toHaveBeenCalledTimes(3);
     expect(fetchImpl.mock.calls[0]?.[1]?.headers).toMatchObject({ Authorization: "Bearer test-key" });
@@ -55,7 +55,7 @@ describe("Tripo provider", () => {
       pbr: true,
     });
     expect(saveMediaBuffer).toHaveBeenCalledWith(
-      expect.any(Buffer), "model/gltf-binary", "sedance-arial-models",
+      expect.any(Buffer), "model/gltf-binary", "arial-models",
       80 * 1024 * 1024, "sedance-model.glb",
     );
   });
