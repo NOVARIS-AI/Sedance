@@ -155,6 +155,51 @@ export async function rigAndAnimateArial(options: {
   return { provider: "tripo" as const, taskId: animationId, modelUrl: httpsUrl(animated.output?.model_url), rigged: true, animation };
 }
 
+export async function rigAndAnimateArialSet(options: {
+  taskId: string;
+  rigType?: RigType;
+  animations?: string[];
+  apiKey?: string;
+  signal?: AbortSignal;
+  fetchImpl?: typeof fetch;
+}) {
+  const key = apiKey(options.apiKey);
+  const checkId = await postTask("/animations/rig-check", { input: options.taskId }, key, options.signal, options.fetchImpl);
+  const check = await waitTask(checkId, key, options.signal, options.fetchImpl);
+  if (check.output?.riggable !== true) throw new Error("This model cannot be auto-rigged.");
+  const rigType = options.rigType ?? (check.output?.rig_type as RigType | undefined) ?? "biped";
+  const rigTaskId = await postTask("/animations/rig", {
+    input: options.taskId,
+    model: rigType === "biped" ? "v3.0-20260909" : "v2.5-20260210",
+    rig_type: rigType,
+    spec: rigType === "biped" ? "mixamo" : "tripo",
+    out_format: "glb",
+  }, key, options.signal, options.fetchImpl);
+  const rigged = await waitTask(rigTaskId, key, options.signal, options.fetchImpl);
+  const requested = options.animations?.length ? options.animations : ["preset:idle"];
+  if (requested.length > 5 || requested.some((animation) => !ANIMATIONS.has(animation))) {
+    throw new Error("Choose up to five supported animation presets.");
+  }
+  const animations: Array<{ name: string; taskId: string; modelUrl: string }> = [];
+  for (const animation of [...new Set(requested)]) {
+    const taskId = await postTask("/animations/retarget", {
+      input: rigTaskId, animation, out_format: "glb", animate_in_place: true,
+    }, key, options.signal, options.fetchImpl);
+    const result = await waitTask(taskId, key, options.signal, options.fetchImpl);
+    animations.push({ name: animation, taskId, modelUrl: httpsUrl(result.output?.model_url) });
+  }
+  const riggedUrl = rigged.output?.model_url;
+  return {
+    provider: "tripo" as const,
+    taskId: animations[0]?.taskId ?? rigTaskId,
+    rigTaskId,
+    rigType,
+    ...(riggedUrl ? { riggedModelUrl: httpsUrl(riggedUrl) } : {}),
+    animations,
+    rigged: true,
+  };
+}
+
 export async function persistArialGlb(options: {
   modelUrl: string; signal?: AbortSignal; fetchImpl?: typeof fetch;
 }): Promise<SavedMedia> {
