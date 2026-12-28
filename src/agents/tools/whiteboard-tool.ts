@@ -1,0 +1,64 @@
+import { Type } from "typebox";
+import { renderBoardFragment } from "../../sedance/whiteboard/page.js";
+import { createBoard, type SceneOp } from "../../sedance/whiteboard/scene.js";
+import type { AnyAgentTool } from "./common.js";
+
+const MAX_BOARDS = 50;
+// Boards live for the life of the process, so follow-up calls can edit what was drawn.
+const boards = new Map<string, ReturnType<typeof createBoard>>();
+
+function boardFor(key: string): ReturnType<typeof createBoard> {
+  const existing = boards.get(key);
+  if (existing) {
+    return existing;
+  }
+  const board = createBoard();
+  boards.set(key, board);
+  const oldest = boards.keys().next().value;
+  if (boards.size > MAX_BOARDS && oldest !== undefined) {
+    boards.delete(oldest);
+  }
+  return board;
+}
+
+/** Draws on the Sedance Whiteboard and shows it through the existing widget surface. */
+export function createWhiteboardTool(options: {
+  showWidget: AnyAgentTool;
+  boardKey: string;
+}): AnyAgentTool {
+  const { showWidget, boardKey } = options;
+  return {
+    label: "Whiteboard",
+    name: "whiteboard",
+    executionMode: "sequential",
+    ...(showWidget.requiredClientCaps ? { requiredClientCaps: showWidget.requiredClientCaps } : {}),
+    description:
+      "Draw diagrams and charts on an interactive whiteboard the user can drag, resize, zoom and rename. " +
+      "Operations apply to this session's board: " +
+      '{"op":"add","item":{"id","kind":"rect|ellipse|text|bars","x","y","width","height","label"?,"data"?:[{"label","value"}]}}, ' +
+      '{"op":"add","item":{"id","kind":"arrow","from","to"}}, {"op":"update","id","patch"}, {"op":"remove","id"}. ' +
+      "The visible area is about 600 by 480. Changes the user makes on screen are not reported back. " +
+      "Do not imitate an application here: if the task belongs in a real app or website, use it.",
+    parameters: Type.Object({
+      ops: Type.Array(Type.Record(Type.String(), Type.Unknown()), { minItems: 1, maxItems: 200 }),
+      title: Type.Optional(Type.String({ maxLength: 80 })),
+      reset: Type.Optional(Type.Boolean({ description: "Clear the board before applying ops." })),
+    }),
+    execute: async (toolCallId, args, signal) => {
+      const input = args as { ops?: unknown; title?: string; reset?: boolean };
+      if (!Array.isArray(input.ops) || input.ops.length === 0) {
+        throw new Error("ops must be a non-empty array");
+      }
+      if (input.reset) {
+        boards.delete(boardKey);
+      }
+      // The scene validates every operation and applies all of them or none.
+      const scene = boardFor(boardKey).apply(input.ops as SceneOp[]);
+      return await showWidget.execute(
+        toolCallId,
+        { title: input.title?.trim() || "Whiteboard", widget_code: renderBoardFragment(scene) },
+        signal,
+      );
+    },
+  };
+}

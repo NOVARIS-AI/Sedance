@@ -50,7 +50,7 @@ export type DeclaredToolAllowlistContext = {
 export const DEFAULT_PLUGIN_TOOLS_ALLOWLIST_ENTRY = "__openclaw_default_plugin_tools__";
 
 const SHIPPED_PLUGIN_POLICY_FAMILY_CORE_TOOLS = new Map<string, readonly string[]>([
-  ["canvas", ["show_widget"]],
+  ["canvas", ["show_widget", "whiteboard"]],
 ]);
 
 const SHIPPED_CORE_POLICY_RENAMES = new Map<string, string>([["update_plan", "progress_card"]]);

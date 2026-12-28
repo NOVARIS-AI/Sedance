@@ -48,6 +48,15 @@ export async function runGoal(options: RunOptions): Promise<RunResult> {
       }
     }
 
+    if (await options.holdIfPaused?.()) {
+      observation = await options.perceiver.observe(options.signal);
+      hint = "Execution was paused. Re-read the screen before acting.";
+      continue;
+    }
+    // A stop can arrive while planning or approving; never run the planned action after it.
+    if (options.signal?.aborted) {
+      return { status: "aborted", summary: "Aborted before completion.", history };
+    }
     const result = await options.executor.execute(action, observation, options.signal);
 
     if (!result.ok && result.reason === "stale_ref") {

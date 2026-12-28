@@ -132,6 +132,7 @@ export const CORE_TOOL_DEFINITIONS = [
       { profiles: [], includeInOpenClawGroup: false, factoryFamily: undefined, pluginBuilt: true },
     ],
     ["show_widget", { profiles: [] }],
+    ["whiteboard", { profiles: [] }],
   ]),
   ...coreTools("messaging", { profiles: ["messaging"], includeInOpenClawGroup: true }, [
     ["message"],

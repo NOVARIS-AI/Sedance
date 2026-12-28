@@ -362,6 +362,44 @@
       "file": "fragment-outbound_message_progress.postgres.sql"
     },
     {
+      "id": "sedance_task_runs",
+      "tables": [
+        "sedance_task_runs"
+      ],
+      "indexes": [
+        "idx_sedance_task_runs_owner_state"
+      ],
+      "dependencies": [],
+      "activation": "first-use",
+      "file": "fragment-sedance_task_runs.postgres.sql"
+    },
+    {
+      "id": "sedance_task_events",
+      "tables": [
+        "sedance_task_events"
+      ],
+      "indexes": [
+        "idx_sedance_task_events_run_time"
+      ],
+      "dependencies": [
+        "sedance_task_runs"
+      ],
+      "activation": "first-use",
+      "file": "fragment-sedance_task_events.postgres.sql"
+    },
+    {
+      "id": "sedance_skill_proposals",
+      "tables": [
+        "sedance_skill_proposals"
+      ],
+      "indexes": [
+        "idx_sedance_skill_proposals_owner_state"
+      ],
+      "dependencies": [],
+      "activation": "first-use",
+      "file": "fragment-sedance_skill_proposals.postgres.sql"
+    },
+    {
       "id": "agent_provenance",
       "tables": [
         "agent_provenance"

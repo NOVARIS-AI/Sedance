@@ -103,3 +103,29 @@ describe("runGoal", () => {
     expect(result.history).toHaveLength(3);
   });
 });
+
+describe("emergency stop", () => {
+  it("does not execute an action that was planned before the stop", async () => {
+    const controller = new AbortController();
+    let executed = 0;
+    const result = await runGoal({
+      goal: "g",
+      signal: controller.signal,
+      perceiver: { observe: async () => ({ id: "o", elements: [] }) },
+      planner: {
+        plan: async () => {
+          controller.abort();
+          return { action: { kind: "key", keys: "Return" } };
+        },
+      },
+      executor: {
+        execute: async () => {
+          executed++;
+          return { ok: true };
+        },
+      },
+    });
+    expect(result.status).toBe("aborted");
+    expect(executed).toBe(0);
+  });
+});

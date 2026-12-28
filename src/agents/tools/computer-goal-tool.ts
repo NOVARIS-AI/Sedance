@@ -155,7 +155,7 @@ export function createComputerGoalTool(options: {
           const action = params.action;
           if (action === "click") { return await callComputer({ action: "left_click", windowRef, elementRef: params.elementRef, ...(currentObservationId ? { observationId: currentObservationId } : {}) }); }
           if (action === "type") { return await callComputer({ action: "type", windowRef, text: params.text, ...(params.elementRef ? { elementRef: params.elementRef } : {}), ...(currentObservationId ? { observationId: currentObservationId } : {}) }); }
-          if (action === "key") { return await callComputer({ action: "key", windowRef, keys: params.keys }); }
+          if (action === "key") { return await callComputer({ action: "key", windowRef, text: params.keys }); }
           if (action === "scroll") { return await callComputer({ action: "scroll", windowRef, scrollDirection: params.scrollDirection, scrollAmount: params.scrollAmount, ...(params.elementRef ? { elementRef: params.elementRef } : {}), ...(currentObservationId ? { observationId: currentObservationId } : {}) }); }
           throw new Error("Unsupported computer action: " + String(action));
         },

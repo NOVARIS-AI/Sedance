@@ -1669,6 +1669,57 @@
       ]
     },
     {
+      "id": "sedance_task_runs",
+      "tables": [
+        {
+          "name": "sedance_task_runs",
+          "identities": []
+        }
+      ],
+      "preData": [
+        0,
+        770
+      ],
+      "postData": [
+        770,
+        900
+      ]
+    },
+    {
+      "id": "sedance_task_events",
+      "tables": [
+        {
+          "name": "sedance_task_events",
+          "identities": []
+        }
+      ],
+      "preData": [
+        0,
+        385
+      ],
+      "postData": [
+        385,
+        676
+      ]
+    },
+    {
+      "id": "sedance_skill_proposals",
+      "tables": [
+        {
+          "name": "sedance_skill_proposals",
+          "identities": []
+        }
+      ],
+      "preData": [
+        0,
+        551
+      ],
+      "postData": [
+        551,
+        693
+      ]
+    },
+    {
       "id": "agent_provenance",
       "tables": [
         {

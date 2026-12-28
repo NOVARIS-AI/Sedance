@@ -171,4 +171,25 @@ describe("computer_goal tool", () => {
     expect(calls.some((call) => call.action === "left_click")).toBe(true);
   });
 
+
+  it("sends key combinations in the computer tool's text field", async () => {
+    const calls: Record<string, unknown>[] = [];
+    let observations = 0;
+    const computerTool = {
+      execute: async (_id: string, params: unknown) => {
+        const input = params as Record<string, unknown>;
+        calls.push(input);
+        return input.action === "get_window_state"
+          ? toolResult({ observationId: `o${++observations}`, elements: [] })
+          : toolResult({ ok: true });
+      },
+    };
+    const replies = ['{"action":{"kind":"key","keys":"ctrl+l"}}', '{"action":{"kind":"done","summary":"ok"}}'];
+    const tool = createComputerGoalTool({
+      computerTool: computerTool as never,
+      resolveComplete: async () => async () => ({ text: replies.shift() ?? "" }),
+    });
+    await tool.execute("goal-call", { goal: "Focus the address bar", windowRef: "w" });
+    expect(calls.find((call) => call.action === "key")).toMatchObject({ text: "ctrl+l" });
+  });
 });
