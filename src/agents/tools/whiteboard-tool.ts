@@ -19,7 +19,7 @@ export type GeneratedWhiteboardModel = {
   assetPath?: string;
   rigTaskId?: string;
   rigType?: string;
-  animationUrls?: { name: string; modelUrl: string }[];
+  animationUrls?: { name: string; modelUrl: string; assetPath?: string }[];
 };
 // Boards live for the life of the process, so follow-up calls can edit what was drawn.
 const boards = new Map<string, ReturnType<typeof createBoard>>();
