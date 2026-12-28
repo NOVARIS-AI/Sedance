@@ -75,6 +75,32 @@ describe("unified Sedance device session", () => {
     expect(calls.some((call) => call.action === "click" && call.windowRef === "window-1")).toBe(true);
   });
 
+
+  it("propagates an abort to the Android transport and reports an interrupted session", async () => {
+    const controller = new AbortController();
+    const calls: string[] = [];
+    const result = await runSedanceDeviceGoal({
+      target: {
+        kind: "android",
+        invoke: async (op, _args, signal) => {
+          calls.push(op);
+          if (op === "snapshot") {
+            return { id: "snapshot-abort", nodes: [{ ref: "button-1", role: "button", text: "Open", enabled: true }] };
+          }
+          expect(signal).toBe(controller.signal);
+          controller.abort();
+          return { ok: true };
+        },
+      },
+      goal: "Open the item",
+      complete: async () => JSON.stringify({ action: { kind: "click", ref: "button-1" } }),
+      approve: async () => true,
+      signal: controller.signal,
+    });
+    expect(calls).toEqual(["snapshot", "activate"]);
+    expect(result.status).toBe("aborted");
+  });
+
   it("does not execute Android actions when approval is declined", async () => {
     const calls: string[] = [];
     const result = await runSedanceDeviceGoal({
