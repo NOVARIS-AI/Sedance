@@ -10,6 +10,10 @@ export type Shape = {
   modelUrl?: string;
   provider?: "tripo";
   taskId?: string;
+  assetPath?: string;
+  rigTaskId?: string;
+  rigType?: string;
+  animationUrls?: { name: string; modelUrl: string }[];
 };
 export type Connector = { id: string; kind: "arrow"; from: string; to: string };
 export type Item = Shape | Connector;
@@ -49,6 +53,34 @@ function checkShape(shape: Shape): void {
     }
     if (typeof shape.taskId !== "string" || !shape.taskId) {
       throw new Error(`${shape.id}: model3d needs a generation task ID`);
+    }
+  }
+  if (shape.kind === "model3d") {
+    if (shape.assetPath !== undefined && (typeof shape.assetPath !== "string" || shape.assetPath.length > 4096)) {
+      throw new Error(`${shape.id}: archived asset path is invalid`);
+    }
+    if (shape.rigTaskId !== undefined && (typeof shape.rigTaskId !== "string" || shape.rigTaskId.length > 256)) {
+      throw new Error(`${shape.id}: rig task ID is invalid`);
+    }
+    if (shape.rigType !== undefined && (typeof shape.rigType !== "string" || shape.rigType.length > 32)) {
+      throw new Error(`${shape.id}: rig type is invalid`);
+    }
+    if (shape.animationUrls !== undefined) {
+      if (!Array.isArray(shape.animationUrls) || shape.animationUrls.length > 5) {
+        throw new Error(`${shape.id}: animation list must contain at most five entries`);
+      }
+      for (const animation of shape.animationUrls) {
+        if (!animation || typeof animation.name !== "string" || animation.name.length > 64 ||
+            typeof animation.modelUrl !== "string" || animation.modelUrl.length > 4096) {
+          throw new Error(`${shape.id}: animation entry is invalid`);
+        }
+        let animationUrl: URL;
+        try { animationUrl = new URL(animation.modelUrl); }
+        catch { throw new Error(`${shape.id}: animation URL must be valid`); }
+        if (animationUrl.protocol !== "https:" || animationUrl.username || animationUrl.password) {
+          throw new Error(`${shape.id}: animation URL must use HTTPS`);
+        }
+      }
     }
   }
   if (
