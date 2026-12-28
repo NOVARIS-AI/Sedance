@@ -77,6 +77,11 @@ export async function runSedanceDeviceGoal(options: {
         await overlay?.pointAt(step.action, observation);
       },
     });
+  } catch (error) {
+    if (kill.signal.aborted) {
+      return { status: "aborted", summary: "Device session was interrupted.", history: [] };
+    }
+    throw error;
   } finally {
     await overlay?.clear();
     options.signal?.removeEventListener("abort", abort);
