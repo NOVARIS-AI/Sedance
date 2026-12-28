@@ -109,7 +109,7 @@ function readKey(options:{apiKey?:string}) {
   return key.trim();
 }
 export async function generateTripoTextModel(options:{
-  prompt:string;apiKey?:string;model?:string;signal?:AbortSignal;fetchImpl?:typeof fetch;timeoutMs?:number;pollIntervalMs?:number;pollIntervalMs?:number;
+  prompt:string;apiKey?:string;model?:string;signal?:AbortSignal;fetchImpl?:typeof fetch;timeoutMs?:number;pollIntervalMs?:number;
 }):Promise<TripoModelResult>{
   const prompt=options.prompt.trim();
   if(!prompt||prompt.length>2000) throw new Error("Prompt must contain 1-2000 characters.");
