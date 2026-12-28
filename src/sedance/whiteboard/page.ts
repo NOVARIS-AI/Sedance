@@ -54,6 +54,8 @@ function draw() {
       viewer.setAttribute("loading", "lazy");
       viewer.setAttribute("shadow-intensity", "1");
       viewer.setAttribute("interaction-prompt", "none");
+      if (s.animation) viewer.setAttribute("autoplay", "");
+      if (s.assetPath) viewer.setAttribute("data-saved-asset", s.assetPath);
       viewer.setAttribute("alt", s.label || "Generated 3D model");
       if (animationList.length) viewer.setAttribute("autoplay", "");
       viewer.style.cssText = "display:block;flex:1;min-height:0;width:100%;background:transparent";
