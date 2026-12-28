@@ -21,7 +21,7 @@ The Arial work in PR #12 is implementation within the existing core roadmap (pri
 | 8 | Arial 3D generation | Partial | PR #12 adds Tripo text/image/multi-view generation, GLB archive, rigging/animation and authenticated local Whiteboard previews. CI and real provider/device smoke tests are still required; Avatar Studio and video-frame ingest remain. |
 | 9 | Avatar rigging, animation, voice | Partial | Presence animation-state library remains; PR #12 adds real rigged GLB and preset animation generation. Persistent character presentation, voice-reactive expressions/lip-sync and full avatar renderer remain. |
 | 10 | Customisation studio | Library | `src/sedance/presence/settings.ts` validates preferences. No screen or storage. |
-| 11 | Android and desktop experience | Library | Android adapter exists. Not wired to a device. |
+| 11 | Android and desktop experience | Partial | `device-session.ts` now routes Android and desktop through one planner/observation/verification loop. Android remains one approved action per user turn; desktop uses bounded multi-step execution with approval for consequential actions. Real paired-phone and desktop-host smoke tests remain. |
 | 12 | Integration, performance, reliability | Partial | Whiteboard, media-reference, provider and rendering tests are being added. Full CI, device/browser smoke tests, performance checks and end-to-end acceptance are still outstanding. |
 
 Pause and redirect (`src/sedance/session`) are library code. Stopping a run from chat does cancel `computer_goal`.
