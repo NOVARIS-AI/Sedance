@@ -6,7 +6,13 @@ const svg = document.getElementById("board");
 if (scene.items.some((item) => item.kind === "model3d")) {
   const loader = document.createElement("script");
   loader.type = "module";
-  loader.src = "https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js";
+  loader.src = "/vendor/model-viewer-4.0.0.min.js";
+  loader.onerror = () => {
+    const fallback = document.createElement("script");
+    fallback.type = "module";
+    fallback.src = "https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js";
+    document.head.appendChild(fallback);
+  };
   document.head.appendChild(loader);
 }
 const view = { x: 0, y: 0, k: 1 };
