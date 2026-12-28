@@ -11,7 +11,7 @@ Arial is Sedance's 3D asset-generation interface. The first production adapter i
 
 ## Persistent assets
 
-Completed GLB outputs are downloaded immediately and archived under Sedance's managed media directory at `arial-models/`. The archive is capped at 80 MB per model. The Whiteboard scene retains the managed asset path as well as the provider URL/task reference. The provider's signed output URL is still used for the current in-widget preview; the archived copy protects the asset from Tripo's seven-day generated-output retention expiry.
+Completed GLB outputs are downloaded immediately and archived under Sedance's managed media directory at `arial-models/`. The archive is capped at 80 MB per model. The Whiteboard scene retains the managed asset path as well as the provider URL/task reference. The provider's signed output URL is still used for the current in-widget preview; the archived copy protects the asset from Tripo's seven-day generated-output retention expiry. The saved asset path is indexed by Arial's asset-library tool for later retrieval.
 
 ## Rigging and animation
 
@@ -45,6 +45,8 @@ Multiple views:
 
 Set `TRIPO_API_KEY` as a server-side secret. `TRIPO_MODEL` is optional; default is `v3.5-20261108`. Tripo API usage consumes provider credits according to the account and operation. Sedance does not auto-purchase credits or auto-top-up. Generation tasks use bounded polling and can be cancelled through the agent's AbortSignal. The gateway archives GLBs up to 80 MB and rejects non-GLB, oversized, or non-HTTPS outputs.
 
-## Not yet included
+## Viewer packaging and remaining scope
 
-The current Tripo workflow uses image files rather than raw video files; a video reference must first be converted into selected still frames by a separate media-ingest step. Facial blend-shape generation, live lip-sync, custom motion capture uploads, and a dedicated Avatar Studio editor remain later work. The Whiteboard animation selector switches between generated animation GLBs; it does not yet blend clips in real time.
+The Whiteboard build prepackages the pinned Google model-viewer 4.0.0 component and its Apache 2.0 license through the repository's `prebuild` step. A remote fallback is retained if the local asset is unavailable. The Whiteboard animation selector switches between generated animation GLBs; it does not blend clips in real time.
+
+The current Tripo workflow uses image files rather than raw video files; a video reference must first be converted into selected still frames by a separate media-ingest step. Facial blend-shape generation, live lip-sync, custom motion-capture uploads, and a dedicated Avatar Studio editor remain later work. The archived GLB is retained locally, but the current viewer still loads the provider URL; a future media-serving route is needed to make expired-provider previews load directly from the local archive.
