@@ -11,7 +11,7 @@ Arial is Sedance's 3D asset-generation interface. The first production adapter i
 
 ## Persistent assets
 
-Completed GLB outputs are downloaded immediately and archived under Sedance's managed media directory at `sedance-arial-models/`. The archive is capped at 80 MB per model. The Whiteboard scene retains the managed asset path as well as the provider URL/task reference. The provider's signed output URL is still used for the current in-widget preview; the archived copy protects the asset from Tripo's seven-day generated-output retention expiry.
+Completed GLB outputs are downloaded immediately and archived under Sedance's managed media directory at `arial-models/`. The archive is capped at 80 MB per model. The Whiteboard scene retains the managed asset path as well as the provider URL/task reference. The provider's signed output URL is still used for the current in-widget preview; the archived copy protects the asset from Tripo's seven-day generated-output retention expiry.
 
 ## Rigging and animation
 
