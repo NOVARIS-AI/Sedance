@@ -26,6 +26,10 @@ export function createAndroidAdapters(options: { invoke: AndroidInvoke }): {
     async observe(signal?: AbortSignal): Promise<Observation> {
       signal?.throwIfAborted();
       const snapshot = (await invoke("snapshot", {}, signal)) as { id: string; nodes?: SnapshotNode[] };
+      if (!snapshot || typeof snapshot.id !== "string" || !snapshot.id.trim()) {
+        throw new Error("Android returned an invalid or stale UI snapshot.");
+      }
+      signal?.throwIfAborted();
       return {
         id: snapshot.id,
         elements: (snapshot.nodes ?? []).map((node) => ({
@@ -46,12 +50,14 @@ export function createAndroidAdapters(options: { invoke: AndroidInvoke }): {
       }
       try {
         const result = (await invoke(call.op, call.args, signal)) as { ok?: boolean; code?: string; error?: string } | undefined;
+        signal?.throwIfAborted();
         if (result && result.ok === false) {
           const stale = /stale|not_found|node_gone/i.test(result.code ?? result.error ?? "");
           return { ok: false, reason: stale ? "stale_ref" : "error", detail: result.error ?? result.code };
         }
         return { ok: true };
       } catch (error) {
+        if (signal?.aborted) throw error;
         return { ok: false, reason: "error", detail: error instanceof Error ? error.message : String(error) };
       }
     },
