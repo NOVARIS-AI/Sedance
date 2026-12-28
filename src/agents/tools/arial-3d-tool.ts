@@ -10,7 +10,11 @@ import {
 } from "../../sedance/arial/tripo-provider.js";
 import { renderBoardFragment } from "../../sedance/whiteboard/page.js";
 import { addGeneratedModelToWhiteboard } from "./whiteboard-tool.js";
-import { loadMediaToolReferences } from "./media-tool-shared.js";
+import {
+  loadMediaToolReferences,
+  resolveMediaToolSandboxConfig,
+  type MediaToolSandbox,
+} from "./media-tool-shared.js";
 import type { AnyAgentTool } from "./common.js";
 
 const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
@@ -21,10 +25,11 @@ export function createArial3DTool(options: {
   boardKey: string;
   workspaceDir?: string;
   cwd?: string;
-  sandbox?: Parameters<typeof loadMediaToolReferences>[0]["sandbox"];
+  sandbox?: MediaToolSandbox | null;
 }): AnyAgentTool {
   const { showWidget, boardKey } = options;
   async function loadImage(reference: string, signal?: AbortSignal): Promise<LoadedImage> {
+    const sandboxConfig = resolveMediaToolSandboxConfig(options.sandbox ?? null, true);
     const [loaded] = await loadMediaToolReferences({
       inputs: [reference],
       toolName: "image_generate",
@@ -32,7 +37,7 @@ export function createArial3DTool(options: {
       maxBytes: MAX_IMAGE_BYTES,
       workspaceDir: options.workspaceDir ?? process.cwd(),
       cwd: options.cwd ?? process.cwd(),
-      sandbox: options.sandbox ?? null,
+      sandbox: sandboxConfig,
       signal,
       mapMedia: (media) => ({
         buffer: media.buffer,
