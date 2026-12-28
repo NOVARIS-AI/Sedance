@@ -102,6 +102,32 @@ describe("unified Sedance device session", () => {
     expect(result.status).toBe("aborted");
   });
 
+
+  it("propagates an abort to the desktop transport", async () => {
+    const controller = new AbortController();
+    const calls: string[] = [];
+    const result = await runSedanceDeviceGoal({
+      target: {
+        kind: "desktop",
+        windowRef: "window-abort",
+        act: async (params, signal) => {
+          calls.push(String(params.action));
+          if (params.action === "get_window_state") {
+            return { observationId: "desktop-abort", elements: [{ elementRef: "open-1", role: "button", label: "Open" }] };
+          }
+          controller.abort();
+          expect(signal?.aborted).toBe(true);
+          return {};
+        },
+      },
+      goal: "Open the item",
+      complete: async () => JSON.stringify({ action: { kind: "click", ref: "open-1" } }),
+      signal: controller.signal,
+    });
+    expect(calls).toEqual(["get_window_state", "click"]);
+    expect(result.status).toBe("aborted");
+  });
+
   it("does not execute Android actions when approval is declined", async () => {
     const calls: string[] = [];
     const result = await runSedanceDeviceGoal({
