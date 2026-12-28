@@ -3,6 +3,12 @@ import type { Scene } from "./scene.js";
 const CLIENT = String.raw`
 const NS = "http://www.w3.org/2000/svg";
 const svg = document.getElementById("board");
+if (scene.items.some((item) => item.kind === "model3d")) {
+  const loader = document.createElement("script");
+  loader.type = "module";
+  loader.src = "https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js";
+  document.head.appendChild(loader);
+}
 const view = { x: 0, y: 0, k: 1 };
 let selected = null, drag = null;
 const undoStack = [];
@@ -152,7 +158,6 @@ export function renderBoardFragment(scene: Scene): string {
 </style>
 <svg id="board" aria-label="Whiteboard"></svg>
 <div class="tools"><input id="label" aria-label="New label" placeholder="New label"><button id="edit">Rename</button><button id="remove">Delete</button><button id="undo">Undo</button></div>
-${scene.items.some((item) => item.kind === "model3d") ? '<${"script"} type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></${"script"}>' : ""}
 <script>let scene = ${data};${CLIENT}</script>`;
 }
 
