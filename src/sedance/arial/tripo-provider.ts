@@ -87,8 +87,27 @@ async function archiveModel(urlValue: unknown, fetcher: typeof fetch, signal?: A
   if(!response.ok) throw new Error("Could not download the generated GLB for permanent storage.");
   const declared=Number(response.headers.get("content-length")||0);
   if(declared>MAX_MODEL_BYTES) throw new Error("Generated model exceeds the 80 MB archive limit.");
-  const bytes=Buffer.from(await response.arrayBuffer());
-  if(bytes.byteLength===0 || bytes.byteLength>MAX_MODEL_BYTES) throw new Error("Generated model is empty or exceeds the 80 MB archive limit.");
+  if (!response.body) throw new Error("Tripo model response has no readable body.");
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      signal?.throwIfAborted();
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > MAX_MODEL_BYTES) {
+        await reader.cancel();
+        throw new Error("Generated model exceeds the 80 MB archive limit.");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes=Buffer.concat(chunks,totalBytes);
+  if(bytes.byteLength===0) throw new Error("Generated model is empty.");
   if(bytes.byteLength<4 || bytes.subarray(0,4).toString("ascii")!=="glTF") throw new Error("Tripo returned a file that is not a binary GLB model.");
   const saved=await saveMediaBuffer(bytes,"model/gltf-binary","arial-models",MAX_MODEL_BYTES,"sedance-model.glb");
   return {url,path:saved.path};
