@@ -55,10 +55,11 @@ export function createWhiteboardTool(options: {
     executionMode: "sequential",
     ...(showWidget.requiredClientCaps ? { requiredClientCaps: showWidget.requiredClientCaps } : {}),
     description:
-      "Draw diagrams and charts on an interactive whiteboard the user can drag, resize, zoom and rename. " +
+      "Draw diagrams, charts and interactive 3D model previews on the session Whiteboard. Users can drag, resize, orbit and zoom supported 3D assets. " +
       "Operations apply to this session's board: " +
-      '{"op":"add","item":{"id","kind":"rect|ellipse|text|bars","x","y","width","height","label"?,"data"?:[{"label","value"}]}}, ' +
+      '{"op":"add","item":{"id","kind":"rect|ellipse|text|bars|model3d","x","y","width","height","label"?,"data"?:[{"label","value"}]}}, ' +
       '{"op":"add","item":{"id","kind":"arrow","from","to"}}, {"op":"update","id","patch"}, {"op":"remove","id"}. ' +
+      "model3d items include an HTTPS modelUrl, Tripo taskId, and optional saved assetPath and animation metadata. " +
       "The visible area is about 600 by 480. Changes the user makes on screen are not reported back. " +
       "Do not imitate an application here: if the task belongs in a real app or website, use it.",
     parameters: Type.Object({
