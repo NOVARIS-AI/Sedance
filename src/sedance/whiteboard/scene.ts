@@ -11,6 +11,7 @@ export type Shape = {
   provider?: "tripo";
   taskId?: string;
   assetPath?: string;
+  animation?: string;
   rigTaskId?: string;
   rigType?: string;
   animationUrls?: { name: string; modelUrl: string; assetPath?: string }[];
