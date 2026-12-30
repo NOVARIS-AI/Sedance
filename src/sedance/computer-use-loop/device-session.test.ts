@@ -128,6 +128,35 @@ describe("unified Sedance device session", () => {
     expect(result.status).toBe("aborted");
   });
 
+
+  it("fails closed when Android approval is not supplied", async () => {
+    const calls: string[] = [];
+    const result = await runSedanceDeviceGoal({
+      target: {
+        kind: "android",
+        invoke: async (op) => {
+          calls.push(op);
+          return op === "snapshot"
+            ? { id: "approval-required", nodes: [{ ref: "b1", role: "button", text: "Open", enabled: true }] }
+            : { ok: true };
+        },
+      },
+      goal: "Open the item",
+      complete: async () => JSON.stringify({ action: { kind: "click", ref: "b1" } }),
+    });
+    expect(calls).toEqual(["snapshot"]);
+    expect(result.history[0]?.outcome).toBe("denied");
+    expect(result.status).toBe("step_limit");
+  });
+
+  it("rejects an empty desktop window reference before creating adapters", () => {
+    expect(() => createSedanceDeviceAdapters({
+      kind: "desktop",
+      windowRef: "   ",
+      act: async () => ({}),
+    })).toThrow("A selected desktop window reference is required.");
+  });
+
   it("does not execute Android actions when approval is declined", async () => {
     const calls: string[] = [];
     const result = await runSedanceDeviceGoal({
