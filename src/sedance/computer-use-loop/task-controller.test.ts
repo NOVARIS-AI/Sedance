@@ -39,6 +39,18 @@ describe("Sedance task controller", () => {
     expect(controller.start("same").snapshot.state).toBe("planning");
   });
 
+  it("stops all active sessions on a global double-Escape gesture", () => {
+    const controller = createSedanceTaskController({ now: () => 5000 });
+    const a = controller.start("escape-a");
+    const b = controller.start("escape-b");
+    expect(controller.pressEscape(5000)).toBe(0);
+    expect(a.signal.aborted).toBe(false);
+    expect(controller.pressEscape(5500)).toBe(2);
+    expect(a.signal.aborted).toBe(true);
+    expect(b.signal.aborted).toBe(true);
+    expect(a.snapshot.stopReason).toBe("double-escape");
+  });
+
   it("publishes snapshots without exposing mutable internal state", () => {
     const onChange = vi.fn();
     const controller = createSedanceTaskController({ onChange });
