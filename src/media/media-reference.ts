@@ -3,6 +3,7 @@ import { hasHttpUrlPrefix } from "@openclaw/net-policy/url-protocol";
 import { realpathViaExistingPrefix } from "../infra/path-containment.js";
 import { relativePathEscapesRoot } from "../infra/path-guards.js";
 import { maybeLocalPathFromSource } from "./inbound-media-path.js";
+import { parseArialModelMediaUri } from "./arial-model-uri.js";
 import {
   MediaReferenceError,
   normalizeMediaReferenceSource,
@@ -57,6 +58,13 @@ export function resolveMediaReferenceSandboxPath(
   inboundDir = "media/inbound",
 ): { resolved: string; rewrittenFrom?: string } {
   const normalizedSource = normalizeMediaReferenceSource(source);
+  const arialUri = parseArialModelMediaUri(normalizedSource);
+  if (arialUri) {
+    return {
+      resolved: path.posix.join(path.posix.dirname(inboundDir.replace(/\\/g, "/")), "arial-models", arialUri.id),
+      rewrittenFrom: arialUri.normalizedSource,
+    };
+  }
   const uri = parseInboundMediaUri(normalizedSource);
   if (!uri) {
     return { resolved: normalizedSource };
@@ -74,6 +82,14 @@ export async function resolveInboundMediaReference(source: string): Promise<{
   const normalizedSource = normalizeMediaReferenceSource(source);
   if (!normalizedSource) {
     return null;
+  }
+
+  const arialUri = parseArialModelMediaUri(normalizedSource);
+  if (arialUri) {
+    return {
+      id: arialUri.id,
+      physicalPath: await resolveInboundMediaPath(arialUri.id, arialUri.normalizedSource, "arial-models"),
+    };
   }
 
   const uri = parseInboundMediaUri(normalizedSource);
@@ -125,9 +141,9 @@ export async function resolveMediaReferenceLocalPath(source: string): Promise<st
   return (await resolveMediaReferenceLocalPathInfo(source)).path;
 }
 
-async function resolveInboundMediaPath(id: string, source: string): Promise<string> {
+async function resolveInboundMediaPath(id: string, source: string, subdir = "inbound"): Promise<string> {
   try {
-    return await resolveMediaBufferPath(id, "inbound");
+    return await resolveMediaBufferPath(id, subdir);
   } catch (err) {
     throw new MediaReferenceError(
       "invalid-path",

@@ -119,6 +119,8 @@ import { createTtsTool } from "./tools/tts-tool.js";
 import { createVideoGenerateTool } from "./tools/video-generate-tool.js";
 import { createWebFetchTool, createWebSearchTool } from "./tools/web-tools.js";
 import { createWhiteboardTool } from "./tools/whiteboard-tool.js";
+import { createArial3DTool } from "./tools/arial-3d-tool.js";
+import { createArialAssetLibraryTool } from "./tools/arial-asset-library-tool.js";
 import { resolveWorkspaceRoot } from "./workspace-dir.js";
 
 export async function createOpenClawToolsAsync(
@@ -635,6 +637,14 @@ function* createOpenClawToolsSteps(
                   showWidget: showWidgetTool,
                   boardKey: widgetBoardSessionKey ?? options?.sessionId ?? sessionAgentId,
                 }),
+                createArial3DTool({
+                  showWidget: showWidgetTool,
+                  boardKey: widgetBoardSessionKey ?? options?.sessionId ?? sessionAgentId,
+                  workspaceDir,
+                  cwd: options?.cwd,
+                  sandbox: sandbox ?? null,
+                }),
+                createArialAssetLibraryTool(),
               ]
             : [showWidgetTool];
         })()),

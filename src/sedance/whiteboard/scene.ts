@@ -1,12 +1,21 @@
+import { isArialModelMediaUrl } from "../../media/arial-model-url.js";
 export type Shape = {
   id: string;
-  kind: "rect" | "ellipse" | "text" | "bars";
+  kind: "rect" | "ellipse" | "text" | "bars" | "model3d";
   x: number;
   y: number;
   width: number;
   height: number;
   label?: string;
   data?: { label: string; value: number }[];
+  modelUrl?: string;
+  provider?: "tripo";
+  taskId?: string;
+  assetPath?: string;
+  animation?: string;
+  rigTaskId?: string;
+  rigType?: string;
+  animationUrls?: { name: string; modelUrl: string; assetPath?: string }[];
 };
 export type Connector = { id: string; kind: "arrow"; from: string; to: string };
 export type Item = Shape | Connector;
@@ -17,7 +26,7 @@ export type SceneOp =
   | { op: "update"; id: string; patch: Partial<Omit<Shape, "id" | "kind">> }
   | { op: "remove"; id: string };
 
-const KINDS = new Set(["rect", "ellipse", "text", "bars", "arrow"]);
+const KINDS = new Set(["rect", "ellipse", "text", "bars", "model3d", "arrow"]);
 const MAX_ITEMS = 500;
 
 function checkShape(shape: Shape): void {
@@ -30,6 +39,57 @@ function checkShape(shape: Shape): void {
     shape.height <= 0
   ) {
     throw new Error(`${shape.id}: position and size must be finite and positive`);
+  }
+  if (shape.kind === "model3d") {
+    if (shape.provider !== "tripo" || typeof shape.modelUrl !== "string" || shape.modelUrl.length > 4096) {
+      throw new Error(`${shape.id}: model3d needs a Tripo model URL`);
+    }
+    const isLocalArialAsset = isArialModelMediaUrl(shape.modelUrl);
+    let modelUrl: URL | undefined;
+    if (!isLocalArialAsset) {
+      try { modelUrl = new URL(shape.modelUrl); }
+      catch { throw new Error(`${shape.id}: model URL must be valid`); }
+      if (modelUrl.protocol !== "https:" || modelUrl.username || modelUrl.password) {
+        throw new Error(`${shape.id}: model URL must use HTTPS or an authenticated local Arial asset URL`);
+      }
+    }
+    if (typeof shape.taskId !== "string" || !shape.taskId) {
+      throw new Error(`${shape.id}: model3d needs a generation task ID`);
+    }
+    if (shape.assetPath !== undefined &&
+        (typeof shape.assetPath !== "string" || shape.assetPath.length > 4096 || !shape.assetPath.startsWith("/"))) {
+      throw new Error(`${shape.id}: saved asset path must be an absolute local path`);
+    }
+    if (shape.rigTaskId !== undefined && (typeof shape.rigTaskId !== "string" || shape.rigTaskId.length > 256)) {
+      throw new Error(`${shape.id}: rig task ID is invalid`);
+    }
+    if (shape.rigType !== undefined && (typeof shape.rigType !== "string" || shape.rigType.length > 32)) {
+      throw new Error(`${shape.id}: rig type is invalid`);
+    }
+    if (shape.animation !== undefined && (typeof shape.animation !== "string" || shape.animation.length > 80)) {
+      throw new Error(`${shape.id}: invalid animation name`);
+    }
+    if (shape.animationUrls !== undefined) {
+      if (!Array.isArray(shape.animationUrls) || shape.animationUrls.length > 5) {
+        throw new Error(`${shape.id}: animation list must contain at most five entries`);
+      }
+      for (const animation of shape.animationUrls) {
+        if (!animation || typeof animation.name !== "string" || animation.name.length > 64 ||
+            typeof animation.modelUrl !== "string" || animation.modelUrl.length > 4096 ||
+            (animation.assetPath !== undefined &&
+              (typeof animation.assetPath !== "string" || animation.assetPath.length > 4096 || !animation.assetPath.startsWith("/")))) {
+          throw new Error(`${shape.id}: animation entry is invalid`);
+        }
+        if (!isArialModelMediaUrl(animation.modelUrl)) {
+          let animationUrl: URL;
+          try { animationUrl = new URL(animation.modelUrl); }
+          catch { throw new Error(`${shape.id}: animation URL must be valid`); }
+          if (animationUrl.protocol !== "https:" || animationUrl.username || animationUrl.password) {
+            throw new Error(`${shape.id}: animation URL must use HTTPS or an authenticated local Arial asset URL`);
+          }
+        }
+      }
+    }
   }
   if (
     shape.kind === "bars" &&

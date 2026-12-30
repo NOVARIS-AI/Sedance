@@ -1,7 +1,10 @@
 import fs from "node:fs/promises";
+import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { afterEach, expect, it } from "vitest";
 import { resolveStateDir } from "../config/paths.js";
+import { getMediaDir } from "./store-path.js";
+import { parseArialModelMediaUri } from "./arial-model-uri.js";
 import {
   classifyMediaReferenceSource,
   MediaReferenceError,
@@ -22,6 +25,7 @@ async function expectMediaReferenceError(
 }
 
 const inboundPath = (id: string) => path.join(resolveStateDir(), "media", "inbound", id);
+const arialPath = (id: string) => path.join(getMediaDir(), "arial-models", id);
 const makeId = (prefix = "ref") =>
   `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2)}.png`;
 const cleanup: string[] = [];
@@ -106,6 +110,37 @@ it("rejects inbound media URIs with unsupported locations or unsafe ids", async 
     "media://inbound/claim.png#private-fragment",
   ]) {
     expect(() => parseInboundMediaUri(claim), claim).toThrow(MediaReferenceError);
+  }
+});
+
+it("resolves opaque Arial model references only inside the managed arial-models directory", async () => {
+  const id = `robot---${randomUUID()}.glb`;
+  const file = arialPath(id);
+  cleanup.push(file);
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  await fs.writeFile(file, Buffer.from([0x67, 0x6c, 0x54, 0x46]));
+  const physicalPath = await fs.realpath(file);
+  const source = `media://arial-models/${encodeURIComponent(id)}`;
+  await expect(resolveInbound(source)).resolves.toStrictEqual({ id, physicalPath });
+  await expect(resolveMediaReferenceLocalPathInfo(source)).resolves.toStrictEqual({
+    kind: "inbound",
+    path: physicalPath,
+  });
+  expect(resolveMediaReferenceSandboxPath(source)).toStrictEqual({
+    resolved: `media/arial-models/${id}`,
+    rewrittenFrom: source,
+  });
+});
+
+it("rejects unsafe Arial model media references", () => {
+  for (const source of [
+    "media://arial-models/",
+    "media://arial-models/..%252Fsecret---123e4567-e89b-12d3-a456-426614174000.glb",
+    "media://arial-models/nested%2Fmodel.glb",
+    "media://arial-models/model.glb?token=secret",
+    "media://arial-models/model.png",
+  ]) {
+    expect(() => parseArialModelMediaUri(source)).toThrow(MediaReferenceError);
   }
 });
 
