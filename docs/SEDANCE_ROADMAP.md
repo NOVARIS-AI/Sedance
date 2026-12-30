@@ -1,29 +1,45 @@
 # SEDANCE roadmap status
 
-Reference plan: the 12-stage master scope. Update this table when a stage changes.
-"Library" means tested code that nothing in the product calls yet.
+Reference plan: the 18-stage core roadmap below extends the existing 12-stage core plan. It does not replace the earlier 14-stage ecosystem plan or the separate Stage 15 ARTEMIS/MCP execution track.
 
-## Roadmap continuity — do not reset stage numbering
+## Roadmap continuity
 
-This 12-stage core product scope is retained as written. It does **not** replace or renumber the earlier 14-stage Sedance ecosystem plan. The separately added **Stage 15 — ARTEMIS/MCP execution integration** also remains on the original tracker. Keep those historical stages and their completion gates when continuing implementation; do not create a fresh roadmap or mark a stage complete merely because code exists on a branch.
+- Core stages 1–12 retain their original numbering and scope.
+- Core stages 13–18 are the additional overlay, annotation, voice/control, safety, native-app and release-verification stages.
+- The separate ecosystem tracker still has its own Stage 15 — ARTEMIS/MCP execution integration. It is not Core Stage 15.
+- PR #12 supplies part of Core Stages 4, 8 and 9. PR #13 supplies shared device-session logic for Core Stage 11. Both remain open and unmerged in this branch lineage.
+- A source file or unit test is not proof of a complete stage. Runtime registration, host integration, required CI and real-device acceptance are separate gates.
 
-The Arial work in PR #12 is implementation within the existing core roadmap (primarily Stage 4 Whiteboard rendering and Stage 8 3D generation), not a new numbered stage. The authenticated local GLB preview path is part of that same integration. Stage completion still requires product registration, tests, and runtime/device verification where applicable.
+| Core stage | Scope | Current status | Remaining acceptance gate |
+| --- | --- | --- | --- |
+| 1 | Audit and preserve existing architecture | Partial | Reconcile all open PR ancestry, verify existing engines are registered, and run integration tests. |
+| 2 | Skydive-inspired interaction surface | Partial | Connect compact overlay, real live screen, cursor and interruption controls end-to-end. |
+| 3 | Transparent Whiteboard foundation | Partial | Replace inline-only widget presentation with a native transparent desktop surface and shared session lifecycle. |
+| 4 | Whiteboard rendering engine | Partial | Add interactive rich 2D/3D scenes, simulations, documents and presentations; preserve real-app routing. |
+| 5 | Intelligent task routing | Library | Register router in the live agent tool loop and test direct-Whiteboard, app, and mixed-task decisions. |
+| 6 | Browser and desktop interaction | Partial | Verify browser/desktop host transport, approval prompts, stale-target handling and real app workflows. |
+| 7 | Agentic Hub integration | Partial | Reconcile PR #11 and the earlier Hub PR chain, prove live dispatch and cooperative task execution. |
+| 8 | Arial 3D generation | Partial | Validate PR #12 CI/provider integration; add video-frame ingest and Avatar Studio workflow. |
+| 9 | Arial rigging, animation and voice | Partial | Add persistent avatar renderer, editable features, facial expression/blend-shape and voice-reactive animation. |
+| 10 | Customisation studio | Library | Build persistent UI/storage and connect validated settings to the active presentation layer. |
+| 11 | Unified Android and desktop sessions | Partial | Register shared session runtime with real paired-device and desktop transports; complete host smoke tests. |
+| 12 | Integration, performance and reliability | Partial | Complete CI, end-to-end tests, performance budgets and device acceptance. |
+| 13 | Native floating overlay window | Not started | Implement a transparent always-on-top host window, drag/reposition, focus behaviour and OS lifecycle on supported desktop platforms. |
+| 14 | Live annotation and AI cursor | Library | Connect the existing overlay annotation contract to real screen coordinates, cursor driver and frame scaling; verify coordinate transforms. |
+| 15 | Voice and command controls | Library | Connect microphone/transcription, text input, session state, pause/resume and stop to the same active task controller. |
+| 16 | Emergency stop and interruption | Partial | Propagate a host-level kill switch through every tool, subprocess, device transport and queued action; test double-Escape and cancellation races. |
+| 17 | Complete Android and desktop applications | Partial | Finish installable Android and desktop product surfaces, permissions, onboarding, pairing and platform-specific packaging. |
+| 18 | Final integration and release QA | Not started | Run security, accessibility, performance, regression, browser, Android-device and desktop-host acceptance suites. |
 
-| Stage | Work | Status | What exists / what is missing |
-| ----- | ---- | ------ | ----------------------------- |
-| 1 | Audit and preserve | Partial | Changes remain additive. Agentic Hub, DeskDive/Skydive computer-use, Android Control and Task Coordinator code has been found across Sedance branches and open PRs; merge ancestry, registration and device verification still need a full audit. |
-| 2 | Skydive-inspired interface | Partial | Live View/Screen Relay and computer-use integration code exists on the Sedance branches/PRs. The complete minimal overlay, compact command bar, visible cursor and interruption flow still need end-to-end verification. |
-| 3 | Transparent Whiteboard foundation | Partial | `whiteboard` agent tool shows a board inline in chat. No full-screen transparent desktop window. |
-| 4 | Whiteboard rendering engine | Partial | Boxes, ellipses, text, arrows, bar charts and the Arial GLB viewer/local asset preview are implemented on PR #12. Rich simulations, document/presentation rendering and full 2D/3D scene tooling remain. |
-| 5 | Task routing | Library | `src/sedance/router`. In the product, the agent still chooses tools itself. |
-| 6 | Browser and desktop interaction | Partial | `computer_goal` drives the desktop through the `computer` tool. Sensitive clicks are refused: no approval prompt yet. Not run on a real device. |
-| 7 | Agentic Hub integration | Partial | Agentic Hub runtime, catalog and orchestration work exists in the open PR/branch set (including PR #11). It is not complete until registration, merge, CI and real task execution are verified. |
-| 8 | Arial 3D generation | Partial | PR #12 adds Tripo text/image/multi-view generation, GLB archive, rigging/animation and authenticated local Whiteboard previews. CI and real provider/device smoke tests are still required; Avatar Studio and video-frame ingest remain. |
-| 9 | Avatar rigging, animation, voice | Partial | Presence animation-state library remains; PR #12 adds real rigged GLB and preset animation generation. Persistent character presentation, voice-reactive expressions/lip-sync and full avatar renderer remain. |
-| 10 | Customisation studio | Library | `src/sedance/presence/settings.ts` validates preferences. No screen or storage. |
-| 11 | Android and desktop experience | Partial | `device-session.ts` now routes Android and desktop through one planner/observation/verification loop. Android remains one approved action per user turn; desktop uses bounded multi-step execution with approval for consequential actions. Real paired-phone and desktop-host smoke tests remain. |
-| 12 | Integration, performance, reliability | Partial | Whiteboard, media-reference, provider and rendering tests are being added. Full CI, device/browser smoke tests, performance checks and end-to-end acceptance are still outstanding. |
+## Existing implementation references
 
-Pause and redirect (`src/sedance/session`) are library code. Stopping a run from chat does cancel `computer_goal`.
+- Arial generation and authenticated local GLB previews: PR #12.
+- Shared Android/desktop planning and verification loop: PR #13.
+- Agentic Hub, Live View and DeskDive runtime work: PR #11 and related earlier PRs.
+- Computer-use overlay annotation and voice-session contracts: `src/sedance/computer-use-loop`.
 
-Whiteboard limits: boards are held in memory until the gateway restarts, and edits made on screen are not sent back to the agent.
+## Completion rule
+
+Do not mark a stage complete solely because a contract, mock, UI component or unit test exists. Each stage must have: (1) registered product code, (2) automated tests, (3) host/runtime integration, (4) documented permission and failure behaviour, and (5) a real runtime/device smoke test wherever the stage touches a device, window, microphone, overlay or provider.
+
+Whiteboard currently remains an inline session widget with in-memory board state; on-screen edits are not yet synchronized back to the agent. The device-session module still needs live gateway registration and actual paired-device/desktop transport wiring.
