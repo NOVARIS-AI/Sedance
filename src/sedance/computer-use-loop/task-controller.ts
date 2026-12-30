@@ -19,6 +19,7 @@ export type SedanceTaskHandle = {
   pause(): void;
   resume(): void;
   stop(reason?: string): void;
+  pressEscape(now?: number): void;
   finish(state: "completed" | "failed"): void;
 };
 
@@ -28,6 +29,7 @@ export function createSedanceTaskController(options: {
 } = {}) {
   const now = options.now ?? Date.now;
   const sessions = new Map<string, SedanceTaskHandle>();
+  let lastEscape = Number.NEGATIVE_INFINITY;
   const publish = (snapshot: SedanceTaskSnapshot) => options.onChange?.({ ...snapshot });
 
   function start(sessionId: string): SedanceTaskHandle {
@@ -64,6 +66,11 @@ export function createSedanceTaskController(options: {
         kill.stop(reason);
         update("stopped", reason);
       },
+      pressEscape(at = now()) {
+        if (kill.stopped || ["completed", "failed", "stopped"].includes(snapshot.state)) return;
+        kill.pressEscape(at);
+        if (kill.stopped) update("stopped", kill.reason ?? "escape-twice");
+      },
       finish(state) {
         if (kill.stopped || ["completed", "failed", "stopped"].includes(snapshot.state)) return;
         update(state);
@@ -81,6 +88,11 @@ export function createSedanceTaskController(options: {
       if (!handle || handle.signal.aborted) return false;
       handle.stop(reason);
       return true;
+    },
+    pressEscape(at = now()): number {
+      if (at - lastEscape <= 1000) return this.stopAll("double-escape");
+      lastEscape = at;
+      return 0;
     },
     stopAll(reason = "host-emergency-stop"): number {
       let count = 0;
