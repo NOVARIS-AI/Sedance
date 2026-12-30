@@ -25,9 +25,9 @@ Reference plan: the 18-stage core roadmap below extends the existing 12-stage co
 | 11 | Unified Android and desktop sessions | Partial | Register shared session runtime with real paired-device and desktop transports; complete host smoke tests. |
 | 12 | Integration, performance and reliability | Partial | Complete CI, end-to-end tests, performance budgets and device acceptance. |
 | 13 | Native floating overlay window | Not started | Implement a transparent always-on-top host window, drag/reposition, focus behaviour and OS lifecycle on supported desktop platforms. |
-| 14 | Live annotation and AI cursor | Partial | Added a validated host coordinate adapter and tests; native display/window geometry feed, cursor transport and real DPI/device verification remain. |
+| 14 | Live annotation and AI cursor | Partial | Added and exported a validated host coordinate adapter plus coordinate mapping tests; native display/window geometry feed, cursor transport and real DPI/device verification remain. |
 | 15 | Voice and command controls | Partial | Existing transcript consumer plus new shared task-state controller; native microphone capture, transcription transport and UI wiring remain. |
-| 16 | Emergency stop and interruption | Partial | Added shared per-session cancellation and stop-all controller; host double-Escape binding and propagation into every subprocess/device queue remain. |
+| 16 | Emergency stop and interruption | Partial | Added and exported shared per-session cancellation, stop-all and global double-Escape controller plus lifecycle tests; host keyboard binding and propagation into every subprocess/device queue remain. |
 | 17 | Complete Android and desktop applications | Partial | Finish installable Android and desktop product surfaces, permissions, onboarding, pairing and platform-specific packaging. |
 | 18 | Final integration and release QA | Not started | Run security, accessibility, performance, regression, browser, Android-device and desktop-host acceptance suites. |
 
