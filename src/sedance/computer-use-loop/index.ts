@@ -10,3 +10,4 @@ export { createLlmPlanner, parsePlanStep, type LlmComplete } from "./llm-planner
 export { runComputerGoal } from "./run-computer-goal.js";
 export { bindRuntimeLlm } from "./runtime-llm.js";
 export type * from "./types.js";
+export { createSedanceDeviceAdapters, runSedanceDeviceGoal, type SedanceDeviceTarget, type SedanceDeviceAdapters } from "./device-session.js";

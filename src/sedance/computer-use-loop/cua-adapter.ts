@@ -1,6 +1,6 @@
 import type { ComputerAction, ExecResult, Executor, Observation, Perceiver, UiElement } from "./types.js";
 
-export type ComputerAct = (params: Record<string, unknown>) => Promise<unknown>;
+export type ComputerAct = (params: Record<string, unknown>, signal?: AbortSignal) => Promise<unknown>;
 
 const STALE = /stale|expired|revoked|unknown (element|ref)|no such (element|ref)|not found/i;
 const MAX_NODES = 2000;
@@ -51,26 +51,41 @@ export function createCuaAdapters(options: { act: ComputerAct; windowRef: string
   let counter = 0;
   const { act, windowRef } = options;
   const perceiver: Perceiver = {
-    async observe() {
-      const result = await act({ action: "get_window_state", windowRef });
+    async observe(signal?: AbortSignal) {
+      signal?.throwIfAborted();
+      const result = await act({ action: "get_window_state", windowRef }, signal);
       const id = (result as { observationId?: string } | null)?.observationId ?? `cua-${++counter}`;
       return { id, elements: parseCuaElements(result) } satisfies Observation;
     },
   };
   const executor: Executor = {
-    async execute(action: ComputerAction): Promise<ExecResult> {
+    async execute(action: ComputerAction, _observation, signal?: AbortSignal): Promise<ExecResult> {
+      signal?.throwIfAborted();
       const params = toActParams(action, windowRef);
       if (!params) {
         return { ok: false, reason: "error", detail: `action "${action.kind}" is not supported by the desktop adapter` };
       }
       if (params.action === "wait") {
-        await new Promise((resolve) => { setTimeout(resolve, Number(params.ms) || 0); });
+        await new Promise<void>((resolve, reject) => {
+          const timer = setTimeout(() => {
+            signal?.removeEventListener("abort", onAbort);
+            resolve();
+          }, Number(params.ms) || 0);
+          const onAbort = () => {
+            clearTimeout(timer);
+            reject(signal?.reason ?? new Error("Desktop action aborted."));
+          };
+          signal?.addEventListener("abort", onAbort, { once: true });
+        });
+        signal?.throwIfAborted();
         return { ok: true };
       }
       try {
-        await act(params);
+        await act(params, signal);
+        signal?.throwIfAborted();
         return { ok: true };
       } catch (error) {
+        if (signal?.aborted) throw error;
         const detail = error instanceof Error ? error.message : String(error);
         return { ok: false, reason: STALE.test(detail) ? "stale_ref" : "error", detail };
       }
