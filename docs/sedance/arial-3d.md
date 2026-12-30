@@ -16,6 +16,7 @@ Completed GLB outputs are downloaded immediately and archived under Sedance's ma
 ## Rigging and animation
 
 When `rig=true`, Arial:
+
 1. Runs Tripo rig-check on the completed generation task.
 2. Stops with a clear message if the model is not riggable.
 3. Creates a GLB skeleton rig using the recommended biped or creature rig family.
@@ -27,16 +28,19 @@ Supported v3 biped presets currently exposed: `idle`, `walk`, `run`, `dive`, `cl
 ## Tool examples
 
 Text:
+
 ```json
 {"prompt":"A friendly compact robot with a soft blue shell","rig":true,"animations":["idle","walk","run"]}
 ```
 
 Single image:
+
 ```json
 {"image":"media://inbound/<image-id>","prompt":"Preserve the reference silhouette","rig":true}
 ```
 
 Multiple views:
+
 ```json
 {"front":"./references/front.png","left":"./references/left.png","back":"./references/back.png","prompt":"Reconstruct this character consistently","rig":true}
 ```
