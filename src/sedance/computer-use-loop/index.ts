@@ -24,3 +24,5 @@ export {
   type SedanceTaskSnapshot,
   type SedanceTaskState,
 } from "./task-controller.js";
+export { evaluatePlatformReadiness, type PlatformReadiness, type PlatformReadinessInput, type SedancePlatform } from "../platform-readiness.js";
+export { evaluateSedanceReleaseQa, SEDANCE_RELEASE_GATES, type ReleaseGateResult, type ReleaseQaReport, type SedanceReleaseGate } from "../release-qa.js";
