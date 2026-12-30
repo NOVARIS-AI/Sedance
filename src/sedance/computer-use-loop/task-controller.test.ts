@@ -1,0 +1,51 @@
+import { describe, expect, it, vi } from "vitest";
+import { createSedanceTaskController } from "./task-controller.js";
+
+describe("Sedance task controller", () => {
+  it("tracks lifecycle and refuses to resume a stopped task", () => {
+    const controller = createSedanceTaskController();
+    const task = controller.start("session-a");
+    expect(task.snapshot.state).toBe("planning");
+    task.setState("acting");
+    task.pause();
+    expect(task.snapshot.state).toBe("paused");
+    task.resume();
+    expect(task.snapshot.state).toBe("planning");
+    task.stop("double-escape");
+    expect(task.signal.aborted).toBe(true);
+    expect(task.snapshot.stopReason).toBe("double-escape");
+    task.resume();
+    expect(task.snapshot.state).toBe("stopped");
+  });
+
+  it("stops every active task and leaves completed tasks untouched", () => {
+    const controller = createSedanceTaskController();
+    const a = controller.start("a");
+    const b = controller.start("b");
+    const c = controller.start("c");
+    c.finish("completed");
+    expect(controller.stopAll()).toBe(2);
+    expect(a.signal.aborted).toBe(true);
+    expect(b.signal.aborted).toBe(true);
+    expect(c.signal.aborted).toBe(false);
+    expect(controller.active()).toHaveLength(0);
+  });
+
+  it("prevents duplicate active sessions and permits restart after finish", () => {
+    const controller = createSedanceTaskController();
+    const first = controller.start("same");
+    expect(() => controller.start("same")).toThrow(/already active/);
+    first.finish("completed");
+    expect(controller.start("same").snapshot.state).toBe("planning");
+  });
+
+  it("publishes snapshots without exposing mutable internal state", () => {
+    const onChange = vi.fn();
+    const controller = createSedanceTaskController({ onChange });
+    const task = controller.start("safe");
+    const snapshot = task.snapshot;
+    snapshot.state = "stopped";
+    expect(task.snapshot.state).toBe("planning");
+    expect(onChange).toHaveBeenCalled();
+  });
+});
