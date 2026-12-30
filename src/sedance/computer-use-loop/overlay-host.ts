@@ -61,7 +61,7 @@ export function mapWindowBoundsToScreen(
  * current geometry for each observation; stale observations are dropped.
  */
 export function createPhysicalOverlaySink(options: {
-  getGeometry: (observationId: string) => OverlayWindowGeometry | undefined;
+  getCurrentGeometry: () => OverlayWindowGeometry | undefined;
   sink: PhysicalOverlaySink;
 }): OverlaySink {
   return async (message: OverlayMessage) => {
@@ -72,7 +72,7 @@ export function createPhysicalOverlaySink(options: {
     // The overlay protocol currently carries no observation ID. A host should
     // expose the current geometry only while the matching task observation is
     // active; the adapter fails closed if geometry is unavailable.
-    const geometry = options.getGeometry("");
+    const geometry = options.getCurrentGeometry();
     if (!geometry) return;
     if (message.kind === "text") {
       await options.sink({ kind: "text", text: message.text, displayId: geometry.displayId, observationId: geometry.observationId });
