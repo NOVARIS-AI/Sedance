@@ -19,6 +19,9 @@ export type SedanceDeviceAdapters = {
 };
 
 export function createSedanceDeviceAdapters(target: SedanceDeviceTarget): SedanceDeviceAdapters {
+  if (target.kind === "desktop" && !target.windowRef.trim()) {
+    throw new Error("A selected desktop window reference is required.");
+  }
   const adapters = target.kind === "android"
     ? createAndroidAdapters({ invoke: target.invoke })
     : createCuaAdapters({ act: target.act, windowRef: target.windowRef });
