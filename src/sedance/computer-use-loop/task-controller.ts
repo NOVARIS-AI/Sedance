@@ -21,6 +21,8 @@ export type SedanceTaskHandle = {
   stop(reason?: string): void;
   pressEscape(now?: number): void;
   finish(state: "completed" | "failed"): void;
+  /** Waits at a safe checkpoint until resumed; returns false when stopped or finished. */
+  waitUntilResumed(): Promise<boolean>;
 };
 
 export function createSedanceTaskController(options: {
@@ -29,6 +31,10 @@ export function createSedanceTaskController(options: {
 } = {}) {
   const now = options.now ?? Date.now;
   const sessions = new Map<string, SedanceTaskHandle>();
+  const resumeWaiters = new Set<(resumed: boolean) => void>();
+  const settleResumeWaiters = (resumed: boolean) => {
+    for (const settle of [...resumeWaiters]) settle(resumed);
+  };
   let lastEscape = Number.NEGATIVE_INFINITY;
   const publish = (snapshot: SedanceTaskSnapshot) => options.onChange?.({ ...snapshot });
 
@@ -59,12 +65,38 @@ export function createSedanceTaskController(options: {
         if (!kill.stopped && !["completed", "failed", "stopped"].includes(snapshot.state)) update("paused");
       },
       resume() {
-        if (!kill.stopped && snapshot.state === "paused") update("planning");
+        if (!kill.stopped && snapshot.state === "paused") {
+          update("planning");
+          settleResumeWaiters(true);
+        }
+      },
+      waitUntilResumed() {
+        if (kill.stopped || ["completed", "failed", "stopped"].includes(snapshot.state)) {
+          return Promise.resolve(false);
+        }
+        if (snapshot.state !== "paused") return Promise.resolve(true);
+        return new Promise<boolean>((resolve) => {
+          const settle = (resumed: boolean) => {
+            resumeWaiters.delete(settle);
+            kill.signal.removeEventListener("abort", onAbort);
+            resolve(resumed);
+          };
+          const onAbort = () => settle(false);
+          resumeWaiters.add(settle);
+          kill.signal.addEventListener("abort", onAbort, { once: true });
+          // Close the race where resume/stop happens as the waiter is installed.
+          if (kill.stopped || ["completed", "failed", "stopped"].includes(snapshot.state)) {
+            settle(false);
+          } else if (snapshot.state !== "paused") {
+            settle(true);
+          }
+        });
       },
       stop(reason = "user-stop") {
         if (kill.stopped || ["completed", "failed", "stopped"].includes(snapshot.state)) return;
         kill.stop(reason);
         update("stopped", reason);
+        settleResumeWaiters(false);
       },
       pressEscape(at = now()) {
         if (kill.stopped || ["completed", "failed", "stopped"].includes(snapshot.state)) return;
@@ -74,6 +106,7 @@ export function createSedanceTaskController(options: {
       finish(state) {
         if (kill.stopped || ["completed", "failed", "stopped"].includes(snapshot.state)) return;
         update(state);
+        settleResumeWaiters(false);
       },
     };
     sessions.set(id, handle);
