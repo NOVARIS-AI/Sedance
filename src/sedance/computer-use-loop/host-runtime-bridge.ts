@@ -1,4 +1,4 @@
-import { createSedanceTaskController, type SedanceTaskController, type SedanceTaskHandle } from "./task-controller.js";
+import { createSedanceTaskController, type SedanceTaskHandle } from "./task-controller.js";
 import { evaluatePlatformReadiness, type PlatformReadinessInput } from "../platform-readiness.js";
 
 export type SedanceHostTaskRequest = {
