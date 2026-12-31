@@ -1,0 +1,47 @@
+import { runSedanceDeviceGoal, type SedanceDeviceTarget } from "./device-session.js";
+import type { LlmComplete } from "./llm-planner.js";
+import type { ApprovalGate } from "./types.js";
+import type { OverlaySink } from "./overlay.js";
+import {
+  createSedanceHostBridge,
+  type SedanceHostTaskRequest,
+} from "./host-runtime-bridge.js";
+import type { createSedanceTaskController } from "./task-controller.js";
+
+/**
+ * Connects the shared host lifecycle to Sedance's existing Android/desktop
+ * observation and action loop. Native shells supply real transports; this
+ * module never fabricates screen frames or OS input.
+ */
+export function createSedanceDeviceHostBridge(options: {
+  resolveTarget(request: SedanceHostTaskRequest): SedanceDeviceTarget | Promise<SedanceDeviceTarget>;
+  complete: LlmComplete;
+  approve?: ApprovalGate;
+  overlay?: OverlaySink;
+  maxSteps?: number;
+  controller?: ReturnType<typeof createSedanceTaskController>;
+}) {
+  return createSedanceHostBridge({
+    controller: options.controller,
+    execute: async ({ goal, signal, readiness, sessionId }) => {
+      const target = await options.resolveTarget({ goal, readiness, sessionId });
+      if (target.kind !== readiness.platform) {
+        throw new Error("Resolved device target does not match the approved platform.");
+      }
+      const result = await runSedanceDeviceGoal({
+        target,
+        goal,
+        complete: options.complete,
+        approve: options.approve,
+        overlay: options.overlay,
+        maxSteps: options.maxSteps,
+        signal,
+      });
+      if (result.status === "done") return result;
+      if (result.status === "aborted" && signal.aborted) {
+        throw new Error(result.summary || "Device session interrupted.");
+      }
+      throw new Error(result.summary || `Device task ended with status: ${result.status}.`);
+    },
+  });
+}
