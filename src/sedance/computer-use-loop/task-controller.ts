@@ -31,10 +31,6 @@ export function createSedanceTaskController(options: {
 } = {}) {
   const now = options.now ?? Date.now;
   const sessions = new Map<string, SedanceTaskHandle>();
-  const resumeWaiters = new Set<(resumed: boolean) => void>();
-  const settleResumeWaiters = (resumed: boolean) => {
-    for (const settle of [...resumeWaiters]) settle(resumed);
-  };
   let lastEscape = Number.NEGATIVE_INFINITY;
   const publish = (snapshot: SedanceTaskSnapshot) => options.onChange?.({ ...snapshot });
 
@@ -47,6 +43,11 @@ export function createSedanceTaskController(options: {
       throw new Error("A task is already active for this Sedance session.");
     }
     const kill: KillSwitch = createKillSwitch();
+    // Waiters are scoped to this task so resuming one session cannot resume another.
+    const resumeWaiters = new Set<(resumed: boolean) => void>();
+    const settleResumeWaiters = (resumed: boolean) => {
+      for (const settle of [...resumeWaiters]) settle(resumed);
+    };
     let snapshot: SedanceTaskSnapshot = {
       sessionId: id, state: "planning", startedAt: now(), updatedAt: now(),
     };
