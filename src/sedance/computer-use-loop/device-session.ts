@@ -49,6 +49,8 @@ export async function runSedanceDeviceGoal(options: {
   killSwitch?: KillSwitch;
   maxSteps?: number;
   signal?: AbortSignal;
+  /** Blocks at action boundaries while the owning task is paused. */
+  holdIfPaused?: () => Promise<boolean>;
 }): Promise<RunResult> {
   const goal = options.goal.trim();
   if (!goal) {
@@ -76,6 +78,7 @@ export async function runSedanceDeviceGoal(options: {
       approve: options.approve,
       maxSteps: device.kind === "android" ? 1 : Math.min(Math.max(options.maxSteps ?? 40, 1), 40),
       signal: kill.signal,
+      holdIfPaused: options.holdIfPaused,
       onPlan: async (step, observation) => {
         await overlay?.pointAt(step.action, observation);
       },

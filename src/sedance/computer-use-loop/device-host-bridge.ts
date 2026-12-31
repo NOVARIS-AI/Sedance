@@ -28,7 +28,7 @@ export function createSedanceDeviceHostBridge(options: {
 }) {
   return createSedanceHostBridge({
     controller: options.controller,
-    execute: async ({ goal, signal, readiness, sessionId }) => {
+    execute: async ({ goal, signal, readiness, sessionId, session }) => {
       if (signal.aborted) {
         throw new Error("Device target resolution cancelled.");
       }
@@ -49,6 +49,7 @@ export function createSedanceDeviceHostBridge(options: {
         overlay: options.overlay,
         maxSteps: options.maxSteps,
         signal,
+        holdIfPaused: () => session.waitUntilResumed(),
       });
       if (result.status === "done") return result;
       if (result.status === "aborted" && signal.aborted) {
