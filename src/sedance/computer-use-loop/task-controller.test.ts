@@ -34,6 +34,24 @@ describe("Sedance task controller", () => {
     expect(task.snapshot.state).toBe("planning");
   });
 
+  it("keeps pause waiters isolated between concurrent sessions", async () => {
+    const controller = createSedanceTaskController();
+    const first = controller.start("first");
+    const second = controller.start("second");
+    first.pause();
+    second.pause();
+    const firstWait = first.waitUntilResumed();
+    const secondWait = second.waitUntilResumed();
+    first.resume();
+    await expect(firstWait).resolves.toBe(true);
+    let secondSettled = false;
+    void secondWait.then(() => { secondSettled = true; });
+    await Promise.resolve();
+    expect(secondSettled).toBe(false);
+    second.stop("user-stop");
+    await expect(secondWait).resolves.toBe(false);
+  });
+
   it("releases a paused waiter as stopped when the task is cancelled", async () => {
     const controller = createSedanceTaskController();
     const task = controller.start("pause-stop");
