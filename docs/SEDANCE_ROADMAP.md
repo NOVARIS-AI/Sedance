@@ -65,3 +65,8 @@ The overlay annotation protocol now carries the source observation ID for target
 - `src/sedance/computer-use-loop/voice.test.ts` covers interim/blank input, superseding commands, stop phrases, synchronous adapter failure and draining outstanding tasks when the transcript stream closes.
 
 This is the shared transcript-routing layer only. Native microphone capture, speech recognition transport, live gateway registration and real Android/desktop audio smoke tests remain required before Core Stage 15 can be marked complete.
+
+
+### Existing Live View and desktop streaming work (separate PR)
+
+PR #11 contains a Live View panel at `ui/src/pages/devices/view-live-view.tsx`, a native node-event frame/observation listener, and an optional authenticated Screen Relay adapter for desktop H.264 streaming and input. The Live View panel now rejects observations without an exact active-node match and marks its last frame stale after five seconds without a newer frame. These capabilities remain on PR #11's separate branch and are not yet merged into this PR's branch lineage. They require a paired Android node or configured Screen Relay desktop host, explicit screen-sharing consent, and real host smoke tests. Do not describe Live View as universally operational until those checks pass.
