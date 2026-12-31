@@ -1,0 +1,91 @@
+name: Sedance Android Phone Control Preview
+
+on:
+  push:
+    branches:
+      - sedance/android-phone-control-preview
+    paths:
+      - "apps/android/**"
+      - "apps/shared/**"
+      - "packages/**"
+      - "scripts/**"
+      - "pnpm-lock.yaml"
+      - "package.json"
+      - ".github/workflows/sedance-android-phone-control.yml"
+      - ".github/actions/setup-node-env/**"
+      - ".github/actions/setup-android-toolchain/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sedance-android-phone-control-preview
+  cancel-in-progress: true
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+  NODE_VERSION: "24.22.1"
+
+jobs:
+  build-phone-control:
+    name: Build and test third-party Android phone-control APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Setup Node and workspace dependencies
+        uses: ./.github/actions/setup-node-env
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache-mode: restore
+          install-bun: "true"
+
+      - name: Setup Android SDK and Java toolchain
+        uses: ./.github/actions/setup-android-toolchain
+        with:
+          cache-mode: restore
+
+      - name: Build third-party debug APK with mobile UI control
+        working-directory: apps/android
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew --no-daemon :app:assembleThirdPartyDebug
+
+      - name: Run Android phone-control unit tests
+        working-directory: apps/android
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon :app:testThirdPartyDebugUnitTest
+
+      - name: Verify APK exists and record checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/sedance-android-phone-control
+          mapfile -t apks < <(find apps/android/app/build/outputs/apk/thirdParty/debug -maxdepth 1 -type f -name '*.apk' -size +0c | sort)
+          if [[ ${#apks[@]} -eq 0 ]]; then
+            echo "No third-party debug APK was produced." >&2
+            exit 1
+          fi
+          for apk in "${apks[@]}"; do
+            cp "$apk" dist/sedance-android-phone-control/
+          done
+          (
+            cd dist/sedance-android-phone-control
+            sha256sum *.apk > SHA256SUMS.txt
+          )
+
+      - name: Upload installable preview APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sedance-android-phone-control-preview
+          path: dist/sedance-android-phone-control/*
+          if-no-files-found: error
+          retention-days: 14

@@ -22,6 +22,24 @@ OpenClaw Android is the officially released Google Play app. It connects to an O
 - Manage installed skills and Gateway-verified ClawHub releases, and inspect or edit automations with the required Gateway access.
 - Use the Wear OS companion for sessions, replies, aborts, and realtime Talk through the paired phone without storing Gateway credentials on the watch.
 
+## Android phone control (third-party preview)
+
+The third-party Android flavor includes the optional **Control other apps** capability. It uses Android Accessibility to inspect the active app's accessibility tree and perform user-authorized actions such as activating controls, entering text, scrolling, tapping, swiping, and Android Back/Home/Recents/Notifications. It is not a hidden remote-control service: Android displays the system Accessibility consent screen, and the capability can be disabled again in the app settings.
+
+To enable it:
+
+1. Install the **third-party** Android preview APK (the Play flavor intentionally reports mobile UI control as unavailable).
+2. Open **Settings → Additional features → Control other apps** and choose **Enable and Open Settings**.
+3. In Android **Accessibility** settings, open **Downloaded apps / Installed apps → OpenClaw UI control** and switch it on. Confirm Android's system warning only if you want to grant this capability.
+4. Return to the app and confirm the phone node is paired to a trusted Sedance Gateway. If it was already paired, reconnect or approve the refreshed capability list.
+5. In the Gateway, select the paired Android node and use the mobile UI observe action before any control action. Actions are tied to a fresh snapshot; if the screen changes, observe again.
+
+Start with a harmless test such as opening Recents or scrolling a page you own. Review and explicitly confirm any action that sends information, changes account settings, grants permissions, installs software, deletes data, or makes a purchase. Do not use phone control to bypass another person's consent or device security.
+
+**Current scope:** semantic screen observation and accessibility actions. This does not yet provide continuous live video/screen streaming, arbitrary touch injection outside the supported actions, or a floating overlay. The Accessibility service is opt-in and can be turned off from Android Accessibility settings or the app's capability setting.
+
+The preview build is unsigned debug software for testing, not a Play Store release. Android may require allowing installation from the source you use; only install builds you trust.
+
 ## HTTPS reverse-proxy login
 
 During manual or QR/setup-code onboarding, confirm the destination and choose
