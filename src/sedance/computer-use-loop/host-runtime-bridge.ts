@@ -14,7 +14,9 @@ export type SedanceHostTaskResult<T> =
   | { status: "failed"; error: unknown };
 
 export type SedanceHostExecutor<T> = (input: {
+  sessionId: string;
   goal: string;
+  readiness: PlatformReadinessInput;
   signal: AbortSignal;
   session: SedanceTaskHandle;
 }) => Promise<T>;
@@ -46,7 +48,13 @@ export function createSedanceHostBridge(options: {
 
     session.setState("acting");
     try {
-      const value = await options.execute({ goal, signal: session.signal, session });
+      const value = await options.execute({
+        sessionId: session.snapshot.sessionId,
+        goal,
+        readiness: request.readiness,
+        signal: session.signal,
+        session,
+      });
       if (session.signal.aborted) {
         return { status: "stopped", reason: session.snapshot.stopReason ?? "cancelled" };
       }
