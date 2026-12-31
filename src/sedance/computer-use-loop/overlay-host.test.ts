@@ -28,7 +28,7 @@ describe("createPhysicalOverlaySink", () => {
     const sink = vi.fn();
     const forward = createPhysicalOverlaySink({ getCurrentGeometry: () => geometry, sink });
     await forward({ kind: "text", text: "Working" });
-    await forward({ kind: "circle", bounds: { x: 5, y: 5, width: 20, height: 20 }, label: "Target" });
+    await forward({ kind: "circle", bounds: { x: 5, y: 5, width: 20, height: 20 }, label: "Target", observationId: "obs-1" });
     expect(sink).toHaveBeenNthCalledWith(1, {
       kind: "text", text: "Working", displayId: "display-1", observationId: "obs-1",
     });
@@ -36,6 +36,17 @@ describe("createPhysicalOverlaySink", () => {
       kind: "circle", bounds: { x: 110, y: 60, width: 40, height: 40 },
       label: "Target", displayId: "display-1", observationId: "obs-1",
     });
+  });
+
+  it("drops annotations from an older observation instead of drawing on the latest frame", async () => {
+    const sink = vi.fn();
+    const forward = createPhysicalOverlaySink({ getCurrentGeometry: () => geometry, sink });
+    await forward({
+      kind: "circle",
+      bounds: { x: 5, y: 5, width: 20, height: 20 },
+      observationId: "obs-stale",
+    });
+    expect(sink).not.toHaveBeenCalled();
   });
 
   it("fails closed when host geometry is unavailable", async () => {
