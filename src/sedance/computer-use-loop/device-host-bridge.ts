@@ -5,7 +5,13 @@ import type { OverlaySink } from "./overlay.js";
 import {
   createSedanceHostBridge,
   type SedanceHostTaskRequest,
+  type SedanceTaskController,
 } from "./host-runtime-bridge.js";
+
+export type SedanceDeviceTargetRequest = SedanceHostTaskRequest & {
+  /** Allows native resolvers to cancel pairing/target lookup work promptly. */
+  signal: AbortSignal;
+};
 
 /**
  * Connects the shared host lifecycle to Sedance's existing Android/desktop
@@ -13,17 +19,25 @@ import {
  * module never fabricates screen frames or OS input.
  */
 export function createSedanceDeviceHostBridge(options: {
-  resolveTarget(request: SedanceHostTaskRequest): SedanceDeviceTarget | Promise<SedanceDeviceTarget>;
+  resolveTarget(request: SedanceDeviceTargetRequest): SedanceDeviceTarget | Promise<SedanceDeviceTarget>;
   complete: LlmComplete;
   approve?: ApprovalGate;
   overlay?: OverlaySink;
   maxSteps?: number;
-  controller?: ReturnType<typeof createSedanceTaskController>;
+  controller?: SedanceTaskController;
 }) {
   return createSedanceHostBridge({
     controller: options.controller,
     execute: async ({ goal, signal, readiness, sessionId }) => {
-      const target = await options.resolveTarget({ goal, readiness, sessionId });
+      if (signal.aborted) {
+        throw new Error("Device target resolution cancelled.");
+      }
+      const target = await options.resolveTarget({ goal, readiness, sessionId, signal });
+      // A resolver may not support AbortSignal. Never dispatch a late target
+      // after the owning Sedance task has been stopped in the meantime.
+      if (signal.aborted) {
+        throw new Error("Device target resolution cancelled.");
+      }
       if (target.kind !== readiness.platform) {
         throw new Error("Resolved device target does not match the approved platform.");
       }
