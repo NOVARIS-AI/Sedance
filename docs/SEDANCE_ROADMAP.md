@@ -50,3 +50,8 @@ Reference plan: the 18-stage core roadmap below extends the existing 12-stage co
 Do not mark a stage complete solely because a contract, mock, UI component or unit test exists. Each stage must have: (1) registered product code, (2) automated tests, (3) host/runtime integration, (4) documented permission and failure behaviour, and (5) a real runtime/device smoke test wherever the stage touches a device, window, microphone, overlay or provider.
 
 Whiteboard currently remains an inline session widget with in-memory board state; on-screen edits are not yet synchronized back to the agent. The device-session module now has a host-bridge integration path, but still needs live gateway registration and an actual paired-device/desktop transport resolver from the native hosts.
+
+
+### Live annotation freshness guard
+
+The overlay annotation protocol now carries the source observation ID for target circles. The physical overlay adapter compares that ID with the host's current window geometry and drops stale annotations rather than drawing a target from an earlier frame over a newer screen. The native host must update geometry and observation identity together for each captured frame. This protects coordinate correctness; it does not replace the still-required native overlay window or live frame transport.
