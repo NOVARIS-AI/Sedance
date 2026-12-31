@@ -6,7 +6,6 @@ import {
   createSedanceHostBridge,
   type SedanceHostTaskRequest,
 } from "./host-runtime-bridge.js";
-import type { createSedanceTaskController } from "./task-controller.js";
 
 /**
  * Connects the shared host lifecycle to Sedance's existing Android/desktop
