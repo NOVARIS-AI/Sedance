@@ -18,6 +18,33 @@ describe("Sedance task controller", () => {
     expect(task.snapshot.state).toBe("stopped");
   });
 
+  it("waits while paused and resumes only after an explicit resume", async () => {
+    const controller = createSedanceTaskController();
+    const task = controller.start("pause-resume");
+    task.pause();
+    let settled = false;
+    const waiting = task.waitUntilResumed().then((resumed) => {
+      settled = true;
+      return resumed;
+    });
+    await Promise.resolve();
+    expect(settled).toBe(false);
+    task.resume();
+    await expect(waiting).resolves.toBe(true);
+    expect(task.snapshot.state).toBe("planning");
+  });
+
+  it("releases a paused waiter as stopped when the task is cancelled", async () => {
+    const controller = createSedanceTaskController();
+    const task = controller.start("pause-stop");
+    task.pause();
+    const waiting = task.waitUntilResumed();
+    task.stop("user-stop");
+    await expect(waiting).resolves.toBe(false);
+    expect(task.signal.aborted).toBe(true);
+    expect(task.snapshot.state).toBe("stopped");
+  });
+
   it("stops every active task and leaves completed tasks untouched", () => {
     const controller = createSedanceTaskController();
     const a = controller.start("a");
