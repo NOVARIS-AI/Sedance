@@ -36,7 +36,9 @@ Reference plan: the 18-stage core roadmap below extends the existing 12-stage co
 - `src/sedance/platform-readiness.ts`: fail-closed Android/desktop launch readiness checks; native shells must supply actual permission and pairing state.
 - `src/sedance/platform-readiness.test.ts`: verifies explicit consent, screen/control permissions, Android pairing and desktop window selection.
 - `src/sedance/release-qa.ts`: release evaluator that blocks unless every required test, security, accessibility and real-device gate explicitly passes.
-- `src/sedance/release-qa.test.ts`: verifies missing, failed and fully passed release-gate reports.\n\n## Existing implementation references
+- `src/sedance/release-qa.test.ts`: verifies missing, failed and fully passed release-gate reports.
+- `src/sedance/computer-use-loop/host-runtime-bridge.ts`: dispatches host tasks only after platform readiness checks; shares the task controller and propagates AbortSignal cancellation.
+- `src/sedance/computer-use-loop/host-runtime-bridge.test.ts`: verifies permission-denied dispatch, successful completion, cancellation propagation and blank-goal rejection.\n\n## Existing implementation references
 
 - Arial generation and authenticated local GLB previews: PR #12.
 - Shared Android/desktop planning and verification loop: PR #13.
