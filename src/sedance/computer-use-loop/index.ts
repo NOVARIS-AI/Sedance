@@ -27,3 +27,5 @@ export {
 export { evaluatePlatformReadiness, type PlatformReadiness, type PlatformReadinessInput, type SedancePlatform } from "../platform-readiness.js";
 export { evaluateSedanceReleaseQa, SEDANCE_RELEASE_GATES, type ReleaseGateResult, type ReleaseQaReport, type SedanceReleaseGate } from "../release-qa.js";
 export { createSedanceHostBridge, type SedanceHostExecutor, type SedanceHostTaskRequest, type SedanceHostTaskResult } from "./host-runtime-bridge.js";
+
+export { createSedanceDeviceHostBridge } from "./device-host-bridge.js";
