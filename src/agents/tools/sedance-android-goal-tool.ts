@@ -121,7 +121,7 @@ export function createSedanceAndroidGoalTool(options: {
         const mobileAction =
           operation === "activate" ? { type: "activate", ref: payload.ref } :
           operation === "setText" ? { type: "set_text", ref: payload.ref, text: payload.text } :
-          operation === "scroll" ? { type: "scroll", ref: payload.ref, direction: payload.direction === "up" ? "backward" : "forward" } :
+          operation === "scroll" ? (payload.direction === "up" ? { type: "scroll", ref: payload.ref, direction: "backward" } : payload.direction === "down" ? { type: "scroll", ref: payload.ref, direction: "forward" } : undefined) :
           operation === "globalAction" ? { type: "global_action", name: payload.action } :
           operation === "wait" ? { type: "wait", ms: payload.ms } :
           undefined;
