@@ -57,8 +57,9 @@ export function mapWindowBoundsToScreen(
 }
 
 /**
- * Binds existing overlay annotations to a host window. The host must supply
- * current geometry for each observation; stale observations are dropped.
+ * Binds annotations to the exact observation that produced their coordinates.
+ * Hosts must publish geometry for the current frame; stale annotations are
+ * dropped rather than being drawn over a different screen state.
  */
 export function createPhysicalOverlaySink(options: {
   getCurrentGeometry: () => OverlayWindowGeometry | undefined;
@@ -69,13 +70,13 @@ export function createPhysicalOverlaySink(options: {
       await options.sink({ kind: "clear" });
       return;
     }
-    // The overlay protocol currently carries no observation ID. A host should
-    // expose the current geometry only while the matching task observation is
-    // active; the adapter fails closed if geometry is unavailable.
     const geometry = options.getCurrentGeometry();
     if (!geometry) return;
     if (message.kind === "text") {
       await options.sink({ kind: "text", text: message.text, displayId: geometry.displayId, observationId: geometry.observationId });
+      return;
+    }
+    if (message.observationId && message.observationId !== geometry.observationId) {
       return;
     }
     try {
