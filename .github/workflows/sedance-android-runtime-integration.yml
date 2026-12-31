@@ -1,0 +1,126 @@
+name: Sedance Android Runtime Integration Preview
+
+on:
+  push:
+    branches:
+      - sedance/android-runtime-integration-preview
+    paths:
+      - "apps/android/**"
+      - "apps/shared/**"
+      - "src/sedance/**"
+      - "src/agents/tools/**"
+      - "packages/**"
+      - "scripts/**"
+      - "pnpm-lock.yaml"
+      - "package.json"
+      - ".github/workflows/sedance-android-runtime-integration.yml"
+      - ".github/actions/setup-node-env/**"
+      - ".github/actions/setup-android-toolchain/**"
+  pull_request:
+    branches: [main]
+    paths:
+      - "apps/android/**"
+      - "apps/shared/**"
+      - "src/sedance/**"
+      - "src/agents/tools/**"
+      - "packages/**"
+      - "scripts/**"
+      - "pnpm-lock.yaml"
+      - "package.json"
+      - ".github/workflows/sedance-android-runtime-integration.yml"
+      - ".github/actions/setup-node-env/**"
+      - ".github/actions/setup-android-toolchain/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sedance-android-runtime-integration
+  cancel-in-progress: true
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+  NODE_VERSION: "24.22.1"
+
+jobs:
+  sedance-runtime-tests:
+    name: Test Sedance device runtime and task controls
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Setup Node and workspace dependencies
+        uses: ./.github/actions/setup-node-env
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache-mode: restore
+          install-bun: "true"
+      - name: Run Sedance device runtime tests
+        run: |
+          set -euo pipefail
+          node scripts/run-vitest.mjs run --config test/vitest/vitest.unit.config.ts \
+            src/sedance/computer-use-loop/adapters-and-safety.test.ts \
+            src/sedance/computer-use-loop/device-host-bridge.test.ts \
+            src/sedance/computer-use-loop/device-session.test.ts \
+            src/sedance/computer-use-loop/host-runtime-bridge.test.ts \
+            src/sedance/computer-use-loop/overlay-host.test.ts \
+            src/sedance/computer-use-loop/task-controller.test.ts \
+            src/sedance/computer-use-loop/voice.test.ts \
+            src/sedance/platform-readiness.test.ts \
+            src/sedance/release-qa.test.ts
+
+  android-preview:
+    name: Build and test Android companion with Sedance runtime sources
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Setup Node and workspace dependencies
+        uses: ./.github/actions/setup-node-env
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache-mode: restore
+          install-bun: "true"
+      - name: Setup Android SDK and Java toolchain
+        uses: ./.github/actions/setup-android-toolchain
+        with:
+          cache-mode: restore
+      - name: Build third-party debug APK with Android mobile UI and Live View support
+        working-directory: apps/android
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew --no-daemon :app:assembleThirdPartyDebug
+      - name: Run Android phone-control unit tests
+        working-directory: apps/android
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon :app:testThirdPartyDebugUnitTest
+      - name: Verify APK exists and record checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/sedance-android-runtime-preview
+          mapfile -t apks < <(find apps/android/app/build/outputs/apk/thirdParty/debug -maxdepth 1 -type f -name '*.apk' -size +0c | sort)
+          if [[ ${#apks[@]} -eq 0 ]]; then
+            echo "No third-party debug APK was produced." >&2
+            exit 1
+          fi
+          for apk in "${apks[@]}"; do cp "$apk" dist/sedance-android-runtime-preview/; done
+          (cd dist/sedance-android-runtime-preview && sha256sum *.apk > SHA256SUMS.txt)
+      - name: Upload integrated preview APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sedance-android-runtime-integration-preview
+          path: dist/sedance-android-runtime-preview/*
+          if-no-files-found: error
+          retention-days: 14
