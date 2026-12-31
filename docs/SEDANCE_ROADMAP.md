@@ -55,3 +55,13 @@ Whiteboard currently remains an inline session widget with in-memory board state
 ### Live annotation freshness guard
 
 The overlay annotation protocol now carries the source observation ID for target circles. The physical overlay adapter compares that ID with the host's current window geometry and drops stale annotations rather than drawing a target from an earlier frame over a newer screen. The native host must update geometry and observation identity together for each captured frame. This protects coordinate correctness; it does not replace the still-required native overlay window or live frame transport.
+
+
+### Voice command routing and cancellation
+
+- `src/sedance/computer-use-loop/voice.ts` now ignores interim/blank transcripts, normalises final transcript whitespace, and recognises explicit stop phrases without dispatching them as task goals.
+- A new final command aborts the previous command before dispatch, so redirected intent does not leave two voice tasks running concurrently.
+- Synchronous host-adapter exceptions and rejected task promises are contained so transcript processing can continue.
+- `src/sedance/computer-use-loop/voice.test.ts` covers interim/blank input, superseding commands, stop phrases, synchronous adapter failure and draining outstanding tasks when the transcript stream closes.
+
+This is the shared transcript-routing layer only. Native microphone capture, speech recognition transport, live gateway registration and real Android/desktop audio smoke tests remain required before Core Stage 15 can be marked complete.
