@@ -164,6 +164,7 @@ export function createScreenRelayRealtimeSource(
     const protocols = ["nsl1"];
     if (options.token) protocols.push(`bearer.${options.token}`);
 
+    // SAFETY: The browser WebSocket implements the relay socket event and binary interfaces used here.
     const factory = options.webSocketFactory ??
       ((url: string, offered: string[]) => new WebSocket(url, offered) as RelaySocket);
     const active = factory(streamUrl.toString(), protocols);
@@ -360,12 +361,14 @@ export function createScreenRelayActionExecutor(
           const response = await fetchImpl(inputUrl, {
             method: "POST",
             headers,
+            // SAFETY: Uint8Array.from creates an owned, non-shared buffer for the fetch body.
             body: Uint8Array.from(body).buffer as ArrayBuffer,
             signal,
           });
           if (!response.ok) {
             return { status: "failed", message: `Screen Relay input endpoint returned HTTP ${response.status}` };
           }
+          // SAFETY: The JSON response is treated as untrusted; only the applied field is read and compared.
           const result = await response.json() as { applied?: unknown };
           if (result.applied !== chunk.length) {
             return {
