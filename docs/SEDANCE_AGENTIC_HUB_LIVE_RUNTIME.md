@@ -128,7 +128,6 @@ The pinned [OpenDive](https://github.com/hiteshkumarnehra800-stack/opendive) pro
 
 Pinned upstream: OpenDive revision `d9455bc23dc7c438ee49c9483a49a73aef63d6ae`, MIT.
 
-
 ## Live View freshness and ownership
 
 The Live View panel accepts frames only from the currently selected node and rejects duplicate or out-of-order frame sequence numbers. It marks the last displayed frame as stale when no newer frame arrives for more than five seconds; the last image remains visible for context but is no longer presented as live. Screen-understanding observations must identify the same active node explicitly. The panel does not itself start screen sharing: a paired device must start Live View and send the authorized preview events through the Gateway. Real paired-device smoke testing remains required.
