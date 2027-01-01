@@ -5,6 +5,7 @@ This document separates implementable shared-runtime work from host capabilities
 ## Stage 13 — native floating overlay
 
 Required host contract:
+
 - A transparent, always-on-top, click-through-when-idle window with a compact command pill.
 - Dragging/repositioning, display/DPI changes, multi-monitor placement, focus/blur and close lifecycle.
 - A separate annotation surface that does not steal input from the target application.
@@ -17,6 +18,7 @@ A web component inside the control UI is not equivalent to this native window an
 ## Stage 14 — live annotation and AI cursor
 
 Reuse `createOverlayAnnotator` and its typed `OverlayMessage` contract. The host adapter must:
+
 - Map observed-window coordinates to physical display coordinates using window origin, scale factor, DPI and rotation.
 - Reject stale observations and out-of-bounds rectangles.
 - Render focus rings and labels in a separate overlay layer.
