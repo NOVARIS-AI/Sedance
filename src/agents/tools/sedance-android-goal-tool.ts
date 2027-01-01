@@ -13,7 +13,11 @@ type ExecutableTool = AnyAgentTool & {
   execute: (toolCallId: string, params: unknown, signal?: AbortSignal) => Promise<AgentToolResult<unknown>>;
 };
 type MobileUiTool = ExecutableTool & {
-  executeWithHumanApproval?: ExecutableTool["execute"];
+  executeWithHumanApproval?: (
+    toolCallId: string,
+    params: unknown,
+    signal?: AbortSignal,
+  ) => Promise<unknown>;
 };
 type CompleteResolver = (signal?: AbortSignal) => Promise<RuntimeComplete | undefined>;
 
@@ -23,11 +27,14 @@ function record(value: unknown): Record<string, unknown> {
     : {};
 }
 
-function resultDetails(result: AgentToolResult<unknown>): Record<string, unknown> {
-  const details = record(result.details);
+function resultDetails(result: unknown): Record<string, unknown> {
+  const envelope = record(result);
+  const details = record(envelope.details);
   if (Object.keys(details).length) return details;
-  for (const block of result.content) {
-    if (block.type !== "text") continue;
+  const content = Array.isArray(envelope.content) ? envelope.content : [];
+  for (const rawBlock of content) {
+    const block = record(rawBlock);
+    if (block.type !== "text" || typeof block.text !== "string") continue;
     try {
       const parsed = record(JSON.parse(block.text));
       if (Object.keys(parsed).length) return parsed;
@@ -104,16 +111,17 @@ export function createSedanceAndroidGoalTool(options: {
           snapshotId = id;
           return {
             id,
-            nodes: details.nodes.map((rawNode) => {
+            nodes: details.nodes.flatMap((rawNode) => {
               const node = record(rawNode);
+              if (typeof node.ref !== "string" || node.ref.length === 0) return [];
               const flags = record(node.flags);
-              return {
+              return [{
                 ref: node.ref,
                 role: node.role,
                 text: node.text,
                 contentDescription: node.contentDescription,
                 enabled: flags.enabled === true,
-              };
+              }];
             }),
           };
         }
