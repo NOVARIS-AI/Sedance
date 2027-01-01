@@ -7,6 +7,7 @@ import {
   rigAndAnimateTripoModel,
 } from "./tripo-provider.js";
 
+// mock-isolation: isolate the media archive so provider tests never write to the real user media store.
 vi.mock("../../media/store.js", () => ({
   saveMediaBuffer: vi.fn(async () => ({ path: "/managed/arial-models/model.glb" })),
 }));
