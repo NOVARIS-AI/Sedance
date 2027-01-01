@@ -50,7 +50,7 @@ function approvalGranted(result: AgentToolResult<unknown>): boolean {
 function actionLabel(action: ComputerAction, observation: Observation): string {
   if (action.kind === "click" || action.kind === "type" || action.kind === "scroll") {
     const element = observation.elements.find((item) => item.ref === action.ref);
-    return element?.label ?? element?.role ?? action.ref;
+    return element?.label ?? element?.role ?? action.ref ?? "selected element";
   }
   return action.kind === "key" ? action.keys : action.kind;
 }
