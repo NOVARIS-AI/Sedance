@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, onCleanup, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, onCleanup, onMount, Show } from "solid-js";
 import type { GatewayBrowserClient } from "../../api/gateway.ts";
 import { SettingsSection } from "../../components/solid/settings-ui.tsx";
 
@@ -26,13 +26,10 @@ export function LiveViewPanel(props: { client: GatewayBrowserClient | null }) {
   const [clock, setClock] = createSignal(Date.now());
 
   // Keep the last image visible for context, but never label an old frame as live.
-  createEffect(
-    () => undefined,
-    () => {
-      const timer = setInterval(() => setClock(Date.now()), 1000);
-      onCleanup(() => clearInterval(timer));
-    },
-  );
+  onMount(() => {
+    const timer = setInterval(() => setClock(Date.now()), 1000);
+    onCleanup(() => clearInterval(timer));
+  });
 
   const frameIsStale = createMemo(() => {
     const receivedAt = lastFrameAt();
@@ -40,7 +37,7 @@ export function LiveViewPanel(props: { client: GatewayBrowserClient | null }) {
   });
 
   createEffect(
-    createMemo(() => props.client),
+    () => props.client,
     (client) => {
       // Defer reactive writes until after the effect's owned scope has completed.
       queueMicrotask(() => {
