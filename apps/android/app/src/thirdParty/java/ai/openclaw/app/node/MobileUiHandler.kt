@@ -6,6 +6,7 @@ import ai.openclaw.app.accessibility.ActionResult
 import ai.openclaw.app.accessibility.GlobalActionName
 import ai.openclaw.app.accessibility.MobileUiAction
 import ai.openclaw.app.accessibility.MobileUiSnapshot
+import ai.openclaw.app.accessibility.MobileUiTreeSummarizer
 import ai.openclaw.app.accessibility.OpenClawAccessibilityService
 import ai.openclaw.app.accessibility.ScrollDirection
 import ai.openclaw.app.liveview.LiveViewFrameBus
@@ -92,8 +93,8 @@ internal fun mobileUiSnapshotJson(snapshot: MobileUiSnapshot): String =
     put("capturedAtMs", snapshot.capturedAtMs)
     put("package", JsonPrimitive(snapshot.packageName))
     put("windowTitle", JsonPrimitive(snapshot.windowTitle))
-    put("summary", "${snapshot.nodes.size} accessible UI elements")
-    put("busy", false)
+    put("summary", MobileUiTreeSummarizer.summarize(snapshot).text)
+    put("busy", MobileUiTreeSummarizer.summarize(snapshot).busy)
     putJsonArray("nodes") {
       snapshot.nodes.forEach { node ->
         addJsonObject {
