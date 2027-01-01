@@ -118,6 +118,7 @@ export function LiveViewPanel(props: { client: GatewayBrowserClient | null }) {
           setActiveNodeId(payload.nodeId);
           setFrame(null);
           setObservation("");
+          setLastFrameAt(null);
           setStatus(`Live View started on device ${payload.nodeId}. Waiting for video frames…`);
         } else if (
           payload?.state === "stopped" &&
