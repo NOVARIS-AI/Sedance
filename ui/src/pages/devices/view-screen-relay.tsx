@@ -17,7 +17,7 @@ function codecFromKeyframe(bytes: Uint8Array): string {
       bytes[i] === 0 && bytes[i + 1] === 0 &&
       bytes[i + 2] === 0 && bytes[i + 3] === 1
     ) nal = i + 4;
-    if (nal && nal + 3 < bytes.length && (bytes[nal] & 0x1f) === 7) {
+    if (nal && nal + 3 < bytes.length && ((bytes[nal] ?? 0) & 0x1f) === 7) {
       return `avc1.${[bytes[nal + 1] ?? 0, bytes[nal + 2] ?? 0, bytes[nal + 3] ?? 0]
         .map((value) => value.toString(16).padStart(2, "0")).join("")}`;
     }
