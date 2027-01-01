@@ -19,7 +19,7 @@ type CompleteResolver = (signal?: AbortSignal) => Promise<RuntimeComplete | unde
 
 function record(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value)
-    ? value as Record<string, unknown>
+    ? Object.fromEntries(Object.entries(value))
     : {};
 }
 
@@ -74,8 +74,9 @@ export function createSedanceAndroidGoalTool(options: {
     }),
     executionMode: "sequential",
     execute: async (toolCallId, raw, signal) => {
-      const args = raw as { goal?: string; node?: string };
-      const goal = args.goal?.trim();
+      const args = record(raw);
+      const goal = typeof args.goal === "string" ? args.goal.trim() : undefined;
+      const node = typeof args.node === "string" ? args.node : undefined;
       if (!goal) return textResult("A non-empty Android goal is required.", { status: "failed" });
 
       const complete = await options.resolveComplete(signal);
@@ -92,7 +93,7 @@ export function createSedanceAndroidGoalTool(options: {
         if (operation === "snapshot") {
           const result = await options.mobileUiTool.execute(
             nextId("observe"),
-            { action: "observe", ...(args.node ? { node: args.node } : {}) },
+            { action: "observe", ...(node ? { node } : {}) },
             invokeSignal,
           );
           const details = resultDetails(result);
@@ -135,7 +136,7 @@ export function createSedanceAndroidGoalTool(options: {
           nextId("act"),
           {
             action: "act",
-            ...(args.node ? { node: args.node } : {}),
+            ...(node ? { node } : {}),
             snapshotId,
             mobileAction,
           },
