@@ -88,13 +88,12 @@ class MobileUiHandler {
 
 internal fun mobileUiSnapshotJson(snapshot: MobileUiSnapshot): String =
   buildJsonObject {
-    val summary = MobileUiTreeSummarizer.summarize(snapshot)
     put("snapshotId", snapshot.id)
     put("capturedAtMs", snapshot.capturedAtMs)
     put("package", JsonPrimitive(snapshot.packageName))
     put("windowTitle", JsonPrimitive(snapshot.windowTitle))
-    put("summary", summary.text)
-    put("busy", summary.busy)
+    put("summary", "${snapshot.nodes.size} accessible UI elements")
+    put("busy", false)
     putJsonArray("nodes") {
       snapshot.nodes.forEach { node ->
         addJsonObject {
