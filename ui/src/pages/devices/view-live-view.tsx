@@ -26,10 +26,13 @@ export function LiveViewPanel(props: { client: GatewayBrowserClient | null }) {
   const [clock, setClock] = createSignal(Date.now());
 
   // Keep the last image visible for context, but never label an old frame as live.
-  createEffect(() => {
-    const timer = setInterval(() => setClock(Date.now()), 1000);
-    onCleanup(() => clearInterval(timer));
-  });
+  createEffect(
+    () => undefined,
+    () => {
+      const timer = setInterval(() => setClock(Date.now()), 1000);
+      onCleanup(() => clearInterval(timer));
+    },
+  );
 
   const frameIsStale = createMemo(() => {
     const receivedAt = lastFrameAt();
@@ -88,6 +91,7 @@ export function LiveViewPanel(props: { client: GatewayBrowserClient | null }) {
           return;
         }
 
+        setLastFrameAt(Date.now());
         setFrame({
           nodeId: payload.nodeId,
           sequence: payload.sequence,
