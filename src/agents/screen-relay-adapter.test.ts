@@ -85,7 +85,7 @@ describe("Screen Relay adapter", () => {
       height: 1080,
     }));
     expect(socket.sent).toHaveLength(1);
-    expect(Array.from(socket.sent[0].slice(0, 6))).toEqual([0x4e, 0x53, 0x4c, 0x31, 1, 2]);
+    expect(Array.from(socket.sent[0]?.slice(0, 6))).toEqual([0x4e, 0x53, 0x4c, 0x31, 1, 2]);
     unsubscribe();
     expect(socket.closed).toBe(true);
   });
