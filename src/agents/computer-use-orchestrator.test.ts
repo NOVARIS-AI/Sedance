@@ -23,7 +23,7 @@ function snapshot(id: string): ComputerUiSnapshot {
   };
 }
 
-function sessionMock(submitAction = vi.fn(async (): Promise<ComputerActionResult> => ({ status: "completed" }))) {
+function sessionMock(submitAction = vi.fn(async (_action: ComputerAction): Promise<ComputerActionResult> => ({ status: "completed" }))) {
   const session = {
     isRunning: () => true,
     hasUserControl: () => false,
