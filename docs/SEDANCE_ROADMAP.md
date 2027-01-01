@@ -51,11 +51,9 @@ Do not mark a stage complete solely because a contract, mock, UI component or un
 
 Whiteboard currently remains an inline session widget with in-memory board state; on-screen edits are not yet synchronized back to the agent. The device-session module now has a host-bridge integration path, but still needs live gateway registration and an actual paired-device/desktop transport resolver from the native hosts.
 
-
 ### Live annotation freshness guard
 
 The overlay annotation protocol now carries the source observation ID for target circles. The physical overlay adapter compares that ID with the host's current window geometry and drops stale annotations rather than drawing a target from an earlier frame over a newer screen. The native host must update geometry and observation identity together for each captured frame. This protects coordinate correctness; it does not replace the still-required native overlay window or live frame transport.
-
 
 ### Voice command routing and cancellation
 
@@ -65,7 +63,6 @@ The overlay annotation protocol now carries the source observation ID for target
 - `src/sedance/computer-use-loop/voice.test.ts` covers interim/blank input, superseding commands, stop phrases, synchronous adapter failure and draining outstanding tasks when the transcript stream closes.
 
 This is the shared transcript-routing layer only. Native microphone capture, speech recognition transport, live gateway registration and real Android/desktop audio smoke tests remain required before Core Stage 15 can be marked complete.
-
 
 ### Existing Live View and desktop streaming work (separate PR)
 
