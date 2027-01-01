@@ -74,7 +74,7 @@ class SensitivePhoneCapabilitiesSettingsTest {
     originalRuntime = app.peekRuntime()
     prefs = SecurePrefs(app, app.getSharedPreferences("disclosure-text-" + UUID.randomUUID(), Context.MODE_PRIVATE))
     prefs.setOnboardingCompleted(true)
-    prefs.setAccessibilityControlEnabled(false)
+    prefs.revokeAccessibilityControlDisclosureConsent()
     AndroidScreenshotFixture.configure(AndroidScreenshotScene.Home)
     runtime = NodeRuntime(app, prefs, NodeRuntimeMode.ScreenshotFixture)
     bindNodeRuntimeTestFixture(app, runtime)
