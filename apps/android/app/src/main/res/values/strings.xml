@@ -20,4 +20,7 @@
     <string name="about_build_timestamp_clipboard_label">OpenClaw build timestamp</string>
     <string name="about_build_commit_copied">Git commit copied</string>
     <string name="about_build_timestamp_copied">Build timestamp copied</string>
+    <string name="live_view_notification_title">SEDANCE Live View is active</string>
+    <string name="live_view_notification_text">Your screen is being shared with the connected Gateway.</string>
+    <string name="live_view_notification_stop">Stop sharing</string>
 </resources>
