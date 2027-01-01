@@ -14,6 +14,7 @@
 
 import type {
   ComputerAction,
+  ComputerActionResult,
   ComputerActionExecutor,
   ComputerFrame,
   ComputerRealtimeSource,
@@ -359,7 +360,7 @@ export function createScreenRelayActionExecutor(
           const response = await fetchImpl(inputUrl, {
             method: "POST",
             headers,
-            body,
+            body: Uint8Array.from(body).buffer as ArrayBuffer,
             signal,
           });
           if (!response.ok) {
