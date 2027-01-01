@@ -31,14 +31,25 @@ Reference plan: the 18-stage core roadmap below extends the existing 12-stage co
 | 17 | Complete Android and desktop applications | Partial — launch gate added | Added a shared fail-closed platform readiness evaluator and tests for app install, host connection, explicit consent, screen/control permissions, Android pairing and desktop window selection. Native Android/desktop app shells, OS permission prompts and packaging remain outside this source module. |
 | 18 | Final integration and release QA | Partial — release gate added | Added a machine-readable release gate evaluator and tests. Actual CI, security, accessibility, performance, network recovery and real Android/desktop smoke results are still required; no release is approved by an unrun gate. |
 
-## New implementation work on the stages 13–18 branch\n\n- `src/sedance/computer-use-loop/overlay-host.ts`: maps observed-window bounds to physical display coordinates and fails closed on invalid geometry.\n- `src/sedance/computer-use-loop/overlay-host.test.ts`: coordinate scaling, clipping, invalid bounds and missing geometry tests.\n- `src/sedance/computer-use-loop/task-controller.ts`: shared session lifecycle, pause/resume, stop and stop-all cancellation controller.\n- `src/sedance/computer-use-loop/task-controller.test.ts`: lifecycle, cancellation, restart and immutable snapshot tests.\n\nThese modules are reusable foundations; they are not yet connected to a native overlay window, global host shortcut or microphone capture.\n- `src/sedance/computer-use-loop/device-host-bridge.ts`: routes approved host requests into `runSedanceDeviceGoal`, resolves the real platform transport through a host-supplied resolver, rejects platform mismatches and propagates stop signals.\n- `src/sedance/computer-use-loop/device-host-bridge.test.ts`: verifies blocked requests never resolve a transport, mismatched platform transports are rejected and validated request context reaches the host resolver.
+## New implementation work on the stages 13–18 branch
+
+- `src/sedance/computer-use-loop/overlay-host.ts`: maps observed-window bounds to physical display coordinates and fails closed on invalid geometry.
+- `src/sedance/computer-use-loop/overlay-host.test.ts`: coordinate scaling, clipping, invalid bounds and missing geometry tests.
+- `src/sedance/computer-use-loop/task-controller.ts`: shared session lifecycle, pause/resume, stop and stop-all cancellation controller.
+- `src/sedance/computer-use-loop/task-controller.test.ts`: lifecycle, cancellation, restart and immutable snapshot tests.
+
+These modules are reusable foundations; they are not yet connected to a native overlay window, global host shortcut or microphone capture.
+- `src/sedance/computer-use-loop/device-host-bridge.ts`: routes approved host requests into `runSedanceDeviceGoal`, resolves the real platform transport through a host-supplied resolver, rejects platform mismatches and propagates stop signals.
+- `src/sedance/computer-use-loop/device-host-bridge.test.ts`: verifies blocked requests never resolve a transport, mismatched platform transports are rejected and validated request context reaches the host resolver.
 
 - `src/sedance/platform-readiness.ts`: fail-closed Android/desktop launch readiness checks; native shells must supply actual permission and pairing state.
 - `src/sedance/platform-readiness.test.ts`: verifies explicit consent, screen/control permissions, Android pairing and desktop window selection.
 - `src/sedance/release-qa.ts`: release evaluator that blocks unless every required test, security, accessibility and real-device gate explicitly passes.
 - `src/sedance/release-qa.test.ts`: verifies missing, failed and fully passed release-gate reports.
 - `src/sedance/computer-use-loop/host-runtime-bridge.ts`: dispatches host tasks only after platform readiness checks; shares the task controller and propagates AbortSignal cancellation.
-- `src/sedance/computer-use-loop/host-runtime-bridge.test.ts`: verifies permission-denied dispatch, successful completion, cancellation propagation and blank-goal rejection.\n\n## Existing implementation references
+- `src/sedance/computer-use-loop/host-runtime-bridge.test.ts`: verifies permission-denied dispatch, successful completion, cancellation propagation and blank-goal rejection.
+
+## Existing implementation references
 
 - Arial generation and authenticated local GLB previews: PR #12.
 - Shared Android/desktop planning and verification loop: PR #13.
