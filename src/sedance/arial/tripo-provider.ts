@@ -43,6 +43,7 @@ function safeHttpsUrl(value: unknown, label: string): string {
 }
 async function envelope<T>(response: Response): Promise<T> {
   let body: Envelope<T>;
+  // SAFETY: The provider response is validated by envelope fields before use.
   try { body = await response.json() as Envelope<T>; }
   catch { throw new Error("Tripo returned an unreadable response."); }
   if (!response.ok || body.code !== 0 || !body.data) {
