@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, onCleanup, onMount, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, onCleanup, Show } from "solid-js";
 import type { GatewayBrowserClient } from "../../api/gateway.ts";
 import { SettingsSection } from "../../components/solid/settings-ui.tsx";
 
@@ -26,7 +26,8 @@ export function LiveViewPanel(props: { client: GatewayBrowserClient | null }) {
   const [clock, setClock] = createSignal(Date.now());
 
   // Keep the last image visible for context, but never label an old frame as live.
-  onMount(() => {
+  // SolidJS 2 uses an owned effect for lifecycle work; onMount is not exported.
+  createEffect(() => {
     const timer = setInterval(() => setClock(Date.now()), 1000);
     onCleanup(() => clearInterval(timer));
   });
