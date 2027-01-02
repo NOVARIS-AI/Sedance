@@ -4,6 +4,7 @@ import ai.openclaw.app.accessibility.GlobalActionName
 import ai.openclaw.app.accessibility.MobileUiAction
 import ai.openclaw.app.accessibility.MobileUiNode
 import ai.openclaw.app.accessibility.MobileUiSnapshot
+import ai.openclaw.app.accessibility.MobileUiTreeSummarizer
 import ai.openclaw.app.accessibility.ScrollDirection
 import android.graphics.Rect
 import kotlinx.coroutines.test.runTest

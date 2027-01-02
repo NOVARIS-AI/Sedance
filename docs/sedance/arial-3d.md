@@ -30,19 +30,33 @@ Supported v3 biped presets currently exposed: `idle`, `walk`, `run`, `dive`, `cl
 Text:
 
 ```json
-{"prompt":"A friendly compact robot with a soft blue shell","rig":true,"animations":["idle","walk","run"]}
+{
+  "prompt": "A friendly compact robot with a soft blue shell",
+  "rig": true,
+  "animations": ["idle", "walk", "run"]
+}
 ```
 
 Single image:
 
 ```json
-{"image":"media://inbound/<image-id>","prompt":"Preserve the reference silhouette","rig":true}
+{
+  "image": "media://inbound/<image-id>",
+  "prompt": "Preserve the reference silhouette",
+  "rig": true
+}
 ```
 
 Multiple views:
 
 ```json
-{"front":"./references/front.png","left":"./references/left.png","back":"./references/back.png","prompt":"Reconstruct this character consistently","rig":true}
+{
+  "front": "./references/front.png",
+  "left": "./references/left.png",
+  "back": "./references/back.png",
+  "prompt": "Reconstruct this character consistently",
+  "rig": true
+}
 ```
 
 ## Provider requirements and limits

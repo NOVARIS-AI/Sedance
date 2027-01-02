@@ -46,6 +46,7 @@ export function createDevicesViewProps(overrides: Partial<DevicesProps> = {}): D
   return {
     ...createInitialDevicesState({ connected: true }),
     loading: false,
+    liveViewClient: null,
     initialInventoryReady: true,
     configRead: { scope: () => undefined, value: () => undefined },
     execApprovalsRead: { scope: () => undefined, value: () => undefined },

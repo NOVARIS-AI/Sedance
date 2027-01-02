@@ -22,15 +22,30 @@ export function LiveViewPanel(props: { client: GatewayBrowserClient | null }) {
   const [observation, setObservation] = createSignal("");
   const [activeNodeId, setActiveNodeId] = createSignal<string | null>(null);
   const [status, setStatus] = createSignal("Waiting for a paired device to start Live View.");
+  const [lastFrameAt, setLastFrameAt] = createSignal<number | null>(null);
+  const [clock, setClock] = createSignal(Date.now());
+
+  // Keep the last image visible for context, but never label an old frame as live.
+  // SolidJS 2 uses an owned effect for lifecycle work; onMount is not exported.
+  createEffect(() => {
+    const timer = setInterval(() => setClock(Date.now()), 1000);
+    onCleanup(() => clearInterval(timer));
+  });
+
+  const frameIsStale = createMemo(() => {
+    const receivedAt = lastFrameAt();
+    return receivedAt !== null && clock() - receivedAt > 5000;
+  });
 
   createEffect(
-    createMemo(() => props.client),
+    () => props.client,
     (client) => {
       // Defer reactive writes until after the effect's owned scope has completed.
       queueMicrotask(() => {
         setFrame(null);
         setObservation("");
         setActiveNodeId(null);
+        setLastFrameAt(null);
         setStatus(
           client
             ? "Connected. Waiting for a paired device to start Live View."
@@ -74,6 +89,7 @@ export function LiveViewPanel(props: { client: GatewayBrowserClient | null }) {
           return;
         }
 
+        setLastFrameAt(Date.now());
         setFrame({
           nodeId: payload.nodeId,
           sequence: payload.sequence,
@@ -88,7 +104,7 @@ export function LiveViewPanel(props: { client: GatewayBrowserClient | null }) {
         const selectedNodeId = activeNodeId();
         if (
           selectedNodeId !== null &&
-          (payload?.nodeId === undefined || payload.nodeId === selectedNodeId) &&
+          payload?.nodeId === selectedNodeId &&
           typeof payload?.text === "string"
         ) {
           setObservation(payload.text.slice(0, 1500));
@@ -100,6 +116,7 @@ export function LiveViewPanel(props: { client: GatewayBrowserClient | null }) {
           setActiveNodeId(payload.nodeId);
           setFrame(null);
           setObservation("");
+          setLastFrameAt(null);
           setStatus(`Live View started on device ${payload.nodeId}. Waiting for video frames…`);
         } else if (
           payload?.state === "stopped" &&
@@ -107,6 +124,7 @@ export function LiveViewPanel(props: { client: GatewayBrowserClient | null }) {
         ) {
           setFrame(null);
           setObservation("");
+          setLastFrameAt(null);
           setActiveNodeId(null);
           setStatus("Live View stopped on the device.");
         }
@@ -123,7 +141,7 @@ export function LiveViewPanel(props: { client: GatewayBrowserClient | null }) {
       description="View the latest frames from a paired Android device while its owner has explicitly enabled screen sharing."
     >
       <div class="settings-stack">
-        <p class="settings-row__desc" role="status">{status()}</p>
+        <p class="settings-row__desc" role="status">{frameIsStale() ? "Live frame is stale — the device has not sent a fresh frame for more than 5 seconds." : status()}</p>
         <Show when={frame()} fallback={<div class="settings-empty">No live frames received yet.</div>}>
           {(current) => (
             <div class="settings-stack" style={{ "max-width": "960px" }}>

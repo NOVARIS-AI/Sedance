@@ -395,14 +395,7 @@ const REOBSERVE_OUTCOMES = new Set([
 ]);
 
 type InternalMobileUiTool = AnyAgentTool & {
-  executeWithHumanApproval?: (
-    toolCallId: string,
-    args: unknown,
-    signal?: AbortSignal,
-  ) => Promise<{
-    details?: unknown;
-    content?: Array<{ type: string; text?: string }>;
-  }>;
+  executeWithHumanApproval?: AnyAgentTool["execute"];
 };
 
 export function createMobileUiTool(options?: {

@@ -78,6 +78,7 @@ export function createArial3DTool(options: {
     }),
     executionMode: "sequential",
     execute: async (toolCallId, rawArgs, signal) => {
+      // SAFETY: The tool schema above validates every field before this typed dispatch.
       const args = rawArgs as {
         mode?: "text" | "image" | "multiview" | "rig-animate";
         prompt?: string;

@@ -69,7 +69,7 @@ class LiveViewCaptureService : Service() {
 
     try {
       val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-      val mediaProjection = manager.getMediaProjection(resultCode, resultData)
+      val mediaProjection = requireNotNull(manager.getMediaProjection(resultCode, resultData)) { "MediaProjection was not granted" }
       projection = mediaProjection
       mediaProjection.registerCallback(
         object : MediaProjection.Callback() {

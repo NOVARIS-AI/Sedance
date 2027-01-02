@@ -69,6 +69,7 @@ import { createAskUserTool } from "./tools/ask-user-tool.js";
 import { createChannelQuestionPromptDelivery } from "./tools/channel-question-prompt-delivery.js";
 import type { AnyAgentTool } from "./tools/common.js";
 import { createAndroidUiStepTool } from "./tools/android-ui-step-tool.js";
+import { createSedanceAndroidGoalTool } from "./tools/sedance-android-goal-tool.js";
 import { createComputerGoalTool } from "./tools/computer-goal-tool.js";
 import { createComputerTool } from "./tools/computer-tool.js";
 import { createCuaDesktopTool } from "./tools/cua-desktop-tool.js";
@@ -516,6 +517,14 @@ function* createOpenClawToolsSteps(
     mobileUiTool && androidAskUserTool
       ? createAndroidUiStepTool({ mobileUiTool, askUserTool: androidAskUserTool })
       : null;
+  const sedanceAndroidGoalTool =
+    mobileUiTool && androidAskUserTool
+      ? createSedanceAndroidGoalTool({
+          mobileUiTool,
+          askUserTool: androidAskUserTool,
+          resolveComplete: options?.resolveComputerGoalComplete ?? (async () => undefined),
+        })
+      : null;
   const tools: AnyAgentTool[] = [
     ...createInstalledSkillTools(options?.installedSkills ?? [], {
       modelContextWindowTokens: options?.modelContextWindowTokens,
@@ -532,6 +541,7 @@ function* createOpenClawToolsSteps(
           nodesTool,
           ...(mobileUiTool ? [mobileUiTool] : []),
           ...(androidUiStepTool ? [androidUiStepTool] : []),
+          ...(sedanceAndroidGoalTool ? [sedanceAndroidGoalTool] : []),
           createCuaDesktopTool({ registerRunCleanup: options?.registerRunCleanup, askUserTool: androidAskUserTool }),
           ...(process.env.SEDANCE_DESKDIVE_BIN?.trim() ? [createDeskDiveDesktopTool({ command: process.env.SEDANCE_DESKDIVE_BIN, registerRunCleanup: options?.registerRunCleanup })] : []),
           ...(options?.modelHasVision === false || options?.computerTransport === null

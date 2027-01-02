@@ -33,8 +33,8 @@ describe("runVoiceSession", () => {
     expect(startGoal).toHaveBeenCalledTimes(2);
     expect(startGoal).toHaveBeenNthCalledWith(1, "first task", expect.any(AbortSignal));
     expect(startGoal).toHaveBeenNthCalledWith(2, "second task", expect.any(AbortSignal));
-    expect(signals[0].aborted).toBe(true);
-    expect(signals[1].aborted).toBe(false);
+    expect(signals[0]?.aborted).toBe(true);
+    expect(signals[1]?.aborted).toBe(false);
   });
 
   it("stops the active task and does not dispatch the stop phrase", async () => {

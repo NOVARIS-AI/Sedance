@@ -6,6 +6,7 @@ import ai.openclaw.app.accessibility.ActionResult
 import ai.openclaw.app.accessibility.GlobalActionName
 import ai.openclaw.app.accessibility.MobileUiAction
 import ai.openclaw.app.accessibility.MobileUiSnapshot
+import ai.openclaw.app.accessibility.MobileUiTreeSummarizer
 import ai.openclaw.app.accessibility.OpenClawAccessibilityService
 import ai.openclaw.app.accessibility.ScrollDirection
 import ai.openclaw.app.liveview.LiveViewFrameBus
@@ -88,13 +89,12 @@ class MobileUiHandler {
 
 internal fun mobileUiSnapshotJson(snapshot: MobileUiSnapshot): String =
   buildJsonObject {
-    val summary = MobileUiTreeSummarizer.summarize(snapshot)
     put("snapshotId", snapshot.id)
     put("capturedAtMs", snapshot.capturedAtMs)
     put("package", JsonPrimitive(snapshot.packageName))
     put("windowTitle", JsonPrimitive(snapshot.windowTitle))
-    put("summary", summary.text)
-    put("busy", summary.busy)
+    put("summary", MobileUiTreeSummarizer.summarize(snapshot).text)
+    put("busy", MobileUiTreeSummarizer.summarize(snapshot).busy)
     putJsonArray("nodes") {
       snapshot.nodes.forEach { node ->
         addJsonObject {

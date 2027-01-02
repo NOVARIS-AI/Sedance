@@ -15,6 +15,7 @@ export function createArialAssetLibraryTool(): AnyAgentTool {
       limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 50, default: 25 })),
     }),
     execute: async (_toolCallId, rawArgs) => {
+      // SAFETY: TypeBox validates the optional numeric limit before dispatch.
       const args = rawArgs as { limit?: number };
       const limit = Math.min(50, Math.max(1, Math.trunc(args.limit ?? 25)));
       const directory = path.join(getMediaDir(), "arial-models");

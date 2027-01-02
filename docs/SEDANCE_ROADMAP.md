@@ -31,14 +31,26 @@ Reference plan: the 18-stage core roadmap below extends the existing 12-stage co
 | 17 | Complete Android and desktop applications | Partial — launch gate added | Added a shared fail-closed platform readiness evaluator and tests for app install, host connection, explicit consent, screen/control permissions, Android pairing and desktop window selection. Native Android/desktop app shells, OS permission prompts and packaging remain outside this source module. |
 | 18 | Final integration and release QA | Partial — release gate added | Added a machine-readable release gate evaluator and tests. Actual CI, security, accessibility, performance, network recovery and real Android/desktop smoke results are still required; no release is approved by an unrun gate. |
 
-## New implementation work on the stages 13–18 branch\n\n- `src/sedance/computer-use-loop/overlay-host.ts`: maps observed-window bounds to physical display coordinates and fails closed on invalid geometry.\n- `src/sedance/computer-use-loop/overlay-host.test.ts`: coordinate scaling, clipping, invalid bounds and missing geometry tests.\n- `src/sedance/computer-use-loop/task-controller.ts`: shared session lifecycle, pause/resume, stop and stop-all cancellation controller.\n- `src/sedance/computer-use-loop/task-controller.test.ts`: lifecycle, cancellation, restart and immutable snapshot tests.\n\nThese modules are reusable foundations; they are not yet connected to a native overlay window, global host shortcut or microphone capture.\n- `src/sedance/computer-use-loop/device-host-bridge.ts`: routes approved host requests into `runSedanceDeviceGoal`, resolves the real platform transport through a host-supplied resolver, rejects platform mismatches and propagates stop signals.\n- `src/sedance/computer-use-loop/device-host-bridge.test.ts`: verifies blocked requests never resolve a transport, mismatched platform transports are rejected and validated request context reaches the host resolver.
+## New implementation work on the stages 13–18 branch
+
+- `src/sedance/computer-use-loop/overlay-host.ts`: maps observed-window bounds to physical display coordinates and fails closed on invalid geometry.
+- `src/sedance/computer-use-loop/overlay-host.test.ts`: coordinate scaling, clipping, invalid bounds and missing geometry tests.
+- `src/sedance/computer-use-loop/task-controller.ts`: shared session lifecycle, pause/resume, stop and stop-all cancellation controller.
+- `src/sedance/computer-use-loop/task-controller.test.ts`: lifecycle, cancellation, restart and immutable snapshot tests.
+
+These modules are reusable foundations; they are not yet connected to a native overlay window, global host shortcut or microphone capture.
+
+- `src/sedance/computer-use-loop/device-host-bridge.ts`: routes approved host requests into `runSedanceDeviceGoal`, resolves the real platform transport through a host-supplied resolver, rejects platform mismatches and propagates stop signals.
+- `src/sedance/computer-use-loop/device-host-bridge.test.ts`: verifies blocked requests never resolve a transport, mismatched platform transports are rejected and validated request context reaches the host resolver.
 
 - `src/sedance/platform-readiness.ts`: fail-closed Android/desktop launch readiness checks; native shells must supply actual permission and pairing state.
 - `src/sedance/platform-readiness.test.ts`: verifies explicit consent, screen/control permissions, Android pairing and desktop window selection.
 - `src/sedance/release-qa.ts`: release evaluator that blocks unless every required test, security, accessibility and real-device gate explicitly passes.
 - `src/sedance/release-qa.test.ts`: verifies missing, failed and fully passed release-gate reports.
 - `src/sedance/computer-use-loop/host-runtime-bridge.ts`: dispatches host tasks only after platform readiness checks; shares the task controller and propagates AbortSignal cancellation.
-- `src/sedance/computer-use-loop/host-runtime-bridge.test.ts`: verifies permission-denied dispatch, successful completion, cancellation propagation and blank-goal rejection.\n\n## Existing implementation references
+- `src/sedance/computer-use-loop/host-runtime-bridge.test.ts`: verifies permission-denied dispatch, successful completion, cancellation propagation and blank-goal rejection.
+
+## Existing implementation references
 
 - Arial generation and authenticated local GLB previews: PR #12.
 - Shared Android/desktop planning and verification loop: PR #13.
@@ -51,11 +63,9 @@ Do not mark a stage complete solely because a contract, mock, UI component or un
 
 Whiteboard currently remains an inline session widget with in-memory board state; on-screen edits are not yet synchronized back to the agent. The device-session module now has a host-bridge integration path, but still needs live gateway registration and an actual paired-device/desktop transport resolver from the native hosts.
 
-
 ### Live annotation freshness guard
 
 The overlay annotation protocol now carries the source observation ID for target circles. The physical overlay adapter compares that ID with the host's current window geometry and drops stale annotations rather than drawing a target from an earlier frame over a newer screen. The native host must update geometry and observation identity together for each captured frame. This protects coordinate correctness; it does not replace the still-required native overlay window or live frame transport.
-
 
 ### Voice command routing and cancellation
 
@@ -65,7 +75,6 @@ The overlay annotation protocol now carries the source observation ID for target
 - `src/sedance/computer-use-loop/voice.test.ts` covers interim/blank input, superseding commands, stop phrases, synchronous adapter failure and draining outstanding tasks when the transcript stream closes.
 
 This is the shared transcript-routing layer only. Native microphone capture, speech recognition transport, live gateway registration and real Android/desktop audio smoke tests remain required before Core Stage 15 can be marked complete.
-
 
 ### Existing Live View and desktop streaming work (separate PR)
 
