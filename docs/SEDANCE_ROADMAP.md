@@ -39,6 +39,7 @@ Reference plan: the 18-stage core roadmap below extends the existing 12-stage co
 - `src/sedance/computer-use-loop/task-controller.test.ts`: lifecycle, cancellation, restart and immutable snapshot tests.
 
 These modules are reusable foundations; they are not yet connected to a native overlay window, global host shortcut or microphone capture.
+
 - `src/sedance/computer-use-loop/device-host-bridge.ts`: routes approved host requests into `runSedanceDeviceGoal`, resolves the real platform transport through a host-supplied resolver, rejects platform mismatches and propagates stop signals.
 - `src/sedance/computer-use-loop/device-host-bridge.test.ts`: verifies blocked requests never resolve a transport, mismatched platform transports are rejected and validated request context reaches the host resolver.
 
